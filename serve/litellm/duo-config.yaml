@@ -1,0 +1,35 @@
+# LiteLLM Router Config: Expose "warmind-1.2" and "deepseek-stock" Over ONE Resident Flare DUO Server
+#
+# Upstream requirement:
+#   One Flare >= v0.4.4 server listening on FLARE_UPSTREAM_URL (default http://127.0.0.1:8000/v1)
+#   serving a DeepSeek WARMIND-1.2-DUO core (exporting core_parameters.steering_scale in [0.0, 1.0]).
+#
+# Note on client extra_body:
+#   LiteLLM injects `extra_body.core_parameters` as top-level `core_parameters` on the outbound
+#   request to Flare. Avoid sending a conflicting client-side `extra_body` to `:4000`, as some
+#   LiteLLM versions allow request-level `extra_body` to override deployment defaults; verify
+#   router forwarding on your deployment with:
+#     python3 tools/verify.py --base-url http://127.0.0.1:8000 --litellm-url http://127.0.0.1:4000 --expect-duo
+
+model_list:
+  - model_name: warmind-1.2
+    litellm_params:
+      model: openai/WARMIND-1.2-DUO
+      api_base: os.environ/FLARE_UPSTREAM_URL
+      api_key: "local"
+      extra_body:
+        core_parameters:
+          steering_scale: 1.0
+
+  - model_name: deepseek-stock
+    litellm_params:
+      model: openai/WARMIND-1.2-DUO
+      api_base: os.environ/FLARE_UPSTREAM_URL
+      api_key: "local"
+      extra_body:
+        core_parameters:
+          steering_scale: 0.0
+
+litellm_settings:
+  drop_params: true
+  num_retries: 1

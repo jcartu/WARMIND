@@ -1,0 +1,6 @@
+generated-cards/
+.live-cards/
+.fonts/
+__pycache__/
+*.pyc
+.DS_Store

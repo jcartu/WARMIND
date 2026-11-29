@@ -1,0 +1,41 @@
+# Linux host-network Compose stack:
+#   - Default (`docker compose up -d`): starts ONLY the loopback-bound LiteLLM DUO router on 127.0.0.1:4000.
+#   - Optional UI (`docker compose --profile ui up -d`): also starts loopback-bound, auth-enabled OpenWebUI on 127.0.0.1:3000.
+# Note: `network_mode: host` requires Linux Docker so containers reach host 127.0.0.1:8000 directly.
+
+services:
+  litellm-duo-router:
+    image: ghcr.io/berriai/litellm:main-v1.81.0-stable@sha256:5beb4ea641e414d2034ac4a42b72bcb3bde7d64908486bd2eba652c72cf091d9
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      FLARE_UPSTREAM_URL: "${FLARE_UPSTREAM_URL:-http://127.0.0.1:8000/v1}"
+    volumes:
+      - ../litellm/duo-config.yaml:/app/duo-config.yaml:ro
+    command:
+      - "--config"
+      - "/app/duo-config.yaml"
+      - "--host"
+      - "127.0.0.1"
+      - "--port"
+      - "4000"
+
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:v0.6.5@sha256:fe7a6870ec6b2fd540c0f2007e6aa812dc4bf04a2d0a305bb344eeb10de0a7b7
+    profiles: ["ui"]
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      HOST: "127.0.0.1"
+      PORT: "3000"
+      OPENAI_API_BASE_URL: "http://127.0.0.1:4000/v1"
+      OPENAI_API_KEY: "local"
+      ENABLE_OLLAMA_API: "false"
+      WEBUI_AUTH: "true"
+    volumes:
+      - openwebui-data:/app/backend/data
+    depends_on:
+      - litellm-duo-router
+
+volumes:
+  openwebui-data:
