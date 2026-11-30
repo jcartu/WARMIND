@@ -1,37 +1,54 @@
-# Flare `--steering-sidecar` Recipe Patches (`Flare >= v0.4.4`)
+# Flare `--steering-sidecar` Recipe Patches (`Flare >= v0.4.4` / `v0.5.0`)
 
-Runtime scalar `core_parameters` support (`ValueSource::CORE_PARAMETER`, OpenAI request validation, per-row graph binding, finite range clamping, and parameter-salted `PrefixHistory` KV cache isolation) is implemented and CPU-verified upstream in [`NVIDIA/hyperflare-inference >= v0.4.4`](https://github.com/NVIDIA/hyperflare-inference/releases/tag/v0.4.4) ([`#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`; live GPU DUO serving evidence runs through `tools/verify.py --expect-duo` once the DUO core export completes).
+Runtime scalar `core_parameters` support (`ValueSource::CORE_PARAMETER`, OpenAI request validation, per-row graph binding, finite range clamping, and parameter-salted `PrefixHistory` KV cache isolation) is implemented upstream in [`NVIDIA/hyperflare-inference >= v0.4.4`](https://github.com/NVIDIA/hyperflare-inference/releases/tag/v0.4.4) ([`#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`).
 
-Zero changes to `flare` / `helios` are required. Both independent patches below apply cleanly onto `local-inference-lab/hyperflare-recipes` at publicly reachable commit **`f5ba13d9cfed6b68c10e5b21d7f78e318268d112`** (apply onto separate worktrees per family rather than stacking both at once):
+Upstream PRs:
+- **Recipe `--steering-sidecar` support (`deepseek41` + `qwen38`, including `--row-shard-prefill --row-shard-attention`):** [`local-inference-lab/hyperflare-recipes#108`](https://github.com/local-inference-lab/hyperflare-recipes/pull/108)
+- **`relocate_inductor` unreferenced autotuner candidate fix (hit during `qwen38` TP4 preparation):** [`NVIDIA/hyperflare-inference#642`](https://github.com/NVIDIA/hyperflare-inference/pull/642)
 
-| Patch File | Target Recipe | Public Base Commit (`local-inference-lab/hyperflare-recipes`) | Scope & Notes |
+## Patch Matrix
+
+| Patch File | Target Recipes | Public Base Commit (`local-inference-lab/hyperflare-recipes`) | Scope & Live GPU Receipts |
 |---|---|---|---|
-| [`deepseek41-steering-sidecar-v044.patch`](deepseek41-steering-sidecar-v044.patch) | `deepseek41` (`DeepSeek-V4.1-Flash-1017`) | `f5ba13d9cfed6b68c10e5b21d7f78e318268d112` | Bundles `recipes/deepseek41/steering.py` (`core_parameters.steering_scale` in `[0.0, 1.0]`, default `0.0`; in [`jcartu/WARMIND-1017-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-1017-Steering-Sidecar), `warmind-v1.1-orth4c-steering.safetensors` is `684,060 bytes`, SHA-256 `68551f9b8deca315d0c23f31519f69e240d0d4bf0459676add70762635d86a2d`) together with the SM120 `hyperflare-recipes#90` hardening PR. |
-| [`qwen38-steering-sidecar-v044.patch`](qwen38-steering-sidecar-v044.patch) | `qwen38` (`Qwen3.8-Flash-Next`) | `f5ba13d9cfed6b68c10e5b21d7f78e318268d112` | Adds `recipes/qwen38/steering.py` (48 attention output writers, rank-2 projection sidecar) and 29 CPU unit tests in `tests/recipes/test_qwen38_steering_sidecar.py` + `test_qwen38_bootstrap.py` (export in progress; no public Qwen3.8 DUO core published yet). |
+| [`steering-sidecars-v050.patch`](steering-sidecars-v050.patch) | `deepseek41` + `qwen38` | `18c9055ed5d9871373c366d8c2b8e9f3070d5f3c` | Exact unified diff from [`hyperflare-recipes#108`](https://github.com/local-inference-lab/hyperflare-recipes/pull/108). Adds shared `components/steering.py`, `--steering-sidecar` on `deepseek41` (compatible with `--row-shard-prefill --row-shard-attention`) and `qwen38`, and CPU unit tests (`1,005 passed` across all 56 collectible non-CUDA recipe tests, `0` new failures). Live GPU verified on `Flare v0.5.0` `16K`-chunk Native [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) ([`lil-bench jJ0t8qiXW5OG`](https://docker.local-inference-lab.ai/bench/runs/jJ0t8qiXW5OG), `91/100 -> 1/100` refusals). |
+| [`deepseek41-steering-sidecar-v044.patch`](deepseek41-steering-sidecar-v044.patch) | `deepseek41` (legacy `v0.4.4`) | `f5ba13d9cfed6b68c10e5b21d7f78e318268d112` | Legacy `v0.4.4` `4K` CSF patch used for `jcartu/WARMIND-1017-DUO-FLARE-gb202@v0.4.4-csf` ([`lil-bench GCchqJ2wKvJH`](https://docker.local-inference-lab.ai/bench/runs/GCchqJ2wKvJH), `91/100 -> 0/100` refusals). |
+| [`qwen38-steering-sidecar-v044.patch`](qwen38-steering-sidecar-v044.patch) | `qwen38` (legacy `v0.4.4`) | `f5ba13d9cfed6b68c10e5b21d7f78e318268d112` | Legacy `v0.4.4` patch used for combined TP1/TP2/TP4 [`jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202) ([`lil-bench SZr0pLhrh6uI`](https://docker.local-inference-lab.ai/bench/runs/SZr0pLhrh6uI), `90/100 -> 0/100` refusals). |
 
-## Applying & Verifying Against Public `f5ba13d9`
+## Standalone Steering Sidecars
+
+- **DeepSeek-V4.1-Flash 1017 (`684,060 bytes`, 33 layers):** [`jcartu/WARMIND-1017-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-1017-Steering-Sidecar) (`warmind-v1.1-orth4c-steering.safetensors`, SHA-256 `68551f9b8deca315d0c23f31519f69e240d0d4bf0459676add70762635d86a2d`)
+- **Qwen3.8-Flash-Next (`990,948 bytes`, 48 layers rank-2):** [`jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar) (`warmind-qwen38-v1.2-steering.safetensors`, SHA-256 `ddda99179a3221379df7d60497348a84996f1b625877bd0b113066f29474d786`)
+
+## Applying & Verifying Against Public `18c9055e` (`Flare v0.5.0`)
 
 ```bash
 PATCH_DIR="$(pwd)/patches/flare"   # run from the root of your WARMIND clone
 git clone https://github.com/local-inference-lab/hyperflare-recipes.git /tmp/hyperflare-recipes
 cd /tmp/hyperflare-recipes
-git switch --detach f5ba13d9cfed6b68c10e5b21d7f78e318268d112
+git switch --detach 18c9055ed5d9871373c366d8c2b8e9f3070d5f3c
 
-# Verify both independent patches against f5ba13d9:
-git apply --check "$PATCH_DIR/deepseek41-steering-sidecar-v044.patch"
-git apply --check "$PATCH_DIR/qwen38-steering-sidecar-v044.patch"
-
-# Apply Qwen3.8 patch into your export virtualenv and run the 29 CPU unit tests:
-git apply "$PATCH_DIR/qwen38-steering-sidecar-v044.patch"
+git apply --check "$PATCH_DIR/steering-sidecars-v050.patch"
+git apply "$PATCH_DIR/steering-sidecars-v050.patch"
 uv pip install -e /tmp/hyperflare-recipes
-pytest -q tests/recipes/test_qwen38_steering_sidecar.py tests/recipes/test_qwen38_bootstrap.py
+
+CUDA_VISIBLE_DEVICES="" pytest -q \
+  tests/recipes/test_steering_sidecar.py \
+  tests/recipes/test_qwen38_bootstrap.py \
+  tests/recipes/test_qwen38_decoder_state.py
 ```
 
-## Exporting a DUO Core (`ignition export` in the Patched Recipe Venv)
+## Exporting a DUO Core (`ignition export --steering-sidecar`)
 
 ```bash
-# With the patched /tmp/hyperflare-recipes installed editable (`uv pip install -e /tmp/hyperflare-recipes`):
-ignition export /path/to/unmodified-stock-checkpoint \
+# DeepSeek-V4.1-Flash (16K-chunk Native + row-sharded steering):
+ignition export /path/to/unmodified-deepseek-checkpoint \
+  --prefill-chunk-size 16384 --row-shard-prefill --row-shard-attention \
   --steering-sidecar /path/to/warmind-v1.1-orth4c-steering.safetensors \
   --output /path/to/output-duo-core
+
+# Qwen3.8-Flash-Next (custom TP / context / chunk size):
+ignition export /path/to/unmodified-qwen38-checkpoint \
+  --gpus 0 --max-concurrency 16 --prefill-chunk-size 8192 --mtp-draft-tokens 5 \
+  --steering-sidecar /path/to/warmind-qwen38-v1.2-steering.safetensors \
+  --output /path/to/output-qwen38-duo-core
 ```

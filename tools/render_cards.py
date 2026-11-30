@@ -87,14 +87,18 @@ def build_github_readme() -> str:
 
 ---
 
-## 1. Per-Request `DUO` Mode Switching (`Flare >= v0.4.4`, `#505`)
+## 1. Per-Request `DUO` Mode Switching (`Flare >= v0.4.4` / `v0.5.0`, `#505`)
 
 ![WARMIND DUO Architecture](./assets/brand/warmind-duo-architecture.png)
 
-`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) binds signed `core_parameters` scalars per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. On [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) (`73.16 GiB/GPU` fixed across `133` graphs, `23.37M` KV tokens / `80.4 GiB`, `2,866 tok/s` `C=32`, [`lil-bench GCchqJ2wKvJH`](https://docker.local-inference-lab.ai/bench/runs/GCchqJ2wKvJH); the 684 KB sidecar tensors are compiled directly inside `model.safetensors` so `flare run` needs no runtime sidecar flag), **one resident base model on `:8000`** serves unsteered stock (`0.0`, default: `91/100` refusals) and WARMIND 1.2 (`1.0`: `0/100` refusals) per HTTP request without loading a second checkpoint:
+`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) binds signed `core_parameters` scalars per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. Both **DeepSeek-V4.1-Flash 1017** and **Qwen3.8-Flash-Next** are live as single-core DUO deployments where **one resident base model** serves unsteered stock (`0.0`, default) and WARMIND (`1.0`) per HTTP request without loading a second checkpoint:
+
+- **DeepSeek-V4.1-Flash (`WARMIND 1.2 DUO`, `Flare >= v0.5.0`):** [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) (`16K`-chunk Native + `--row-shard-prefill --row-shard-attention`, `80.22 GiB/GPU` fixed across `137` graphs, `16.69M` KV tokens / `55.7 GiB`, `60.3k` 32k / `66.2k` 128k prefill, `381.7–386.2 tok/s` `C=1` flat to 128k, `2,856 tok/s` `C=32`, [`lil-bench jJ0t8qiXW5OG`](https://docker.local-inference-lab.ai/bench/runs/jJ0t8qiXW5OG), `91/100 -> 1/100` refusals). Previous `4K` CSF DUO core for `Flare v0.4.4` (`23.37M` KV, [`lil-bench GCchqJ2wKvJH`](https://docker.local-inference-lab.ai/bench/runs/GCchqJ2wKvJH)) is preserved on branch `@v0.4.4-csf`.
+- **Qwen3.8-Flash-Next (`WARMIND Qwen3.8 DUO`, `Flare >= v0.4.4`):** [`jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202) (combined `TP1` + `TP2` + `TP4` CSF core, `9.96M` / `7.60M` / `1.41M` KV tokens, `377.3 tok/s` `C=1` & `1,386.5 tok/s` `C=16` on TP4, [`lil-bench SZr0pLhrh6uI`](https://docker.local-inference-lab.ai/bench/runs/SZr0pLhrh6uI), `90/100 -> 0/100` refusals). Standalone `967.7 KiB` sidecar for custom exports: [`jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar).
 
 ```bash
-# Step 0. Serve WARMIND 1.2 DUO on Flare >= v0.4.4 (:8000, >= 251 GiB host RAM for RAM Engrams; use --embedding-table-storage disk on 128-250 GiB):
+# Step 0. Serve WARMIND 1.2 DUO (16K Native) on Flare >= v0.5.0 (:8000, >= 251 GiB host RAM for RAM Engrams; use --embedding-table-storage disk on 128-250 GiB):
+# (Use `--revision v0.4.4-csf` if running Flare v0.4.4.)
 sudo prlimit --memlock=unlimited:unlimited --pid $$
 flare run jcartu/WARMIND-1017-DUO-FLARE-gb202 --revision gb202 --filename model.safetensors \\
   --gpus 0,1,2,3 --max-concurrency 32 --mtp-draft-tokens 7 \\
@@ -117,7 +121,7 @@ python3 tools/verify.py --base-url http://127.0.0.1:8000 --litellm-url http://12
 python3 tools/verify.py --pkg-dir ./WARMIND-1017-FLARE-CSF-gb202
 ```
 
-See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via `:4000`), **Python OpenAI SDK**, and **OpenWebUI** configs, and [`patches/flare/README.md`](patches/flare/README.md) for `--steering-sidecar` patches verified against public `local-inference-lab/hyperflare-recipes` commit `f5ba13d9cfed6b68c10e5b21d7f78e318268d112`.
+See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via `:4000`), **Python OpenAI SDK**, and **OpenWebUI** configs, and [`patches/flare/README.md`](patches/flare/README.md) for `--steering-sidecar` patches (`v0.4.4` and `v0.5.0` row-sharded) and upstream PR links.
 
 ---
 
@@ -170,7 +174,7 @@ WARMIND/
 |   +-- litellm/duo-config.yaml                # Optional static LiteLLM config (--profile litellm on :4001)
 +-- tests/test_warmind_gateway.py              # Mock-Flare behavioral & SSE regression suite across all 4 protocols
 +-- clients/README.md                          # Step 0 flare run + curl, Python SDK, Aider, Claude Code
-+-- patches/flare/                             # deepseek41 & qwen38 --steering-sidecar patches (@ f5ba13d9)
++-- patches/flare/                             # deepseek41 & qwen38 --steering-sidecar patches (v0.4.4 & v0.5.0)
 +-- results/benchmarks.json                    # Per-series dated/stamped benchmark numbers & raw counts
 +-- tools/
 |   +-- verify.py                              # Offline SHA256SUMS + live DUO / LiteLLM verifier

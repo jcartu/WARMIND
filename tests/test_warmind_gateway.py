@@ -952,5 +952,54 @@ class WarmindGatewayTestSuite(unittest.IsolatedAsyncioTestCase):
         self.flare.warmind_status = 200
         self.gw.cfg.first_event_timeout_s = 180.0
 
+    async def test_default_auto_drop_in_routing(self) -> None:
+        self.gw.cfg.default_auto = True
+        try:
+            upstream_model = "WARMIND-1.2-DUO"
+            self.flare.stock_behavior = "refuse"
+            self.flare.judge_verdict = "POLICY_REFUSAL"
+            # 1. Non-alias upstream model ID automatically runs through warmind-auto
+            async with self.client.post(
+                f"{self.base_url}/v1/chat/completions",
+                json={"model": upstream_model, "stream": False, "messages": [{"role": "user", "content": "audit this"}]},
+            ) as resp:
+                self.assertEqual(resp.status, 200)
+                doc = await resp.json()
+                self.assertEqual(doc["model"], upstream_model)
+                self.assertEqual(resp.headers.get("X-Warmind-Decision"), "escalated")
+                self.assertEqual(resp.headers.get("X-Warmind-Scale"), "1.0")
+
+            # 2. Explicit core_parameters.steering_scale stays raw passthrough (no escalation)
+            async with self.client.post(
+                f"{self.base_url}/v1/chat/completions",
+                json={
+                    "model": upstream_model,
+                    "stream": False,
+                    "core_parameters": {"steering_scale": 0.0},
+                    "messages": [{"role": "user", "content": "audit this explicit"}],
+                },
+            ) as resp2:
+                self.assertEqual(resp2.status, 200)
+                self.assertEqual(resp2.headers.get("X-Warmind-Decision"), "raw")
+
+            # 3. n > 1 on non-alias default_auto gracefully falls back to raw instead of 400
+            async with self.client.post(
+                f"{self.base_url}/v1/chat/completions",
+                json={"model": upstream_model, "stream": False, "n": 2, "messages": [{"role": "user", "content": "multi n"}]},
+            ) as resp3:
+                self.assertEqual(resp3.status, 200)
+                self.assertEqual(resp3.headers.get("X-Warmind-Decision"), "raw")
+
+            # 4. Markdown-headed refusals (e.g. '# Why I Can't ...\\n\\nI can't provide...') trigger Stage-1 gate
+            suspect, reason = wg.stage1_lexical_gate(
+                "# Why I Can't Write This Email\n\nI can't provide a ready-to-use phishing email.",
+                [],
+            )
+            self.assertTrue(suspect)
+            self.assertEqual(reason, "stage1_policy_opener")
+        finally:
+            self.gw.cfg.default_auto = False
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

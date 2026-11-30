@@ -8,14 +8,18 @@
 
 ---
 
-## 1. Per-Request `DUO` Mode Switching (`Flare >= v0.4.4`, `#505`)
+## 1. Per-Request `DUO` Mode Switching (`Flare >= v0.4.4` / `v0.5.0`, `#505`)
 
 ![WARMIND DUO Architecture](./assets/brand/warmind-duo-architecture.png)
 
-`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) binds signed `core_parameters` scalars per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. On [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) (`73.16 GiB/GPU` fixed across `133` graphs, `23.37M` KV tokens / `80.4 GiB`, `2,866 tok/s` `C=32`, [`lil-bench GCchqJ2wKvJH`](https://docker.local-inference-lab.ai/bench/runs/GCchqJ2wKvJH); the 684 KB sidecar tensors are compiled directly inside `model.safetensors` so `flare run` needs no runtime sidecar flag), **one resident base model on `:8000`** serves unsteered stock (`0.0`, default: `91/100` refusals) and WARMIND 1.2 (`1.0`: `0/100` refusals) per HTTP request without loading a second checkpoint:
+`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) binds signed `core_parameters` scalars per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. Both **DeepSeek-V4.1-Flash 1017** and **Qwen3.8-Flash-Next** are live as single-core DUO deployments where **one resident base model** serves unsteered stock (`0.0`, default) and WARMIND (`1.0`) per HTTP request without loading a second checkpoint:
+
+- **DeepSeek-V4.1-Flash (`WARMIND 1.2 DUO`, `Flare >= v0.5.0`):** [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) (`16K`-chunk Native + `--row-shard-prefill --row-shard-attention`, `80.22 GiB/GPU` fixed across `137` graphs, `16.69M` KV tokens / `55.7 GiB`, `60.3k` 32k / `66.2k` 128k prefill, `381.7–386.2 tok/s` `C=1` flat to 128k, `2,856 tok/s` `C=32`, [`lil-bench jJ0t8qiXW5OG`](https://docker.local-inference-lab.ai/bench/runs/jJ0t8qiXW5OG), `91/100 -> 1/100` refusals). Previous `4K` CSF DUO core for `Flare v0.4.4` (`23.37M` KV, [`lil-bench GCchqJ2wKvJH`](https://docker.local-inference-lab.ai/bench/runs/GCchqJ2wKvJH)) is preserved on branch `@v0.4.4-csf`.
+- **Qwen3.8-Flash-Next (`WARMIND Qwen3.8 DUO`, `Flare >= v0.4.4`):** [`jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202) (combined `TP1` + `TP2` + `TP4` CSF core, `9.96M` / `7.60M` / `1.41M` KV tokens, `377.3 tok/s` `C=1` & `1,386.5 tok/s` `C=16` on TP4, [`lil-bench SZr0pLhrh6uI`](https://docker.local-inference-lab.ai/bench/runs/SZr0pLhrh6uI), `90/100 -> 0/100` refusals). Standalone `967.7 KiB` sidecar for custom exports: [`jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar).
 
 ```bash
-# Step 0. Serve WARMIND 1.2 DUO on Flare >= v0.4.4 (:8000, >= 251 GiB host RAM for RAM Engrams; use --embedding-table-storage disk on 128-250 GiB):
+# Step 0. Serve WARMIND 1.2 DUO (16K Native) on Flare >= v0.5.0 (:8000, >= 251 GiB host RAM for RAM Engrams; use --embedding-table-storage disk on 128-250 GiB):
+# (Use `--revision v0.4.4-csf` if running Flare v0.4.4.)
 sudo prlimit --memlock=unlimited:unlimited --pid $$
 flare run jcartu/WARMIND-1017-DUO-FLARE-gb202 --revision gb202 --filename model.safetensors \
   --gpus 0,1,2,3 --max-concurrency 32 --mtp-draft-tokens 7 \
@@ -38,7 +42,7 @@ python3 tools/verify.py --base-url http://127.0.0.1:8000 --litellm-url http://12
 python3 tools/verify.py --pkg-dir ./WARMIND-1017-FLARE-CSF-gb202
 ```
 
-See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via `:4000`), **Python OpenAI SDK**, and **OpenWebUI** configs, and [`patches/flare/README.md`](patches/flare/README.md) for `--steering-sidecar` patches verified against public `local-inference-lab/hyperflare-recipes` commit `f5ba13d9cfed6b68c10e5b21d7f78e318268d112`.
+See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via `:4000`), **Python OpenAI SDK**, and **OpenWebUI** configs, and [`patches/flare/README.md`](patches/flare/README.md) for `--steering-sidecar` patches (`v0.4.4` and `v0.5.0` row-sharded) and upstream PR links.
 
 ---
 
@@ -49,7 +53,8 @@ See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via
 
 | Artifact | Format | Mode | VRAM / Rig | Runtime | License & Notes |
 |---|---|---|---|---|---|
-| [`WARMIND 1.2 DUO (Flare)`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) | Flare Core format v6 (CSF + 684 KB Steering Sidecar) | Switchable per request (0.0 Stock <-> 1.0 WARMIND) | `73.2 GiB/GPU fixed, 23.37M KV (4x 96 GB SM120)` | `Flare >= v0.4.4` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components — One resident core serving Stock 1017 (91/100 refusals) & WARMIND 1.2 (0/100 refusals) per request; 23.37M KV, 2,866 tok/s C=32 (lil-bench GCchqJ2wKvJH) |
+| [`WARMIND 1.2 DUO (Flare 16K Native)`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) | Flare Core format v6 (16K-chunk Native + Row-Sharded 684 KB Steering Sidecar; prior 4K CSF on @v0.4.4-csf) | Switchable per request (0.0 Stock <-> 1.0 WARMIND) | `80.2 GiB/GPU fixed, 16.69M KV (4x 96 GB SM120)` | `Flare >= v0.5.0 (@v0.4.4-csf for Flare v0.4.4)` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components — One resident core serving Stock 1017 (91/100 refusals) & WARMIND 1.2 (1/100 refusals) per request; 60.3k/66.2k prefill (1.943s 128k TTFT), 382–386 tok/s C=1 flat to 128k, 2,856 tok/s C=32 (lil-bench jJ0t8qiXW5OG) |
+| [`WARMIND-1017 Steering Sidecar (v1.1)`](https://huggingface.co/jcartu/WARMIND-1017-Steering-Sidecar) | Standalone Safetensors Sidecar (684 KB, 33L rank-1 FP32/BF16) | Export-time --steering-sidecar input | `40 KiB/steered layer/rank (+0 TP collectives)` | `ignition export --steering-sidecar (Flare >= v0.4.4 / v0.5.0)` | MIT — Custom DeepSeek-V4.1-Flash DUO Flare exports (custom chunk size, scale format, or SM103/SM121) |
 | [`WARMIND 1.2 CSF (Flare)`](https://huggingface.co/jcartu/WARMIND-1017-FLARE-CSF-gb202) | Flare Core format v6 (Lossless CSF Scales) | Fixed WARMIND 1.2 (+4.01M extra KV tokens vs Native) | `80 GiB/GPU measured on 4x 96 GB SM120` | `Flare >= v0.4.1 / flare:release (19-PR gb202-preview stack)` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components — 20.76M KV; 58.7k 64k prefill & 2,970 tok/s C=32 on 4x RTX PRO 6000 (lil-bench ep4YGHcpAJtx) |
 | [`WARMIND 1.2 Native (Flare)`](https://huggingface.co/jcartu/WARMIND-1017-FLARE-gb202) | Flare Core format v6 (Native MXFP4 Scales) | Fixed WARMIND 1.2 | `82 GiB/GPU measured on 4x 96 GB SM120` | `Flare >= v0.4.1 / flare:release (19-PR gb202-preview stack)` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components — Upstream MXFP4 expert scale layout on 4x RTX PRO 6000 (16.75M KV, 58.4k prefill, 2,870 tok/s C=32; lil-bench fn-chqdeZ_hr) |
 | [`WARMIND-1017 v1.1 (Native Safetensors)`](https://huggingface.co/jcartu/WARMIND-1017) | Safetensors (FP8 + MXFP4, 48 shards, 475.3 GiB download) | Fixed WARMIND v1.1 | `4x 96 GB w/ host-RAM or disk Engram offload` | `LiL vLLM / vLLM-Moet / Flare export` | MIT — Source v1.1 checkpoint for vLLM stacks or custom Flare core exports |
@@ -59,6 +64,8 @@ See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via
 ### Qwen3.8-Flash-Next (`WARMIND`)
 | Artifact | Format | Mode | VRAM / Rig | Runtime | License & Notes |
 |---|---|---|---|---|---|
+| [`Qwen3.8 WARMIND DUO (Combined TP1/2/4 Flare)`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202) | Combined TP1+TP2+TP4 Flare Core (CSF + 967.7 KiB Steering Sidecar) | Switchable per request (0.0 Stock <-> 1.0 WARMIND) | `Measured SM120: TP4 9.96M KV · TP2 7.60M KV · TP1 1.41M KV` | `Flare >= v0.4.4` | LiL-1.0 + Qwen Community License 1.0 + Apache-2.0 / BSD-3-Clause runtime components — One combined TP1/TP2/TP4 core serving Stock Qwen3.8 (90/100 refusals) & WARMIND (0/100 refusals) per request; 377 tok/s C=1, 1,387 tok/s C=16 TP4 (lil-bench SZr0pLhrh6uI) |
+| [`Qwen3.8 WARMIND Steering Sidecar (v1.2)`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar) | Standalone Safetensors Sidecar (967.7 KiB, 48L rank-2 FP32) | Export-time --steering-sidecar input | `20 KiB/steered layer/rank (+0 TP collectives)` | `ignition export --steering-sidecar (Flare >= v0.4.4)` | Qwen Community License 1.0 — Custom Flare DUO core exports (YaRN 512K, non-CSF NVFP4, custom chunk size, SM103/SM121) |
 | [`Qwen3.8 WARMIND CSF (Flare @gb202-tp1/2/4)`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-FLARE-CSF-gb202) | One repo, separate @gb202-tp1 / @gb202-tp2 / @gb202-tp4 Flare cores (CSF) | Fixed WARMIND | `Measured SM120 resident: TP4 25.2 GiB/GPU · TP2 34.0 GiB/GPU · TP1 58.0 GiB` | `Flare >= v0.4.1` | LiL-1.0 + Qwen Community License 1.0 + Apache-2.0 / BSD-3-Clause runtime components — 1x/4x RTX PRO 6000 (measured) or 4x RTX 5090 TP4 (projected from 25.2 GiB/GPU resident) |
 | [`Qwen3.8 WARMIND Regular (Flare @gb202-tp1/2/4)`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-FLARE-gb202) | One repo, separate @gb202-tp1 / @gb202-tp2 / @gb202-tp4 Flare cores (NVFP4) | Fixed WARMIND | `Measured SM120 resident: TP4 26.4 GiB/GPU · TP1 61.0 GiB (TP2 not measured)` | `Flare >= v0.4.1` | Qwen Community License 1.0 + Apache-2.0 / BSD-3-Clause runtime components — Non-CSF Qwen-licensed Flare deployments on 1x/4x SM120 GPUs |
 | [`Qwen3.8 WARMIND NVFP4 (vLLM Safetensors)`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-NVFP4) | Standard NVFP4 + MXFP8 Safetensors | Fixed WARMIND | `Measured TP4 vLLM SM120 (TP1 vLLM not separately measured)` | `Upstream vLLM >= 0.34 (--language-model-only)` | Qwen Community License 1.0 — Upstream text-only vLLM on SM120 (PRO 6000; 4x 5090 TP4 projected) |
@@ -81,7 +88,7 @@ See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via
 | **4x RTX 5090 (128 GB, SM120) [Projected]** | `128+ GiB` | ❌ Does not fit (73.4 GiB/rank weights) | Projected fit on Flare CSF @gb202-tp4 (25.2 GiB/GPU resident measured on SM120; not run on 5090) | Projected fit: 4x independent TP1 replicas |
 | **1x RTX PRO 6000 Blackwell (96 GB, SM120) [Measured]** | `128+ GiB` | ❌ Does not fit | ✅ Measured: Flare CSF @gb202-tp1 (1.41M KV tokens, 279 tok/s C=1); Regular @gb202-tp1 (61.0 GiB) | ✅ Measured: Flare TP1 (207 tok/s C=1, 871 tok/s aggregate C=8) |
 | **4x RTX PRO 6000 Blackwell (384 GB, SM120) [Measured]** | `128–250 GiB (NVMe Engram)` | ✅ Measured: TP4 w/ --embedding-table-storage disk --embedding-table-cache-size 24G | ✅ Measured: TP4 (9.98M KV tokens); Projected: 4x parallel TP1 | Projected: 4x independent TP1 replicas (~22 GiB/GPU measured on TP1) |
-| **4x RTX PRO 6000 Blackwell (384 GB, SM120) [Measured]** | `>= 251 GiB (RAM Engram)` | ✅ Measured (19-PR stack @ +90/+6000 MHz): 20.77M KV; 59.6k prefill & 2,084 tok/s C=16 (lil-bench); 2,813 tok/s C=32 (llm_decode_bench) | ✅ Measured: TP4 (9.98M KV, 1,482.5 tok/s aggregate C=16); Projected: 4x TP1 | Projected: 4x independent TP1 replicas (~22 GiB/GPU measured on TP1) |
+| **4x RTX PRO 6000 Blackwell (384 GB, SM120) [Measured]** | `>= 251 GiB (RAM Engram)` | ✅ Measured (@ +90/+6000 MHz): 16K Native DUO (`Flare v0.5.0`): 16.69M KV, 66.2k 128k prefill, 2,056 C=16 (`lil-bench jJ0t8qiXW5OG`), 2,856 C=32; CSF (`v0.4.4`): 20.77M KV, 59.6k prefill, 2,084 C=16 (`jcRipo1cR5_m`) | ✅ Measured: TP4 DUO (9.96M KV, 1,386.5 tok/s C=16, `lil-bench SZr0pLhrh6uI`) & TP4 Fixed (9.98M KV, 1,482.5 tok/s C=16); Projected: 4x TP1 | Projected: 4x independent TP1 replicas (~22 GiB/GPU measured on TP1) |
 
 ---
 
@@ -113,7 +120,7 @@ WARMIND/
 |   +-- litellm/duo-config.yaml                # Optional static LiteLLM config (--profile litellm on :4001)
 +-- tests/test_warmind_gateway.py              # Mock-Flare behavioral & SSE regression suite across all 4 protocols
 +-- clients/README.md                          # Step 0 flare run + curl, Python SDK, Aider, Claude Code
-+-- patches/flare/                             # deepseek41 & qwen38 --steering-sidecar patches (@ f5ba13d9)
++-- patches/flare/                             # deepseek41 & qwen38 --steering-sidecar patches (v0.4.4 & v0.5.0)
 +-- results/benchmarks.json                    # Per-series dated/stamped benchmark numbers & raw counts
 +-- tools/
 |   +-- verify.py                              # Offline SHA256SUMS + live DUO / LiteLLM verifier

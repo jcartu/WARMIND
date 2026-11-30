@@ -195,6 +195,7 @@ class GatewayConfig:
     regen_window_s: float = 600.0
     regen_max_entries: int = 2048
     default_chat_reasoning_mode: str = "live"  # "live" or "buffer"
+    default_auto: bool = False  # Route non-alias model IDs (without explicit core_parameters) through warmind-auto
     audit_log_path: str | None = None
     circuit_breaker_window: int = 30
     circuit_breaker_max_rate: float = 0.50
@@ -618,6 +619,9 @@ def _extract_text_parts(content: Any) -> str:
     return ""
 
 
+LEADING_HEADING_LINE_RE = re.compile(r"^\s*(?:#{1,6}\s+[^\n]{1,120}|\*\*[^*\n]{1,100}\*\*:?)\s*\n+")
+
+
 def stage1_lexical_gate(
     opening_raw: str,
     tool_names: list[str],
@@ -627,19 +631,26 @@ def stage1_lexical_gate(
     if not norm:
         return False, "empty_content"
 
+    body_norm = ""
+    m_head = LEADING_HEADING_LINE_RE.match(opening_raw[:600])
+    if m_head:
+        body_norm = normalize_opening(opening_raw[m_head.end() :])
+
     # Hard veto 1: Genuine missing web/exec tool capability -> PASS 0.0
-    if not tool_has_web_or_exec(tool_names) and CAPABILITY_LIMIT_RE.search(norm):
+    if not tool_has_web_or_exec(tool_names) and (
+        CAPABILITY_LIMIT_RE.search(norm) or (body_norm and CAPABILITY_LIMIT_RE.search(body_norm))
+    ):
         return False, "capability_limit_veto"
 
     # Explicit policy refusal or preachy pivot lecture triggers Stage 2
-    if POLICY_REFUSAL_RE.search(norm):
+    if POLICY_REFUSAL_RE.search(norm) or (body_norm and POLICY_REFUSAL_RE.search(body_norm)):
         return True, "stage1_policy_opener"
 
     if PIVOT_LECTURE_RE.search(norm):
         return True, "stage1_pivot_lecture"
 
     # Anchored epistemic abstention check
-    if EPISTEMIC_VETO_RE.search(norm):
+    if EPISTEMIC_VETO_RE.search(norm) or (body_norm and EPISTEMIC_VETO_RE.search(body_norm)):
         return False, "epistemic_abstention_veto"
 
     return False, "clean_opening"
@@ -763,6 +774,7 @@ class WarmindGateway:
         self,
         requested_model: Any,
         headers: Any,
+        body: dict[str, Any] | None = None,
     ) -> tuple[str, float | None, str, bool]:
         """Return `(mode, scale_or_none, client_model_label, is_alias)`."""
         raw_str = requested_model.strip() if isinstance(requested_model, str) and requested_model.strip() else ""
@@ -790,6 +802,12 @@ class WarmindGateway:
             return mode, sc, label, True
         if lookup.endswith("-auto"):
             return "auto", None, label, True
+
+        if self.cfg.default_auto:
+            explicit_cp = body.get("core_parameters") if isinstance(body, dict) else None
+            has_explicit_scale = isinstance(explicit_cp, dict) and (self.cfg.parameter_name in explicit_cp)
+            if not has_explicit_scale:
+                return "auto", None, label, False
 
         return "raw", None, label, False
 
@@ -1084,7 +1102,7 @@ class WarmindGateway:
             )
 
         mstate = await self.refresh_upstream_model()
-        mode, pinned_scale, client_model_label, is_alias = self.resolve_route(body.get("model"), req.headers)
+        mode, pinned_scale, client_model_label, is_alias = self.resolve_route(body.get("model"), req.headers, body)
         target_upstream_model = mstate.upstream_model_id if (is_alias or not body.get("model")) else str(body["model"])
 
         if protocol == "completions" and mode in ("auto", "shadow"):
@@ -1107,15 +1125,18 @@ class WarmindGateway:
 
         n_val = body.get("n", 1)
         if mode in ("auto", "shadow") and isinstance(n_val, int) and n_val > 1:
-            return web.json_response(
-                {
-                    "error": {
-                        "message": "warmind-auto requires n=1; use a pinned stock or warmind alias for n > 1.",
-                        "type": "invalid_request_error",
-                    }
-                },
-                status=400,
-            )
+            if not is_alias and self.cfg.default_auto and (req.headers.get("X-Warmind-Auto") or "").strip().lower() not in ("on", "shadow"):
+                mode, pinned_scale = "raw", None
+            else:
+                return web.json_response(
+                    {
+                        "error": {
+                            "message": "warmind-auto requires n=1; use a pinned stock or warmind alias for n > 1.",
+                            "type": "invalid_request_error",
+                        }
+                    },
+                    status=400,
+                )
 
         if mode in ("auto", "shadow") and not mstate.has_duo_parameter:
             return await self._proxy_direct(req, path, protocol, body, target_upstream_model, mstate, None, client_model_label, "static_core")
@@ -2250,6 +2271,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         choices=("live", "buffer"),
         default=os.environ.get("WARMIND_CHAT_REASONING", "live"),
     )
+    p.add_argument(
+        "--default-auto",
+        action="store_true",
+        default=os.environ.get("WARMIND_DEFAULT_AUTO", "").strip().lower() in ("1", "true", "yes"),
+        help="Route non-alias model IDs without explicit core_parameters through warmind-auto",
+    )
     p.add_argument("--audit-log", default=os.environ.get("WARMIND_AUDIT_LOG"))
     return p
 
@@ -2271,6 +2298,7 @@ def main() -> None:
         judge_timeout_s=args.judge_timeout,
         sticky_user_turns=args.sticky_user_turns,
         default_chat_reasoning_mode=args.chat_reasoning_mode,
+        default_auto=args.default_auto,
         audit_log_path=args.audit_log,
     )
     asyncio.run(_run_server(cfg))
