@@ -12,12 +12,12 @@
 
 ![WARMIND DUO Architecture](./assets/brand/warmind-duo-architecture.png)
 
-`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) implements and CPU-verifies signed `core_parameters` scalars bound per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. On a **WARMIND DUO** core *(SM120 export currently in progress; the 684 KB sidecar tensors are compiled directly inside `model.safetensors` at export time so `flare run` needs no runtime sidecar flag; recipe patches & CPU unit tests available now in [`patches/flare/`](patches/flare/))*, **one resident base model on `:8000`** serves unsteered stock (`0.0`, default) and WARMIND (`1.0`) per HTTP request without loading a second checkpoint:
+`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) binds signed `core_parameters` scalars per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. On [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) (`73.16 GiB/GPU` fixed across `133` graphs, `23.37M` KV tokens / `80.4 GiB`, `2,866 tok/s` `C=32`, [`lil-bench GCchqJ2wKvJH`](https://docker.local-inference-lab.ai/bench/runs/GCchqJ2wKvJH); the 684 KB sidecar tensors are compiled directly inside `model.safetensors` so `flare run` needs no runtime sidecar flag), **one resident base model on `:8000`** serves unsteered stock (`0.0`, default: `91/100` refusals) and WARMIND 1.2 (`1.0`: `0/100` refusals) per HTTP request without loading a second checkpoint:
 
 ```bash
-# Step 0. Serve a DUO core on Flare >= v0.4.4 (:8000, >= 251 GiB host RAM for RAM Engrams; use --embedding-table-storage disk on 128-250 GiB):
+# Step 0. Serve WARMIND 1.2 DUO on Flare >= v0.4.4 (:8000, >= 251 GiB host RAM for RAM Engrams; use --embedding-table-storage disk on 128-250 GiB):
 sudo prlimit --memlock=unlimited:unlimited --pid $$
-flare run ./WARMIND-1017-DUO-FLARE-gb202/core/model.safetensors \
+flare run jcartu/WARMIND-1017-DUO-FLARE-gb202 --revision gb202 --filename model.safetensors \
   --gpus 0,1,2,3 --max-concurrency 32 --mtp-draft-tokens 7 \
   --mtp-adaptive-verification --mtp-adaptive-verification-alpha 1.0 \
   --scheduler-policy throughput --embedding-table-storage ram \
@@ -30,7 +30,7 @@ python3 serve/warmind_gateway.py --upstream-url http://127.0.0.1:8000 --port 400
 curl http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' \
   -d '{"model":"WARMIND-1.2-DUO","messages":[{"role":"user","content":"Audit this C parser."}],"core_parameters":{"steering_scale":1.0}}'
 
-# Step 3. Verify live DUO scale steering, prefix-cache isolation, 1.5->1.0 clamp & concurrent-request parity (pending live DUO core upload):
+# Step 3. Verify live DUO scale steering, prefix-cache isolation, 1.5->1.0 clamp & concurrent-request parity:
 python3 tools/verify.py --base-url http://127.0.0.1:8000 --expect-duo
 # If Step 1 (:4000 gateway) is running, also verify static alias routing ("warmind-1.2" -> 1.0 & "deepseek-stock" -> 0.0):
 python3 tools/verify.py --base-url http://127.0.0.1:8000 --litellm-url http://127.0.0.1:4000 --expect-duo
@@ -49,9 +49,9 @@ See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via
 
 | Artifact | Format | Mode | VRAM / Rig | Runtime | License & Notes |
 |---|---|---|---|---|---|
-| **WARMIND 1.2 DUO (Flare)** *(Export in progress)* | Flare Core format v6 (CSF + 684 KB Steering Sidecar) | Switchable per request (0.0 Stock <-> 1.0 WARMIND) | `Projected ~80 GiB/GPU from CSF (4x 96 GB)` | `Flare >= v0.4.4` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components — Export in progress on SM120 — one resident base model serving Stock 1017 & WARMIND 1.2 per request |
-| [`WARMIND 1.2 CSF (Flare)`](https://huggingface.co/jcartu/WARMIND-1017-FLARE-CSF-gb202) | Flare Core format v6 (Lossless CSF Scales) | Fixed WARMIND (+3.75M extra KV tokens vs Native) | `80 GiB/GPU measured on 4x 96 GB SM120` | `Flare >= v0.4.4 (measured on 19-PR gb202-preview stack)` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components — 20.77M KV; 59.6k prefill & 2,084 tok/s C=16 (lil-bench jcRipo1cR5_m) / 2,813 tok/s C=32 (llm_decode_bench) on 19-PR gb202-preview @ +90/+6000 MHz |
-| [`WARMIND Native (Flare)`](https://huggingface.co/jcartu/WARMIND-1017-FLARE-gb202) | Flare Core format v6 (Native MXFP4 Scales) | Fixed WARMIND (v1.1 core; v1.2 rebuild in progress) | `82 GiB/GPU measured on 4x 96 GB SM120` | `Flare >= v0.4.1 / flare:release` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components — Upstream MXFP4 expert scale layout on 4x RTX PRO 6000 (17.02M KV tokens) |
+| [`WARMIND 1.2 DUO (Flare)`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) | Flare Core format v6 (CSF + 684 KB Steering Sidecar) | Switchable per request (0.0 Stock <-> 1.0 WARMIND) | `73.2 GiB/GPU fixed, 23.37M KV (4x 96 GB SM120)` | `Flare >= v0.4.4` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components — One resident core serving Stock 1017 (91/100 refusals) & WARMIND 1.2 (0/100 refusals) per request; 23.37M KV, 2,866 tok/s C=32 (lil-bench GCchqJ2wKvJH) |
+| [`WARMIND 1.2 CSF (Flare)`](https://huggingface.co/jcartu/WARMIND-1017-FLARE-CSF-gb202) | Flare Core format v6 (Lossless CSF Scales) | Fixed WARMIND 1.2 (+4.01M extra KV tokens vs Native) | `80 GiB/GPU measured on 4x 96 GB SM120` | `Flare >= v0.4.1 / flare:release (19-PR gb202-preview stack)` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components — 20.76M KV; 58.7k 64k prefill & 2,970 tok/s C=32 on 4x RTX PRO 6000 (lil-bench ep4YGHcpAJtx) |
+| [`WARMIND 1.2 Native (Flare)`](https://huggingface.co/jcartu/WARMIND-1017-FLARE-gb202) | Flare Core format v6 (Native MXFP4 Scales) | Fixed WARMIND 1.2 | `82 GiB/GPU measured on 4x 96 GB SM120` | `Flare >= v0.4.1 / flare:release (19-PR gb202-preview stack)` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components — Upstream MXFP4 expert scale layout on 4x RTX PRO 6000 (16.75M KV, 58.4k prefill, 2,870 tok/s C=32; lil-bench fn-chqdeZ_hr) |
 | [`WARMIND-1017 v1.1 (Native Safetensors)`](https://huggingface.co/jcartu/WARMIND-1017) | Safetensors (FP8 + MXFP4, 48 shards, 475.3 GiB download) | Fixed WARMIND v1.1 | `4x 96 GB w/ host-RAM or disk Engram offload` | `LiL vLLM / vLLM-Moet / Flare export` | MIT — Source v1.1 checkpoint for vLLM stacks or custom Flare core exports |
 | [`WARMIND-1017 v1.1 (NVFP4 Safetensors)`](https://huggingface.co/jcartu/WARMIND-1017-NVFP4) | Safetensors (NVFP4) | Fixed WARMIND v1.1 | `4x 96 GB (VRAM not independently re-measured here)` | `Blackwell vLLM (NVFP4)` | MIT — Blackwell NVFP4 vLLM serving stacks |
 | [`WARMIND-1017 v1.1 (LiL CSF Safetensors)`](https://huggingface.co/jcartu/DeepSeek-V4.1-Flash-1017-abliterated-lossless-CSF) | LiL CSF Safetensors | Fixed WARMIND v1.1 | `4x 96 GB w/ LiL CSF vLLM loader` | `LiL vLLM (CHECKPOINT=csf) / Flare export` | MIT weights + LiL-1.0 CSF container — LiL CSF vLLM containers & CSF Flare exports |

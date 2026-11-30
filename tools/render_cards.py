@@ -91,12 +91,12 @@ def build_github_readme() -> str:
 
 ![WARMIND DUO Architecture](./assets/brand/warmind-duo-architecture.png)
 
-`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) implements and CPU-verifies signed `core_parameters` scalars bound per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. On a **WARMIND DUO** core *(SM120 export currently in progress; the 684 KB sidecar tensors are compiled directly inside `model.safetensors` at export time so `flare run` needs no runtime sidecar flag; recipe patches & CPU unit tests available now in [`patches/flare/`](patches/flare/))*, **one resident base model on `:8000`** serves unsteered stock (`0.0`, default) and WARMIND (`1.0`) per HTTP request without loading a second checkpoint:
+`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) binds signed `core_parameters` scalars per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. On [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) (`73.16 GiB/GPU` fixed across `133` graphs, `23.37M` KV tokens / `80.4 GiB`, `2,866 tok/s` `C=32`, [`lil-bench GCchqJ2wKvJH`](https://docker.local-inference-lab.ai/bench/runs/GCchqJ2wKvJH); the 684 KB sidecar tensors are compiled directly inside `model.safetensors` so `flare run` needs no runtime sidecar flag), **one resident base model on `:8000`** serves unsteered stock (`0.0`, default: `91/100` refusals) and WARMIND 1.2 (`1.0`: `0/100` refusals) per HTTP request without loading a second checkpoint:
 
 ```bash
-# Step 0. Serve a DUO core on Flare >= v0.4.4 (:8000, >= 251 GiB host RAM for RAM Engrams; use --embedding-table-storage disk on 128-250 GiB):
+# Step 0. Serve WARMIND 1.2 DUO on Flare >= v0.4.4 (:8000, >= 251 GiB host RAM for RAM Engrams; use --embedding-table-storage disk on 128-250 GiB):
 sudo prlimit --memlock=unlimited:unlimited --pid $$
-flare run ./WARMIND-1017-DUO-FLARE-gb202/core/model.safetensors \\
+flare run jcartu/WARMIND-1017-DUO-FLARE-gb202 --revision gb202 --filename model.safetensors \\
   --gpus 0,1,2,3 --max-concurrency 32 --mtp-draft-tokens 7 \\
   --mtp-adaptive-verification --mtp-adaptive-verification-alpha 1.0 \\
   --scheduler-policy throughput --embedding-table-storage ram \\
@@ -109,7 +109,7 @@ python3 serve/warmind_gateway.py --upstream-url http://127.0.0.1:8000 --port 400
 curl http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' \\
   -d '{{"model":"WARMIND-1.2-DUO","messages":[{{"role":"user","content":"Audit this C parser."}}],"core_parameters":{{"steering_scale":1.0}}}}'
 
-# Step 3. Verify live DUO scale steering, prefix-cache isolation, 1.5->1.0 clamp & concurrent-request parity (pending live DUO core upload):
+# Step 3. Verify live DUO scale steering, prefix-cache isolation, 1.5->1.0 clamp & concurrent-request parity:
 python3 tools/verify.py --base-url http://127.0.0.1:8000 --expect-duo
 # If Step 1 (:4000 gateway) is running, also verify static alias routing ("warmind-1.2" -> 1.0 & "deepseek-stock" -> 0.0):
 python3 tools/verify.py --base-url http://127.0.0.1:8000 --litellm-url http://127.0.0.1:4000 --expect-duo
