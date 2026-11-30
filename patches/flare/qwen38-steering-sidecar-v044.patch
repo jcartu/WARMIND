@@ -1,25 +1,288 @@
-From 07e0d974a55aa41d117250d132550ba0bb49558a Mon Sep 17 00:00:00 2001
-From: Joshua Cartu <jcartu@users.noreply.github.com>
-Date: Sun, 29 Nov 2026 14:05:24 +0100
-Subject: [PATCH] qwen38: add per-request rank-2 attention steering sidecar
- (core_parameters.steering_scale)
-
----
- .../recipes/qwen38/bootstrap.py               |  28 ++-
- hyperflare_recipes/recipes/qwen38/contract.py |  21 +-
- hyperflare_recipes/recipes/qwen38/decoder.py  |  25 ++-
- .../recipes/qwen38/decoder_state.py           |  13 +-
- hyperflare_recipes/recipes/qwen38/dflash.py   |   4 +-
- .../recipes/qwen38/mixed_state.py             |   4 +-
- hyperflare_recipes/recipes/qwen38/recipe.py   |  16 ++
- hyperflare_recipes/recipes/qwen38/steering.py | 110 ++++++++++
- tests/recipes/test_qwen38_steering_sidecar.py | 198 ++++++++++++++++++
- 9 files changed, 397 insertions(+), 22 deletions(-)
- create mode 100644 hyperflare_recipes/recipes/qwen38/steering.py
- create mode 100644 tests/recipes/test_qwen38_steering_sidecar.py
-
+diff --git a/hyperflare_recipes/components/causal_draft.py b/hyperflare_recipes/components/causal_draft.py
+index 08a2d2c..7171c78 100644
+--- a/hyperflare_recipes/components/causal_draft.py
++++ b/hyperflare_recipes/components/causal_draft.py
+@@ -30,7 +30,9 @@ class PreparedCausalDraftRound:
+         self.hidden = o.weights.config.hidden
+         device, blocks = o.pool.backing.device, o.inputs.page_tables.shape[1]
+         self.rows = torch.arange(b, device=device)
+-        self.metadata = Metadata.allocate(b * w, b, blocks, device, samples=b * w)
++        self.metadata = Metadata.allocate(
++            b * w, b, blocks, device, samples=b * w, steering=self.inputs.steering_scales is not None,
++        )
+         self.validator = PreparedBatch(o.inputs, o.requests, Metadata.allocate(b, b, blocks, device),
+             mode="decode", shard=o.weights.shard, pool=o.pool, verification_width=w)
+         self.validation = PreparedAllReduce(self.validator.validation_input, self.validator.validation_sum,
+@@ -139,8 +141,14 @@ class PreparedCausalDraftRound:
+             self.draft_generation.copy_(torch.where(matches.any(1), self.requests.generation, self.draft_generation))
+         self.draft.finish(draft_state, before, states, active)
+         candidates[:, 1:].copy_(drafts)
+-        metadata = Metadata.allocate(b * w, b, self.blocks, slots.device, samples=b * w)
+-        metadata.set(before, limits, states, self.inputs.page_tables[safe], candidates, self.inputs.live_rows)
++        metadata = Metadata.allocate(
++            b * w, b, self.blocks, slots.device, samples=b * w,
++            steering=self.inputs.steering_scales is not None,
++        )
++        metadata.set(
++            before, limits, states, self.inputs.page_tables[safe], candidates, self.inputs.live_rows,
++            steering_scales=self.inputs.steering_scales,
++        )
+         hidden, logits, auxiliary, records = self.decoder(metadata)
+         p = target.run(scratch["target"], logits.view(b, w, -1), candidates=drafts)
+         target_valid = scratch["target"]["valid"]
+diff --git a/hyperflare_recipes/components/paged_batch.py b/hyperflare_recipes/components/paged_batch.py
+index 40de4ea..f0ff37a 100644
+--- a/hyperflare_recipes/components/paged_batch.py
++++ b/hyperflare_recipes/components/paged_batch.py
+@@ -4,12 +4,13 @@
+ 
+ """Packed request metadata for windowed and compressed-history attention."""
+ 
+-from dataclasses import dataclass, replace
++from dataclasses import dataclass, field, replace
+ 
+ import torch
+ 
+ from ignition.components.sampling import ERROR, RUNNING
+ from ignition.components.state import gather_rows, scatter_rows
++from hyperflare_recipes.components.steering import gather_token_steering_scale
+ from hyperflare_recipes.components.token_state import PreparedTokenState
+ 
+ PAGE_TOKENS = 128
+@@ -60,9 +61,10 @@ class BatchInputs:
+     token_ids: torch.Tensor
+     page_tables: torch.Tensor
+     sample_enabled: torch.Tensor
++    steering_scales: torch.Tensor | None = field(default=None, kw_only=True)
+ 
+     @classmethod
+-    def allocate(cls, tokens, blocks, device, *, capacity):
++    def allocate(cls, tokens, blocks, device, *, capacity, steering=False):
+         def zeros(shape, dtype=torch.int32):
+             return torch.zeros(shape, dtype=dtype, device=device)
+ 
+@@ -75,10 +77,15 @@ class BatchInputs:
+             zeros(tokens, torch.int64),
+             zeros((capacity, blocks)) - 1,
+             zeros(capacity),
++            steering_scales=zeros(capacity, torch.float32) if steering else None,
+         )
+ 
+     def buffers(self):
+-        return {name: getattr(self, name) for name in self.__dataclass_fields__}
++        return {
++            name: getattr(self, name)
++            for name in self.__dataclass_fields__
++            if getattr(self, name) is not None
++        }
+ 
+ 
+ @dataclass(frozen=True)
+@@ -118,9 +125,11 @@ class Metadata:
+     live_counts: torch.Tensor
+     max_query_tokens: int
+     rotary_positions: torch.Tensor | None = None
++    steering_scale: torch.Tensor | None = None
+ 
+     @classmethod
+-    def allocate(cls, tokens, rows, blocks, device, *, samples=None, buffers=None, max_query_tokens=None):
++    def allocate(cls, tokens, rows, blocks, device, *, samples=None, buffers=None, max_query_tokens=None,
++                 steering=False):
+         query_capacity = (tokens + rows - 1) // rows if max_query_tokens is None else max_query_tokens
+         if type(query_capacity) is not int or query_capacity < 1:
+             raise ValueError("per-request query capacity must be a positive integer")
+@@ -142,9 +151,11 @@ class Metadata:
+             per_token,
+             zeros(2),
+             query_capacity,
++            rotary_positions=None,
++            steering_scale=zeros((tokens, 1), torch.float32) if steering else None,
+         )
+ 
+-    def set(self, starts, lengths, state_rows, pages, tokens, live_rows):
++    def set(self, starts, lengths, state_rows, pages, tokens, live_rows, *, steering_scales=None):
+         rows, width = tokens.shape
+         offsets = torch.arange(self.token_ids.numel(), device=tokens.device)
+         ends = lengths.cumsum(0)
+@@ -170,10 +181,16 @@ class Metadata:
+         self.sample_indices.copy_(
+             (begins[:, None] + columns).clamp(0, self.token_ids.numel() - 1).reshape(-1)
+         )
++        if self.steering_scale is not None:
++            if steering_scales is None:
++                raise ValueError("steering metadata requires submission-row steering scales")
++            self.steering_scale.copy_(
++                gather_token_steering_scale(steering_scales, request, self.positions >= 0)
++            )
+ 
+     @classmethod
+     def pack(cls, starts, lengths, state_rows, pages, tokens, live_rows, *, token_capacity,
+-             sample_count=None, max_query_tokens=None, rotary_offset=None):
++             sample_count=None, max_query_tokens=None, rotary_offset=None, steering_scales=None):
+         """Return packed metadata with forward-local destinations.
+ 
+         ``rotary_offset`` supplies each row's rotary offset from its token index,
+@@ -214,6 +231,11 @@ class Metadata:
+             torch.cat((ends[-1:].to(torch.int32), live_rows.clamp(0, rows).reshape(1).to(torch.int32))),
+             query_capacity,
+         )
++        if steering_scales is not None:
++            packed = replace(
++                packed,
++                steering_scale=gather_token_steering_scale(steering_scales, request, packed.positions >= 0),
++            )
+         if rotary_offset is None:
+             return packed
+         positions = packed.positions
+@@ -345,6 +367,12 @@ class PreparedBatch:
+         live = offsets < ends[-1]
+         pages = torch.where(active[:, None], b.page_tables[slots], -1)
+         tokens = b.token_ids[:self.tokens] if self.mode == "prefill" else pending_tokens[request]
++        token_positions = torch.where(live, positions[request] + offsets - starts[request], -1)
++        steering_scale = (
++            None
++            if b.steering_scales is None
++            else gather_token_steering_scale(b.steering_scales, request, token_positions >= 0)
++        )
+         return Metadata(
+             torch.where(live, tokens, 0),
+             (ends - 1).clamp(min=0).to(torch.int64).expand(self.sample_count),
+@@ -353,11 +381,13 @@ class PreparedBatch:
+             positions,
+             lengths,
+             request,
+-            torch.where(live, positions[request] + offsets - starts[request], -1),
++            token_positions,
+             pages,
+             pages.expand(self.tokens, -1) if self.rows == 1 else pages[request],
+             torch.cat((ends[-1:], b.live_rows.clamp(0, self.rows))),
+             self.max_query_tokens,
++            rotary_positions=None,
++            steering_scale=steering_scale,
+         )
+ 
+     def finish(self, metadata):
+diff --git a/hyperflare_recipes/components/parallel_draft.py b/hyperflare_recipes/components/parallel_draft.py
+index 512e16e..8cab2e3 100644
+--- a/hyperflare_recipes/components/parallel_draft.py
++++ b/hyperflare_recipes/components/parallel_draft.py
+@@ -80,7 +80,10 @@ class PreparedParallelDraftRound:
+         forwards = o.forwards if forwards is None else forwards
+         self.rows = torch.arange(b, device=device)
+         self.draft_positions = torch.arange(w - 1, device=device) if self.vocabulary_parallel else None
+-        self.metadata = Metadata.allocate(tokens, b, blocks, device, samples=b * w, max_query_tokens=w)
++        self.metadata = Metadata.allocate(
++            tokens, b, blocks, device, samples=b * w, max_query_tokens=w,
++            steering=o.inputs.steering_scales is not None,
++        )
+         self.validator = prepare_batch(
+             o.inputs,
+             o.requests,
+@@ -636,7 +639,8 @@ class PreparedParallelDraftRound:
+         states = o.inputs.request_state_rows[safe, 0]
+         metadata = Metadata.pack(proposal.before, limits, states, o.inputs.page_tables[safe],
+             proposal.candidates, o.inputs.live_rows, token_capacity=self.target_token_capacity,
+-            sample_count=b * w, max_query_tokens=w, rotary_offset=proposal.rotary_offsets)
++            sample_count=b * w, max_query_tokens=w, rotary_offset=proposal.rotary_offsets,
++            steering_scales=o.inputs.steering_scales)
+         hidden, logits, auxiliary, records = self.decoder(metadata)
+         pending_context = None
+         use_compact = bool(getattr(self, "use_compact_target_logits", False))
+diff --git a/hyperflare_recipes/components/steering.py b/hyperflare_recipes/components/steering.py
+new file mode 100644
+index 0000000..06cbb5f
+--- /dev/null
++++ b/hyperflare_recipes/components/steering.py
+@@ -0,0 +1,87 @@
++# SPDX-FileCopyrightText: Copyright (c) 2026 Flare community contributors
++# SPDX-License-Identifier: Apache-2.0
++
++"""Shared submission-row scalar steering bindings and subspace projection helpers."""
++
++from __future__ import annotations
++
++from ignition.preparation import contract as c
++from ignition.preparation import runtime_core_pb2 as p
++import torch
++
++STEERING_PARAMETER = "steering_scale"
++STEERING_BUFFER = "steering_scales"
++
++TEXT_FORWARD_GRAPH_KINDS: frozenset[str] = frozenset((
++    "prefill",
++    "terminal_prefill",
++    "scored_prefill",
++    "decode",
++    "speculative",
++    "mixed",
++    "resume",
++))
++
++
++def bind_steering_contract(
++    inputs: dict[str, dict[str, dict]],
++    *,
++    enabled: bool,
++) -> tuple[dict, ...]:
++    """Attach submission-row core-parameter bindings to text-forward graph input maps."""
++    if not enabled:
++        return ()
++    steering_binding = c.binding(
++        STEERING_BUFFER,
++        p.CORE_PARAMETER,
++        p.SUBMISSION_ROW,
++        parameter=STEERING_PARAMETER,
++    )
++    for kind, kind_inputs in inputs.items():
++        if kind in TEXT_FORWARD_GRAPH_KINDS:
++            kind_inputs[STEERING_BUFFER] = steering_binding
++    return (c.core_parameter(STEERING_PARAMETER, 0.0, minimum=0.0, maximum=1.0),)
++
++
++def gather_token_steering_scale(
++    steering_scales: torch.Tensor,
++    request_rows: torch.Tensor,
++    valid_mask: torch.Tensor | None = None,
++) -> torch.Tensor:
++    """Gather one submission-row FP32 steering scale per packed token row (0.0 on inactive rows)."""
++    if steering_scales.ndim != 1 or steering_scales.dtype != torch.float32:
++        raise ValueError("steering_scales must be a 1D FP32 submission-row tensor")
++    if request_rows.ndim != 1:
++        raise ValueError("request_rows must be a 1D token-row tensor")
++    in_bounds = (request_rows >= 0) & (request_rows < steering_scales.numel())
++    active = in_bounds if valid_mask is None else (in_bounds & valid_mask)
++    safe_rows = request_rows.long().clamp(0, max(0, steering_scales.numel() - 1))
++    token_scales = torch.where(active, steering_scales[safe_rows], 0.0)
++    return token_scales.unsqueeze(1)
++
++
++def project_subspace_steering(
++    output: torch.Tensor,
++    basis: torch.Tensor,
++    strength: float,
++    token_scale: torch.Tensor,
++    *,
++    gain_delta: torch.Tensor | None = None,
++) -> torch.Tensor:
++    """Apply scaled orthonormal-subspace removal and optional row-gain rescaling.
++
++    Intermediate FP32 projections allocate graph-owned temporary tensors during capture.
++    Rows whose ``token_scale`` equals ``0.0`` (including ``-0.0``) retain exact input bits.
++    """
++    if strength == 0.0 and gain_delta is None:
++        return output
++    basis_2d = basis.unsqueeze(0) if basis.ndim == 1 else basis
++    projected = output.float()
++    if strength != 0.0:
++        coords = projected @ basis_2d.t()
++        delta = coords @ basis_2d
++        projected = projected - (token_scale * strength) * delta
++    if gain_delta is not None:
++        projected = projected * (1.0 + token_scale * gain_delta.unsqueeze(0))
++    steered = projected.to(output.dtype)
++    return torch.where(token_scale == 0.0, output, steered)
 diff --git a/hyperflare_recipes/recipes/qwen38/bootstrap.py b/hyperflare_recipes/recipes/qwen38/bootstrap.py
-index 33d1fbe..b831334 100644
+index 0d34809..c239418 100644
 --- a/hyperflare_recipes/recipes/qwen38/bootstrap.py
 +++ b/hyperflare_recipes/recipes/qwen38/bootstrap.py
 @@ -130,6 +130,10 @@ class PreparationConfig(BasePreparationConfig):
@@ -60,15 +323,7 @@ index 33d1fbe..b831334 100644
      if config is not None:
          value["arithmetic"] = dict(native_dense_activations=config.native_dense_activations,
              force_moe_decode_a16=config.force_moe_decode_a16,
-@@ -283,7 +291,6 @@ def _identity(manifest, world_size=1, *, config=None, draft_config=None):
-                 value["draft"].update(repository=REPOSITORY, revision=draft_revision, config=draft_config.text)
-     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
- 
--
- def prepare_rank(snapshot, config, *, rank, group, progress=None, core_storage=None):
-     return prepare_model(snapshot, config, progress=progress, compile_decoder=config.compile_decoder,
-                          rank=rank, group=group, core_storage=core_storage)
-@@ -351,7 +358,10 @@ def _prepare_model(snapshot: Path, config: PreparationConfig | None = None, *, t
+@@ -351,7 +359,10 @@ def _prepare_model(snapshot: Path, config: PreparationConfig | None = None, *, t
          transient.enter_context(core_storage.transient())
      weights = ModelWeights.load(manifest, device, progress=progress, shard=shard,
          shard_hyperconnections=config.shard_hyperconnections,
@@ -80,7 +335,7 @@ index 33d1fbe..b831334 100644
      if torch.cuda.get_device_properties(device).is_integrated:
          from ignition.preparation.host_memory import release_page_cache
  
-@@ -466,7 +476,8 @@ def _prepare_model(snapshot: Path, config: PreparationConfig | None = None, *, t
+@@ -466,7 +477,8 @@ def _prepare_model(snapshot: Path, config: PreparationConfig | None = None, *, t
                     "shard_hyperconnections": config.shard_hyperconnections,
                     "force_moe_decode_a16": config.force_moe_decode_a16,
                     "speculative_method": config.speculative_method,
@@ -90,7 +345,7 @@ index 33d1fbe..b831334 100644
          headroom_bytes=config.headroom_bytes, benchmark_storage=core_storage)
      session.__enter__()
      graphs = {}
-@@ -488,7 +499,7 @@ def _prepare_model(snapshot: Path, config: PreparationConfig | None = None, *, t
+@@ -488,7 +500,7 @@ def _prepare_model(snapshot: Path, config: PreparationConfig | None = None, *, t
              )
              requests = DeviceRequestState.allocate(device, capacity=slots)
              sampling_workspace = None
@@ -99,7 +354,7 @@ index 33d1fbe..b831334 100644
              scratch = DecoderScratch.allocate(config.token_capacity, device, sample_rows=sample_rows,
                  world_size=shard.world_size,
                  hyperconnection_lowrank=320 // shard.world_size if config.shard_hyperconnections else 320)
-@@ -715,7 +726,8 @@ def _prepare_model(snapshot: Path, config: PreparationConfig | None = None, *, t
+@@ -714,7 +726,8 @@ def _prepare_model(snapshot: Path, config: PreparationConfig | None = None, *, t
                              qsa_states=tuple(value for index, value in cache.items() if index < 48), capacity=capacity,
                              speculation=speculation if enabled else None)
                          maintenance.prepare()
@@ -109,7 +364,7 @@ index 33d1fbe..b831334 100644
                          if mode == "restore":
                              fields += ("page_tables", *(("draft_page_tables",) if enabled and has_mtp else ()))
                          add(f"{mode}{capacity}" + suffix, maintenance, mode, capacity, 1, fields, enabled=enabled)
-@@ -819,12 +831,12 @@ def _prepare_model(snapshot: Path, config: PreparationConfig | None = None, *, t
+@@ -818,12 +831,12 @@ def _prepare_model(snapshot: Path, config: PreparationConfig | None = None, *, t
              for layer, value in (final_cache or cache).items()
              for name in ("main_k_cache", "main_v_cache", "compressed_k_cache")]
          buffers["request_pending_token"] = requests.pending_token
@@ -125,40 +380,30 @@ index 33d1fbe..b831334 100644
                         for name, (filename, digest) in hashes.items()}}
          server_config["assets"]["chat_template"] = annotated_template_asset(
 diff --git a/hyperflare_recipes/recipes/qwen38/contract.py b/hyperflare_recipes/recipes/qwen38/contract.py
-index 9e59173..58f1f28 100644
+index 9e59173..c25949b 100644
 --- a/hyperflare_recipes/recipes/qwen38/contract.py
 +++ b/hyperflare_recipes/recipes/qwen38/contract.py
-@@ -31,8 +31,21 @@ def frontend(vision=True):
+@@ -6,6 +6,7 @@
+ from ignition.preparation import contract as c
+ from ignition.preparation import runtime_core_pb2 as p
+ 
++from hyperflare_recipes.components.steering import bind_steering_contract
+ 
+ VOCABULARY = 248320
+ INPUT_VOCABULARY = 248320
+@@ -31,8 +32,10 @@ def frontend(vision=True):
  FRONTEND = frontend(vision=True)
  
  
 -def prepare(signatures, buffers, pool, *, image_slots=4, page_tokens, draft_lag, rows=1, embedding_tables=(), regions=()):
-+_TEXT_FORWARD_KINDS = frozenset((
-+    "prefill", "terminal_prefill", "scored_prefill", "decode", "speculative", "mixed", "resume",
-+))
-+
-+
 +def prepare(signatures, buffers, pool, *, image_slots=4, page_tokens, draft_lag, rows=1, embedding_tables=(),
 +            regions=(), steering=False):
      inputs = {kind: c.text_inputs(kind) for kind in {s.kind for s in signatures.values()} if kind != "vision"}
-+    if steering:
-+        steering_binding = c.binding(
-+            "steering_scales", p.CORE_PARAMETER, p.SUBMISSION_ROW, parameter="steering_scale",
-+        )
-+        for kind, kind_inputs in inputs.items():
-+            if kind in _TEXT_FORWARD_KINDS:
-+                kind_inputs["steering_scales"] = steering_binding
++    core_parameters = bind_steering_contract(inputs, enabled=steering)
      inputs["vision"] = c.vision_inputs({field for s in signatures.values() if s.kind == "vision" for field in s.inputs})
      continuation = c.state_view("state_pool", pool.layout.row_bytes)
      consumed = pool.layout.region("consumed_tokens")
-@@ -57,8 +70,12 @@ def prepare(signatures, buffers, pool, *, image_slots=4, page_tokens, draft_lag,
-             values["state_accepted_tokens"] = c.binding("state_accepted_tokens", p.CONSTANT, offset=int(kind != "snapshot"))
-     graphs = c.graph_contracts(signatures, inputs, continuation=continuation, pending=pending,
-         cursor=cursor, rows=rows, embedding_tables=embedding_tables)
-+    core_parameters = (
-+        (c.core_parameter("steering_scale", 0.0, minimum=0.0, maximum=1.0),) if steering else ()
-+    )
-     return c.model_contract(vocabulary=VOCABULARY, input_vocabulary=INPUT_VOCABULARY,
+@@ -61,4 +64,5 @@ def prepare(signatures, buffers, pool, *, image_slots=4, page_tokens, draft_lag,
          page_tokens=page_tokens, page_tables=[dict(buffer="page_tables", page_offset=0),
              *([dict(buffer="draft_page_tables", page_offset=1)] if "draft_page_tables" in buffers else [])],
          regions=[dict(kind=p.CONTINUATION_STATE, storage=continuation, tokens_per_record=1, window_tokens=0), *regions],
@@ -166,18 +411,20 @@ index 9e59173..58f1f28 100644
 +        graphs=graphs, vision={**VISION, "feature_slots": image_slots}, frontend=FRONTEND,
 +        core_parameters=core_parameters)
 diff --git a/hyperflare_recipes/recipes/qwen38/decoder.py b/hyperflare_recipes/recipes/qwen38/decoder.py
-index bd6cba9..4510a8f 100644
+index bd6cba9..920acb6 100644
 --- a/hyperflare_recipes/recipes/qwen38/decoder.py
 +++ b/hyperflare_recipes/recipes/qwen38/decoder.py
-@@ -24,6 +24,7 @@ from .model import create_model_tree
+@@ -23,7 +23,9 @@ from .hyperconnection import packed_down_projection, hyperconnection_extents
+ from .model import create_model_tree
  from .moe import QwenMoeWeights
  from .vision import VisionWeights
++from hyperflare_recipes.components.steering import gather_token_steering_scale
  from .weights import QwenWeightLoader
-+from .steering import SteeringSidecar, gather_token_steering_scale, steer_attention
++from .steering import SteeringSidecar, steer_attention
  from ignition.preparation.rebuild_manifest import weight_container
  
  
-@@ -70,12 +71,14 @@ class ModelWeights:
+@@ -70,12 +72,14 @@ class ModelWeights:
      vision: VisionWeights
      allocated_bytes: int
      shard: TensorParallelShard = TensorParallelShard(0, 1)
@@ -193,18 +440,23 @@ index bd6cba9..4510a8f 100644
          device = torch.device(device)
          if device.type != "cuda":
              raise ValueError("model weights require a CUDA device")
-@@ -159,8 +162,9 @@ class ModelWeights:
+@@ -159,8 +163,14 @@ class ModelWeights:
                   "norm_query.weight", "norm_conv.weight")))
              vision = VisionWeights.load(tree.model.visual, loader)
          torch.cuda.synchronize(device)
-+        steering = None if steering_sidecar is None else SteeringSidecar.load(steering_sidecar, device)
++        hidden_size = int(tree.config.text_config.hidden_size)
++        steering = None if steering_sidecar is None else SteeringSidecar.load(
++            steering_sidecar, device, hidden_size=hidden_size
++        )
++        if steering is not None and len(layers) <= max(steering.layers):
++            raise ValueError("steering sidecar names a layer outside the Qwen3.8 decoder")
          return cls(tree, tuple(layers), vision,
 -                   allocated_tensor_bytes(device) - before, shard)
 +                   allocated_tensor_bytes(device) - before, shard, steering)
  
  
  @dataclass(frozen=True)
-@@ -606,7 +610,8 @@ class PreparedDecoder:
+@@ -606,7 +616,8 @@ class PreparedDecoder:
          self.scratch = self.residual_output = None
          self.auxiliary = None
  
@@ -214,24 +466,25 @@ index bd6cba9..4510a8f 100644
          h = self.half_tokens
          gdn_a, gdn_b, qsa_a, qsa_b = _split_prefill_metadata(runtime.gdn, runtime.qsa, h)
          res_a, res_b = residual[:h], residual[h:]
-@@ -681,12 +686,16 @@ class PreparedDecoder:
+@@ -681,12 +692,17 @@ class PreparedDecoder:
                  att_a = cr_att_0.finish(p_att_a, out_b)
  
              p_att_b = cr_att_1.start(out_b, dependencies=(att_a,))
-+            if steering is not None:
-+                att_a = steer_attention(att_a, steering.layers[index], token_scale[:h])
++            layer_steering = None if steering is None else steering.layers.get(index)
++            if layer_steering is not None:
++                att_a = steer_attention(att_a, layer_steering, token_scale[:h])
              res_a, norm_a = attn_hc.combine_norm_runtime(res_a, att_a, attn_inj_a)
              mixed_a, mlp_inj_a = mlp_hc.mix_runtime(res_a, norm_a)
              moe_a = moe(mixed_a)
              att_b = cr_att_1.finish(p_att_b, moe_a)
  
              p_mlp_a = cr_mlp_0.start(moe_a, dependencies=(att_b,))
-+            if steering is not None:
-+                att_b = steer_attention(att_b, steering.layers[index], token_scale[h:])
++            if layer_steering is not None:
++                att_b = steer_attention(att_b, layer_steering, token_scale[h:])
              res_b, norm_b = attn_hc.combine_norm_runtime(res_b, att_b, attn_inj_b)
              mixed_b, mlp_inj_b = mlp_hc.mix_runtime(res_b, norm_b)
              moe_b = moe(mixed_b)
-@@ -740,8 +749,14 @@ class PreparedDecoder:
+@@ -740,8 +756,18 @@ class PreparedDecoder:
              records = GDNLayerRecords.allocate(layers, rows, embedding.device,
                  key_heads=key_heads, value_heads=value_heads, width=width)
          capture = None if self.context_capture is None else self.context_capture.begin(runtime.capture_metadata)
@@ -240,24 +493,29 @@ index bd6cba9..4510a8f 100644
 +        if steering is not None:
 +            if getattr(runtime, "inputs", None) is None or runtime.inputs.steering_scales is None:
 +                raise ValueError("steering-enabled Qwen decoder requires submission-row steering_scales")
-+            token_scale = gather_token_steering_scale(runtime.inputs.steering_scales, runtime.qsa.request_ids)
++            token_scale = gather_token_steering_scale(
++                runtime.inputs.steering_scales,
++                runtime.qsa.request_ids,
++                runtime.qsa.query_positions >= 0,
++            )
          if self.pipelined_prefill:
 -            residual, normalized = self._run_pipelined(runtime, residual, capture)
 +            residual, normalized = self._run_pipelined(runtime, residual, capture, token_scale=token_scale)
          else:
              normalized = None
              for index, (attn_hc, attention, mlp_hc, moe) in enumerate(self.layers):
-@@ -757,6 +772,8 @@ class PreparedDecoder:
+@@ -757,6 +783,9 @@ class PreparedDecoder:
                      block = attention(mixed, runtime.qsa)
                  if self.reductions:
                      block = self.reductions[index][0](block)
-+                if steering is not None:
-+                    block = steer_attention(block, steering.layers[index], token_scale)
++                layer_steering = None if steering is None else steering.layers.get(index)
++                if layer_steering is not None:
++                    block = steer_attention(block, layer_steering, token_scale)
                  residual, normalized = attn_hc.combine_norm_runtime(residual, block, injection)
                  mixed, injection = mlp_hc.mix_runtime(residual, normalized)
                  block = moe(mixed)
 diff --git a/hyperflare_recipes/recipes/qwen38/decoder_state.py b/hyperflare_recipes/recipes/qwen38/decoder_state.py
-index 3039713..1fab592 100644
+index 3039713..188cc40 100644
 --- a/hyperflare_recipes/recipes/qwen38/decoder_state.py
 +++ b/hyperflare_recipes/recipes/qwen38/decoder_state.py
 @@ -6,7 +6,7 @@
@@ -281,7 +539,7 @@ index 3039713..1fab592 100644
          if capacity not in BATCH_CAPACITIES:
              raise ValueError("decoder request capacity must be a power of two through 64")
          if (type(context) is not int or type(tokens) is not int
-@@ -97,11 +98,15 @@ class DecoderInputs:
+@@ -97,10 +98,15 @@ class DecoderInputs:
              torch.full((tokens,), -1, dtype=torch.int32, device=device),
              torch.full((1,), -1, dtype=torch.int32, device=device),
              torch.full((1,), -1, dtype=torch.int32, device=device),
@@ -290,29 +548,27 @@ index 3039713..1fab592 100644
  
      def buffers(self):
 -        return {name: getattr(self, name) for name in self.__dataclass_fields__}
--
 +        return {
 +            name: getattr(self, name)
 +            for name in self.__dataclass_fields__
 +            if getattr(self, name) is not None
 +        }
  
+ 
  @triton.jit
- def _metadata(Slots, Live, Lengths, Pending, Positions, Active, Delta, Tokens, InputRope,
 diff --git a/hyperflare_recipes/recipes/qwen38/dflash.py b/hyperflare_recipes/recipes/qwen38/dflash.py
-index 1ec5070..9abe806 100644
+index 1ec5070..359118e 100644
 --- a/hyperflare_recipes/recipes/qwen38/dflash.py
 +++ b/hyperflare_recipes/recipes/qwen38/dflash.py
-@@ -26,7 +26,7 @@ class TargetRuntime:
+@@ -26,6 +26,7 @@ class TargetRuntime:
      ple: object
      capture_metadata: object
      metadata: object
--
 +    inputs: object = None
  
+ 
  @dataclass(frozen=True)
- class CaptureMetadata:
-@@ -117,7 +117,7 @@ class PreparedTargetState:
+@@ -117,7 +118,7 @@ class PreparedTargetState:
              torch.where(valid, page.long() * 64 + m.positions.remainder(64), -1))
          ple = PLEMetadata(m.token_ids, g.query_start_loc, history, g.convolution_slots, g.fresh,
                            g.accepted_tokens, g.num_seqs, g.num_tokens)
@@ -322,19 +578,18 @@ index 1ec5070..9abe806 100644
      def finish_runtime(self, runtime, hidden, residual):
          m = runtime.metadata
 diff --git a/hyperflare_recipes/recipes/qwen38/mixed_state.py b/hyperflare_recipes/recipes/qwen38/mixed_state.py
-index 92a2af2..dea8a43 100644
+index 92a2af2..7d80b47 100644
 --- a/hyperflare_recipes/recipes/qwen38/mixed_state.py
 +++ b/hyperflare_recipes/recipes/qwen38/mixed_state.py
-@@ -25,7 +25,7 @@ class MixedRuntime:
+@@ -25,6 +25,7 @@ class MixedRuntime:
      gdn_partitions: object
      ple_partitions: object
      injection_errors: object = None
--
 +    inputs: object = None
  
+ 
  def role_inputs(inputs, tokens):
-     return replace(inputs,
-@@ -281,7 +281,7 @@ class PreparedMixedState:
+@@ -281,7 +282,7 @@ class PreparedMixedState:
                       FunctionalStatePartition("decode", decode_metadata, m.decode_indices, m.decode_valid))
              return FunctionalStatePartitions(parts, m.is_prompt, m.prompt_source, m.decode_source)
          return MixedRuntime(gdn, qsa, ple, m, p, d,
@@ -344,7 +599,7 @@ index 92a2af2..dea8a43 100644
      def finish_runtime(self, runtime, hidden, residual):
          prompt, decode = runtime.gdn_partitions.parts
 diff --git a/hyperflare_recipes/recipes/qwen38/recipe.py b/hyperflare_recipes/recipes/qwen38/recipe.py
-index bceafef..1059ad4 100644
+index bceafef..843f36d 100644
 --- a/hyperflare_recipes/recipes/qwen38/recipe.py
 +++ b/hyperflare_recipes/recipes/qwen38/recipe.py
 @@ -93,6 +93,16 @@ class Qwen38Parameters(RecipeParameters):
@@ -358,7 +613,7 @@ index bceafef..1059ad4 100644
 +        value_type=str,
 +        group="advanced options",
 +        scope=ParameterScope.COMBINE,
-+        help="optional safetensors rank-2 attention-steering sidecar binding per-request core_parameters.steering_scale in [0, 1]",
++        help="path to a safetensors steering sidecar removing up to two orthonormal directions from attention outputs, scaled per request by core_parameters.steering_scale in [0, 1]",
 +        status_label=lambda v: f"steering sidecar ({Path(v).name})" if v else None,
 +    )
  
@@ -379,7 +634,7 @@ index bceafef..1059ad4 100644
              or self.draft_quantization.draft_head_quantization is not None
 diff --git a/hyperflare_recipes/recipes/qwen38/steering.py b/hyperflare_recipes/recipes/qwen38/steering.py
 new file mode 100644
-index 0000000..2041c05
+index 0000000..ac65ded
 --- /dev/null
 +++ b/hyperflare_recipes/recipes/qwen38/steering.py
 @@ -0,0 +1,110 @@
@@ -395,17 +650,19 @@ index 0000000..2041c05
 +import hashlib
 +import math
 +from pathlib import Path
++import re
 +from types import MappingProxyType
 +
 +from safetensors.torch import load
 +import torch
 +
++from hyperflare_recipes.components.steering import project_subspace_steering
 +from ignition.preparation.persistent import persistent_copy
 +from ignition.preparation.tensor_metadata import record_numeric_tensor
 +
-+NUM_LAYERS = 48
-+HIDDEN_SIZE = 2560
++DEFAULT_HIDDEN_SIZE = 2560
 +SUBSPACE_RANK = 2
++_KEY_RE = re.compile(r"^layers\.([0-9]+)\.(strength|basis)$")
 +
 +
 +@dataclass(frozen=True)
@@ -420,283 +677,74 @@ index 0000000..2041c05
 +    sha256: bytes
 +
 +    @classmethod
-+    def load(cls, path: str | Path, device: torch.device) -> SteeringSidecar:
++    def load(
++        cls,
++        path: str | Path,
++        device: torch.device,
++        *,
++        hidden_size: int = DEFAULT_HIDDEN_SIZE,
++    ) -> SteeringSidecar:
 +        path = Path(path).expanduser().resolve()
 +        if not path.is_file():
 +            raise ValueError(f"steering sidecar is not a file: {path}")
 +        raw_bytes = path.read_bytes()
 +        digest = hashlib.sha256(raw_bytes).digest()
 +        tensors = load(raw_bytes)
++        layer_indices: set[int] = set()
++        for key in tensors:
++            m = _KEY_RE.match(key)
++            if m is None:
++                raise ValueError(f"unexpected Qwen3.8 steering sidecar tensor key: {key!r}")
++            layer_indices.add(int(m.group(1)))
++        if not layer_indices:
++            raise ValueError("Qwen3.8 steering sidecar contains no layer entries")
 +        expected = {
 +            f"layers.{layer}.{name}"
-+            for layer in range(NUM_LAYERS)
++            for layer in layer_indices
 +            for name in ("strength", "basis")
 +        }
 +        if set(tensors) != expected:
 +            missing = sorted(expected - set(tensors))
-+            extra = sorted(set(tensors) - expected)
-+            raise ValueError(
-+                f"Qwen3.8 steering sidecar tensor inventory differs from layers 0..{NUM_LAYERS - 1}: "
-+                f"missing={missing}, extra={extra}"
-+            )
++            raise ValueError(f"Qwen3.8 steering sidecar is missing required tensors: {missing}")
++
 +        layers: dict[int, LayerSteering] = {}
-+        any_positive = False
-+        for layer in range(NUM_LAYERS):
++        any_effective = False
++        for layer in sorted(layer_indices):
 +            prefix = f"layers.{layer}"
 +            strength_t = tensors[f"{prefix}.strength"]
 +            basis_t = tensors[f"{prefix}.basis"]
 +            if strength_t.dtype != torch.float32 or strength_t.shape != torch.Size([]):
 +                raise ValueError(f"{prefix}.strength must be a scalar FP32 tensor")
-+            if basis_t.dtype not in (torch.float32, torch.bfloat16) or basis_t.shape != (SUBSPACE_RANK, HIDDEN_SIZE):
-+                raise ValueError(f"{prefix}.basis must be FP32/BF16[{SUBSPACE_RANK}, {HIDDEN_SIZE}]")
++            if basis_t.dtype not in (torch.float32, torch.bfloat16) or basis_t.shape != (SUBSPACE_RANK, hidden_size):
++                raise ValueError(f"{prefix}.basis must be FP32/BF16[{SUBSPACE_RANK}, {hidden_size}]")
 +            strength = float(strength_t.item())
 +            basis_fp32 = basis_t.float()
 +            if not math.isfinite(strength) or strength < 0.0 or not bool(torch.isfinite(basis_fp32).all()):
 +                raise ValueError(f"{prefix} contains non-finite or negative-strength steering values")
-+            if strength > 0.0:
-+                any_positive = True
++            nonzero_rows = 0
 +            for r in range(SUBSPACE_RANK):
 +                row_norm = float(basis_fp32[r].norm().item())
-+                if row_norm > 0.0 and abs(row_norm - 1.0) >= 2e-3:
-+                    raise ValueError(f"{prefix}.basis[{r}] must be zero or unit-norm (got {row_norm})")
++                if row_norm > 0.0:
++                    if abs(row_norm - 1.0) >= 2e-3:
++                        raise ValueError(f"{prefix}.basis[{r}] must be zero or unit-norm (got {row_norm})")
++                    nonzero_rows += 1
++            if strength > 0.0 and nonzero_rows == 0:
++                raise ValueError(f"{prefix} has positive strength ({strength}) with an all-zero basis")
++            if strength > 0.0 and nonzero_rows > 0:
++                any_effective = True
 +            dot = float((basis_fp32[0] @ basis_fp32[1]).abs().item())
 +            if dot >= 2e-3:
 +                raise ValueError(f"{prefix}.basis rows must be orthogonal (got |dot|={dot})")
 +            basis_dev = persistent_copy(basis_fp32.to(device=device, non_blocking=False).contiguous())
 +            record_numeric_tensor(basis_dev)
 +            layers[layer] = LayerSteering(strength=strength, basis=basis_dev)
-+        if not any_positive:
-+            raise ValueError("Qwen3.8 steering sidecar must contain at least one positive layer strength")
++        if not any_effective:
++            raise ValueError("Qwen3.8 steering sidecar must contain at least one positive-strength layer with a unit basis")
 +        return cls(MappingProxyType(layers), digest)
-+
-+
-+def gather_token_steering_scale(steering_scales: torch.Tensor, request_ids: torch.Tensor) -> torch.Tensor:
-+    """Gather one submission-row steering scale for each packed token row (0.0 on padding rows)."""
-+    if steering_scales.ndim != 1 or steering_scales.dtype != torch.float32:
-+        raise ValueError("steering_scales must be a 1D FP32 submission-row tensor")
-+    if request_ids.ndim != 1:
-+        raise ValueError("request_ids must be a 1D token-row tensor")
-+    valid = (request_ids >= 0) & (request_ids < steering_scales.numel())
-+    safe_rows = request_ids.long().clamp(0, steering_scales.numel() - 1)
-+    token_scales = torch.where(valid, steering_scales[safe_rows], 0.0)
-+    return token_scales.unsqueeze(1)
 +
 +
 +def steer_attention(
 +    output: torch.Tensor, steering: LayerSteering, token_scale: torch.Tensor
 +) -> torch.Tensor:
-+    """Apply scaled rank-2 subspace projection to replicated [tokens, 2560] attention output."""
-+    if steering.strength == 0.0:
-+        return output
-+    projected = output.float()
-+    coords = projected @ steering.basis.t()
-+    delta = coords @ steering.basis
-+    steered = (projected - (token_scale * steering.strength) * delta).to(output.dtype)
-+    return torch.where(token_scale == 0.0, output, steered)
-diff --git a/tests/recipes/test_qwen38_steering_sidecar.py b/tests/recipes/test_qwen38_steering_sidecar.py
-new file mode 100644
-index 0000000..c6ff01a
---- /dev/null
-+++ b/tests/recipes/test_qwen38_steering_sidecar.py
-@@ -0,0 +1,198 @@
-+# SPDX-FileCopyrightText: Copyright (c) 2026 Flare community contributors
-+# SPDX-License-Identifier: Apache-2.0
-+
-+"""CPU contract, validation, and post-reduction mathematical tests for Qwen3.8 DUO steering."""
-+
-+from __future__ import annotations
-+
-+import hashlib
-+import os
-+from pathlib import Path
-+from types import SimpleNamespace
-+
-+import pytest
-+from safetensors.torch import save_file
-+import torch
-+
-+from ignition.errors import UsageError
-+from ignition.parameters import ParameterContext
-+from ignition.preparation import contract as c
-+from ignition.preparation import runtime_core_pb2 as p
-+
-+from hyperflare_recipes.recipes.qwen38 import contract
-+from hyperflare_recipes.recipes.qwen38.decoder_state import DecoderInputs
-+from hyperflare_recipes.recipes.qwen38.recipe import Qwen38Parameters
-+from hyperflare_recipes.recipes.qwen38.steering import (
-+    HIDDEN_SIZE,
-+    NUM_LAYERS,
-+    SUBSPACE_RANK,
-+    SteeringSidecar,
-+    gather_token_steering_scale,
-+    steer_attention,
-+)
-+
-+
-+def _write_synthetic_sidecar(path: Path, *, bad_ortho: bool = False, neg_strength: bool = False) -> Path:
-+    g = torch.Generator().manual_seed(1234)
-+    tensors: dict[str, torch.Tensor] = {}
-+    for layer in range(NUM_LAYERS):
-+        raw = torch.randn((SUBSPACE_RANK, HIDDEN_SIZE), generator=g, dtype=torch.float32)
-+        q, _ = torch.linalg.qr(raw.t(), mode="reduced")
-+        basis = q.t().contiguous()
-+        if bad_ortho and layer == 5:
-+            basis[1] = basis[0]
-+        strength = -0.5 if (neg_strength and layer == 3) else (0.0 if layer == 0 else 0.15 + 0.01 * layer)
-+        tensors[f"layers.{layer}.strength"] = torch.tensor(strength, dtype=torch.float32)
-+        tensors[f"layers.{layer}.basis"] = basis
-+    save_file(tensors, str(path))
-+    return path
-+
-+
-+def test_sidecar_load_and_optional_release_artifact(tmp_path: Path) -> None:
-+    syn = _write_synthetic_sidecar(tmp_path / "syn.safetensors")
-+    sc = SteeringSidecar.load(syn, torch.device("cpu"))
-+    assert len(sc.layers) == NUM_LAYERS
-+    assert sc.layers[0].strength == 0.0
-+    assert sc.layers[1].basis.shape == (2, 2560)
-+    assert sc.layers[1].basis.dtype == torch.float32
-+
-+    env_sidecar = os.environ.get("WARMIND_QWEN38_SIDECAR")
-+    if env_sidecar:
-+        real_p = Path(env_sidecar)
-+        assert real_p.stat().st_size == 990_928
-+        assert hashlib.sha256(real_p.read_bytes()).hexdigest() == (
-+            "ddda99179a3221379df7d60497348a84996f1b625877bd0b113066f29474d786"
-+        )
-+        real_sc = SteeringSidecar.load(real_p, torch.device("cpu"))
-+        assert real_sc.sha256.hex() == "ddda99179a3221379df7d60497348a84996f1b625877bd0b113066f29474d786"
-+        assert all(real_sc.layers[i].strength > 0.14 for i in range(NUM_LAYERS))
-+
-+
-+def test_sidecar_rejects_bad_orthogonal_or_negative_strength(tmp_path: Path) -> None:
-+    bad_o = _write_synthetic_sidecar(tmp_path / "bad_o.safetensors", bad_ortho=True)
-+    with pytest.raises(ValueError, match="orthogonal"):
-+        SteeringSidecar.load(bad_o, torch.device("cpu"))
-+
-+    bad_s = _write_synthetic_sidecar(tmp_path / "bad_s.safetensors", neg_strength=True)
-+    with pytest.raises(ValueError, match="negative-strength"):
-+        SteeringSidecar.load(bad_s, torch.device("cpu"))
-+
-+
-+def test_gather_scales_and_post_reduction_zero_exactness(tmp_path: Path) -> None:
-+    sc = SteeringSidecar.load(_write_synthetic_sidecar(tmp_path / "syn.safetensors"), torch.device("cpu"))
-+    layer = sc.layers[7]
-+
-+    scales = torch.tensor([0.0, 0.25, 0.75, 1.0], dtype=torch.float32)
-+    req_ids = torch.tensor([0, 3, -1, 99, 1, 2], dtype=torch.int32)
-+    ts = gather_token_steering_scale(scales, req_ids)
-+    assert ts.shape == (6, 1)
-+    assert torch.equal(ts.squeeze(1), torch.tensor([0.0, 1.0, 0.0, 0.0, 0.25, 0.75], dtype=torch.float32))
-+
-+    # Verify -0.0 and 0.0 preserve exact BF16 bit patterns (including subnormals/extremes)
-+    g = torch.Generator().manual_seed(99)
-+    rank_partials = [torch.randn((6, 2560), generator=g, dtype=torch.bfloat16) for _ in range(4)]
-+    replicated_out = sum(p_t.float() for p_t in rank_partials).to(torch.bfloat16)
-+
-+    scales_neg_zero = torch.tensor([-0.0, 1.0, 0.0, 0.5], dtype=torch.float32)
-+    ts2 = gather_token_steering_scale(scales_neg_zero, req_ids)
-+    out = steer_attention(replicated_out, layer, ts2)
-+
-+    # Rows 0 (-0.0), 2 (-1 sentinel), and 3 (99 out-of-range) must be bit-identical to replicated_out
-+    for r in (0, 2, 3):
-+        assert torch.equal(out[r].view(torch.uint16), replicated_out[r].view(torch.uint16))
-+
-+    # Row 4 (req_ids[4]==1 -> scale=1.0) matches direct projection P = I - strength * (Q^T Q)
-+    q = layer.basis
-+    p_mat = torch.eye(2560, dtype=torch.float32) - layer.strength * (q.t() @ q)
-+    out_fp32 = steer_attention(replicated_out.float(), layer, ts2)
-+    expected_r4_fp32 = replicated_out[4].float() @ p_mat.t()
-+    assert torch.allclose(out_fp32[4], expected_r4_fp32, atol=1e-5, rtol=1e-5)
-+    assert torch.allclose(out[4].float(), expected_r4_fp32.to(torch.bfloat16).float(), atol=4e-2, rtol=2e-2)
-+
-+
-+def _mock_signatures(steering: bool) -> tuple[dict[str, SimpleNamespace], dict[str, torch.Tensor]]:
-+    dev = torch.device("cpu")
-+    inp = DecoderInputs.allocate(dev, context=4096, tokens=64, capacity=4, steering=steering)
-+    buffers = dict(inp.buffers())
-+    buffers["state_pool"] = torch.zeros((8, 64), dtype=torch.uint8)
-+    buffers["request_pending_token"] = torch.zeros((4, 8), dtype=torch.uint8)
-+    buffers["state_source_slots"] = torch.zeros(4, dtype=torch.int32)
-+    buffers["state_destination_slots"] = torch.zeros(4, dtype=torch.int32)
-+    buffers["state_qsa_slots"] = torch.zeros(4, dtype=torch.int32)
-+    buffers["state_accepted_tokens"] = torch.zeros(4, dtype=torch.int32)
-+    buffers["vision_patches"] = torch.zeros((256, 64), dtype=torch.float32)
-+
-+    forward_kinds = ("prefill", "terminal_prefill", "scored_prefill", "decode", "speculative", "mixed", "resume")
-+    sigs: dict[str, SimpleNamespace] = {}
-+    for k in forward_kinds:
-+        base_fields = set(c.text_inputs(k).keys())
-+        if k in ("decode", "speculative"):
-+            base_fields.discard("token_ids")
-+        if k == "resume":
-+            base_fields.add("sample_enabled")
-+            base_fields.discard("draft_page_tables")
-+        if steering:
-+            base_fields.add("steering_scales")
-+        sigs[f"g_{k}"] = SimpleNamespace(
-+            name=f"g_{k}", kind=k, batch_size=4, token_count=64,
-+            token_capacity=6, speculation_enabled=True,
-+            inputs=tuple(sorted(base_fields)), outputs=(),
-+        )
-+    for k in ("init", "restore", "snapshot"):
-+        m_fields = tuple(sorted(c.text_inputs(k).keys()))
-+        sigs[f"g_{k}"] = SimpleNamespace(
-+            name=f"g_{k}", kind=k, batch_size=4, token_count=1,
-+            token_capacity=1, speculation_enabled=False,
-+            inputs=m_fields, outputs=(),
-+        )
-+    sigs["g_vision"] = SimpleNamespace(
-+        name="g_vision", kind="vision", batch_size=1, token_count=256,
-+        token_capacity=1, speculation_enabled=False,
-+        inputs=("vision_patches",), outputs=(),
-+    )
-+    return sigs, buffers
-+
-+
-+def test_parameters_and_full_contract_graph_bindings(tmp_path: Path) -> None:
-+    syn = _write_synthetic_sidecar(tmp_path / "syn.safetensors")
-+    ctx = ParameterContext(gpus=(), world_size=4, checkpoint=None, root=None)
-+    Qwen38Parameters(steering_sidecar=str(syn)).validate(ctx)
-+
-+    with pytest.raises(UsageError, match="cannot accompany --shard-hyperconnections"):
-+        Qwen38Parameters(steering_sidecar=str(syn), shard_hyperconnections=True).validate(ctx)
-+
-+    with pytest.raises(UsageError, match="does not exist"):
-+        Qwen38Parameters(steering_sidecar=str(tmp_path / "missing.safetensors")).validate(ctx)
-+
-+    pool = SimpleNamespace(
-+        layout=SimpleNamespace(
-+            row_bytes=64,
-+            region=lambda _name: SimpleNamespace(offset=0, nbytes=8),
-+        )
-+    )
-+
-+    sigs_off, bufs_off = _mock_signatures(steering=False)
-+    mc_off = contract.prepare(sigs_off, bufs_off, pool, page_tokens=64, draft_lag=1, steering=False)
-+    assert mc_off.get("core_parameters", ()) == ()
-+    for g in mc_off["graphs"]:
-+        assert all(b["buffer"] != "steering_scales" for b in g["inputs"])
-+
-+    sigs_on, bufs_on = _mock_signatures(steering=True)
-+    mc_on = contract.prepare(sigs_on, bufs_on, pool, page_tokens=64, draft_lag=1, steering=True)
-+    cps = mc_on["core_parameters"]
-+    assert len(cps) == 1
-+    assert cps[0]["name"] == "steering_scale"
-+    assert cps[0]["default_value"] == 0.0
-+    assert cps[0]["range"] == {"min": 0.0, "max": 1.0}
-+
-+    by_kind = {sigs_on[g["graph"]].kind: g for g in mc_on["graphs"]}
-+    for fk in ("prefill", "terminal_prefill", "scored_prefill", "decode", "speculative", "mixed", "resume"):
-+        sb = [b for b in by_kind[fk]["inputs"] if b["buffer"] == "steering_scales"]
-+        assert len(sb) == 1, f"missing steering_scales binding on {fk}"
-+        assert sb[0]["source"] == p.CORE_PARAMETER
-+        assert sb[0]["indexing"] == p.SUBMISSION_ROW
-+        assert sb[0]["parameter"] == "steering_scale"
-+
-+    for mk in ("init", "restore", "snapshot", "vision"):
-+        sb = [b for b in by_kind[mk]["inputs"] if b["buffer"] == "steering_scales"]
-+        assert sb == [], f"unexpected steering_scales binding on {mk}"
--- 
-2.56.1
-
++    """Apply scaled rank-2 subspace removal to replicated attention output."""
++    return project_subspace_steering(output, steering.basis, steering.strength, token_scale)
