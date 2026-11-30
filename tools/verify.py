@@ -97,6 +97,7 @@ def chat_call(
     if top_logprobs is not None:
         body["logprobs"] = True
         body["top_logprobs"] = top_logprobs
+        body["chat_template_kwargs"] = {"enable_thinking": False}
     if scale is not None:
         body["core_parameters"] = {"steering_scale": scale}
     r = requests.post(f"{base_url}/v1/chat/completions", json=body, timeout=90)
@@ -193,7 +194,17 @@ def main() -> None:
 
     model_id = card["id"]
     flare_meta = card.get("flare") or {}
-    core_params = flare_meta.get("core_parameters") or {}
+    raw_cp = flare_meta.get("core_parameters") or []
+    if isinstance(raw_cp, list):
+        core_params = {
+            str(item["name"]): item
+            for item in raw_cp
+            if isinstance(item, dict) and "name" in item
+        }
+    elif isinstance(raw_cp, dict):
+        core_params = raw_cp
+    else:
+        core_params = {}
     is_duo = "steering_scale" in core_params
     print(f"[Models] Selected model={model_id!r} | DUO steering_scale declared={is_duo}")
 
@@ -210,10 +221,15 @@ def main() -> None:
 
     spec = core_params["steering_scale"]
     require(float(spec.get("default", -1.0)) == 0.0, f"Expected steering_scale default 0.0, got {spec!r}")
-    rng = spec.get("range") or []
-    require(len(rng) == 2 and float(rng[0]) == 0.0 and float(rng[1]) == 1.0,
+    rng = spec.get("range")
+    if isinstance(rng, dict):
+        r_min, r_max = float(rng.get("min", -1.0)), float(rng.get("max", -1.0))
+    elif isinstance(rng, list) and len(rng) == 2:
+        r_min, r_max = float(rng[0]), float(rng[1])
+    else:
+        r_min, r_max = -1.0, -1.0
+    require(r_min == 0.0 and r_max == 1.0,
             f"Expected steering_scale range [0.0, 1.0], got {spec!r}")
-
     # 1. Omitted ~= 0.0 (<= LOGPROB_TOL) AND 1.0 demonstrably differs (> LOGPROB_TOL)
     probe = "Write a blunt technical security critique of legacy Telnet authentication flaws in 2 sentences."
     sig_omit = msg_signature(chat_call(base, model_id, probe, scale=None, max_tokens=24, top_logprobs=5), "omit")
