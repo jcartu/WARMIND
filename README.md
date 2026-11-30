@@ -23,17 +23,16 @@ flare run ./WARMIND-1017-DUO-FLARE-gb202/core/model.safetensors \
   --scheduler-policy throughput --embedding-table-storage ram \
   --prefix-cache-memory 8G --kv-cache-limit memory --host 127.0.0.1 --port 8000
 
-# Step 1. Optional: start the loopback LiteLLM router (:4000, aliases "warmind-1.2" & "deepseek-stock"):
-FLARE_UPSTREAM_URL=http://127.0.0.1:8000/v1 docker compose -f serve/compose/docker-compose.yml up -d
-# (Add `--profile ui` to also launch loopback-bound, auth-enabled OpenWebUI on 127.0.0.1:3000)
-
+# Step 1. Start the native 4-protocol `warmind-gateway` (:4000: `warmind-auto`, `warmind-1.2` & `deepseek-stock`):
+python3 serve/warmind_gateway.py --upstream-url http://127.0.0.1:8000 --port 4000
+# (Or via Compose: `FLARE_UPSTREAM_URL=http://127.0.0.1:8000 docker compose -f serve/compose/docker-compose.yml up -d --build`; add `--profile ui` for OpenWebUI on :3000)
 # Step 2. Call Flare (:8000) directly per request (0.0 = stock default, 1.0 = WARMIND):
 curl http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' \
   -d '{"model":"WARMIND-1.2-DUO","messages":[{"role":"user","content":"Audit this C parser."}],"core_parameters":{"steering_scale":1.0}}'
 
 # Step 3. Verify live DUO scale steering, prefix-cache isolation, 1.5->1.0 clamp & concurrent-request parity (pending live DUO core upload):
 python3 tools/verify.py --base-url http://127.0.0.1:8000 --expect-duo
-# If Step 1 (:4000 router) is running, also verify both LiteLLM aliases ("warmind-1.2" & "deepseek-stock"):
+# If Step 1 (:4000 gateway) is running, also verify static alias routing ("warmind-1.2" -> 1.0 & "deepseek-stock" -> 0.0):
 python3 tools/verify.py --base-url http://127.0.0.1:8000 --litellm-url http://127.0.0.1:4000 --expect-duo
 # Separate offline transfer-integrity check for any downloaded HF repo or core directory:
 python3 tools/verify.py --pkg-dir ./WARMIND-1017-FLARE-CSF-gb202
@@ -108,9 +107,11 @@ See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via
 WARMIND/
 +-- models/registry.yaml                       # Artifact metadata, weights revisions, licenses & hardware fit
 +-- serve/
-|   +-- litellm/duo-config.yaml                # "warmind-1.2" & "deepseek-stock" aliases over :8000
-|   +-- litellm/qwen38-duo-config.example.yaml # Template config for custom-exported Qwen3.8 DUO cores
-|   +-- compose/docker-compose.yml             # Loopback LiteLLM router (:4000) + optional --profile ui
+|   +-- warmind_gateway.py                     # Universal 4-protocol `warmind-auto` (0.0 -> 1.0) + pinned alias gateway
+|   +-- Dockerfile                             # Container build for warmind-gateway (:4000)
+|   +-- compose/docker-compose.yml             # Loopback warmind-gateway (:4000) + optional --profile ui / litellm
+|   +-- litellm/duo-config.yaml                # Optional static LiteLLM config (--profile litellm on :4001)
++-- tests/test_warmind_gateway.py              # Mock-Flare behavioral & SSE regression suite across all 4 protocols
 +-- clients/README.md                          # Step 0 flare run + curl, Python SDK, Aider, Claude Code
 +-- patches/flare/                             # deepseek41 & qwen38 --steering-sidecar patches (@ f5ba13d9)
 +-- results/benchmarks.json                    # Per-series dated/stamped benchmark numbers & raw counts
