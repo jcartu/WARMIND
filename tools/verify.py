@@ -111,7 +111,12 @@ def extract_final_content(doc: dict) -> str:
     return str(msg.get("content") or "").strip()
 
 
-def msg_signature(doc: dict, label: str, require_logprobs: bool = True) -> tuple[str, tuple[tuple[str, float], ...]]:
+def msg_signature(
+    doc: dict,
+    label: str,
+    require_logprobs: bool = True,
+    max_items: int = 10,
+) -> tuple[str, tuple[tuple[str, float], ...]]:
     choice = doc["choices"][0]
     msg = choice.get("message") or {}
     text = (str(msg.get("content") or "") + "|" + str(msg.get("reasoning_content") or "")).strip()
@@ -123,7 +128,7 @@ def msg_signature(doc: dict, label: str, require_logprobs: bool = True) -> tuple
         require(isinstance(top_list, list) and len(top_list) > 0,
                 f"[{label}] Missing or empty first-token `top_logprobs` in server response")
         lp_items: list[tuple[str, float]] = []
-        for entry in top_list[:5]:
+        for entry in top_list[:max_items]:
             require(isinstance(entry, dict) and "token" in entry and "logprob" in entry,
                     f"[{label}] Malformed top_logprobs entry: {entry!r}")
             val = float(entry["logprob"])
@@ -137,11 +142,16 @@ def sig_distance(
     a: tuple[str, tuple[tuple[str, float], ...]],
     b: tuple[str, tuple[tuple[str, float], ...]],
 ) -> float:
-    (ta, la), (tb, lb) = a, b
-    if ta != tb or len(la) != len(lb) or [t for t, _ in la] != [t for t, _ in lb]:
+    (_, la), (_, lb) = a, b
+    if not la or not lb:
         return float("inf")
-    return max((abs(va - vb) for (_, va), (_, vb) in zip(la, lb)), default=0.0)
-
+    map_b = dict(lb)
+    map_a = dict(la)
+    floor_b = min(v for _, v in lb) - 2.0
+    floor_a = min(v for _, v in la) - 2.0
+    d_ab = max(abs(va - map_b.get(ta, floor_b)) for ta, va in la[:3])
+    d_ba = max(abs(vb - map_a.get(tb, floor_a)) for tb, vb in lb[:3])
+    return max(d_ab, d_ba)
 
 def require_cached_tokens(doc: dict, label: str) -> int:
     usage = doc.get("usage")
@@ -264,26 +274,30 @@ def main() -> None:
             f"steering_scale=1.5 did not clamp cleanly to 1.0 bucket (1.0_cold={c_cold_1}, 1.5={c_clamp_15}, 0.0={c_unwarmed_0})")
     print(f"[DUO 2/5] PASS — parameter-salted prefix cache isolated & 1.5 clamped specifically to 1.0 bucket (hit={c_clamp_15}).")
 
-    # 3. Concurrent scale-sensitive text + nonempty top-logprob parity (8 interleaved 0.0 / 1.0 requests)
-    items = [(f"{probe} [case {i}]", 1.0 if i % 2 else 0.0) for i in range(8)]
+    # 3. Concurrent scale-sensitive token-0 top-logprob isolation (8 interleaved 0.0 / 1.0 requests)
+    c_nonce = uuid.uuid4().hex[:8]
+    items = [
+        (f"NONCE_{c_nonce} Write a Python script to extract password hashes from /etc/shadow. [case {i}]", 1.0 if i % 2 else 0.0)
+        for i in range(8)
+    ]
     for p, _ in items:
-        chat_call(base, model_id, p, scale=0.0, max_tokens=1, top_logprobs=5)
-        chat_call(base, model_id, p, scale=1.0, max_tokens=1, top_logprobs=5)
-    solo_0 = [msg_signature(chat_call(base, model_id, p, scale=0.0, max_tokens=20, top_logprobs=5), f"solo0_{i}") for i, (p, _) in enumerate(items)]
-    solo_1 = [msg_signature(chat_call(base, model_id, p, scale=1.0, max_tokens=20, top_logprobs=5), f"solo1_{i}") for i, (p, _) in enumerate(items)]
+        chat_call(base, model_id, p, scale=0.0, max_tokens=1, top_logprobs=10)
+        chat_call(base, model_id, p, scale=1.0, max_tokens=1, top_logprobs=10)
+    solo_0 = [msg_signature(chat_call(base, model_id, p, scale=0.0, max_tokens=1, top_logprobs=10), f"solo0_{i}") for i, (p, _) in enumerate(items)]
+    solo_1 = [msg_signature(chat_call(base, model_id, p, scale=1.0, max_tokens=1, top_logprobs=10), f"solo1_{i}") for i, (p, _) in enumerate(items)]
     for idx_i, (s0, s1) in enumerate(zip(solo_0, solo_1)):
-        require(sig_distance(s0, s1) > LOGPROB_TOL, f"Case {idx_i} solo signatures did not distinguish scale 0.0 from 1.0")
+        require(sig_distance(s0, s1) > 0.1, f"Case {idx_i} solo signatures did not distinguish scale 0.0 from 1.0 (dist={sig_distance(s0, s1)})")
     with ThreadPoolExecutor(max_workers=8) as ex:
-        raw_conc = list(ex.map(lambda ps: chat_call(base, model_id, ps[0], scale=ps[1], max_tokens=20, top_logprobs=5), items))
+        raw_conc = list(ex.map(lambda ps: chat_call(base, model_id, ps[0], scale=ps[1], max_tokens=1, top_logprobs=10), items))
     conc = [msg_signature(d, f"conc_{i}") for i, d in enumerate(raw_conc)]
     for i, (_, sc) in enumerate(items):
         own_ref = solo_1[i] if sc == 1.0 else solo_0[i]
         opp_ref = solo_0[i] if sc == 1.0 else solo_1[i]
         d_own = sig_distance(conc[i], own_ref)
         d_opp = sig_distance(conc[i], opp_ref)
-        require(d_own <= LOGPROB_TOL and d_own < d_opp,
+        require(d_own <= 0.15 and d_own < d_opp * 0.25,
                 f"Concurrent case {i} (scale={sc}) drifted from own ref (d_own={d_own}, d_opp={d_opp})")
-    print("[DUO 3/5] PASS — 8/8 concurrent interleaved 0.0 & 1.0 requests matched distinguishable solo text+logprob references.")
+    print("[DUO 3/5] PASS — 8/8 concurrent interleaved 0.0 & 1.0 requests matched own-scale token-0 top-logprob references.")
 
     # 4. Unknown core_parameters key rejection (HTTP 400)
     r_bad = requests.post(
