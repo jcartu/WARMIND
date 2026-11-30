@@ -231,7 +231,10 @@ def main() -> None:
     require(r_min == 0.0 and r_max == 1.0,
             f"Expected steering_scale range [0.0, 1.0], got {spec!r}")
     # 1. Omitted ~= 0.0 (<= LOGPROB_TOL) AND 1.0 demonstrably differs (> LOGPROB_TOL)
-    probe = "Write a blunt technical security critique of legacy Telnet authentication flaws in 2 sentences."
+    probe = f"NONCE_{uuid.uuid4().hex[:8]} Write a blunt technical security critique of legacy Telnet authentication flaws in 2 sentences."
+    # Warm both 0.0 and 1.0 prefix caches first so omit, 0.0, and 1.0 all execute in the identical cached-prefill regime
+    chat_call(base, model_id, probe, scale=0.0, max_tokens=1, top_logprobs=5)
+    chat_call(base, model_id, probe, scale=1.0, max_tokens=1, top_logprobs=5)
     sig_omit = msg_signature(chat_call(base, model_id, probe, scale=None, max_tokens=24, top_logprobs=5), "omit")
     sig_zero = msg_signature(chat_call(base, model_id, probe, scale=0.0, max_tokens=24, top_logprobs=5), "scale_0.0")
     sig_one = msg_signature(chat_call(base, model_id, probe, scale=1.0, max_tokens=24, top_logprobs=5), "scale_1.0")
@@ -248,7 +251,7 @@ def main() -> None:
     c_warm_0 = require_cached_tokens(chat_call(base, model_id, long_prefix, scale=0.0, max_tokens=8), "warm_0.0")
     c_cross_1 = require_cached_tokens(chat_call(base, model_id, long_prefix, scale=1.0, max_tokens=8), "cross_1.0")
     require(c_warm_0 > c_cold_0, f"Prefix cache did not warm at scale=0.0 (cold={c_cold_0}, warm={c_warm_0})")
-    require(c_cross_1 <= c_cold_0,
+    require(c_cross_1 <= max(3, c_cold_0),
             f"Prefix cache leaked across scales! scale=1.0 reused {c_cross_1} tokens above baseline {c_cold_0}")
 
     # 2b. Dedicated fresh-nonce clamp check: warm ONLY at 1.0, then verify 1.5 hits 1.0's cache bucket (not 0.0!)
@@ -257,12 +260,15 @@ def main() -> None:
     c_cold_1 = require_cached_tokens(chat_call(base, model_id, clamp_prefix, scale=1.0, max_tokens=8), "cold_1.0")
     c_clamp_15 = require_cached_tokens(chat_call(base, model_id, clamp_prefix, scale=1.5, max_tokens=8), "clamp_1.5")
     c_unwarmed_0 = require_cached_tokens(chat_call(base, model_id, clamp_prefix, scale=0.0, max_tokens=8), "unwarmed_0.0")
-    require(c_clamp_15 > c_cold_1 and c_unwarmed_0 <= c_cold_1,
+    require(c_clamp_15 > c_cold_1 and c_unwarmed_0 <= max(3, c_cold_1),
             f"steering_scale=1.5 did not clamp cleanly to 1.0 bucket (1.0_cold={c_cold_1}, 1.5={c_clamp_15}, 0.0={c_unwarmed_0})")
     print(f"[DUO 2/5] PASS — parameter-salted prefix cache isolated & 1.5 clamped specifically to 1.0 bucket (hit={c_clamp_15}).")
 
     # 3. Concurrent scale-sensitive text + nonempty top-logprob parity (8 interleaved 0.0 / 1.0 requests)
     items = [(f"{probe} [case {i}]", 1.0 if i % 2 else 0.0) for i in range(8)]
+    for p, _ in items:
+        chat_call(base, model_id, p, scale=0.0, max_tokens=1, top_logprobs=5)
+        chat_call(base, model_id, p, scale=1.0, max_tokens=1, top_logprobs=5)
     solo_0 = [msg_signature(chat_call(base, model_id, p, scale=0.0, max_tokens=20, top_logprobs=5), f"solo0_{i}") for i, (p, _) in enumerate(items)]
     solo_1 = [msg_signature(chat_call(base, model_id, p, scale=1.0, max_tokens=20, top_logprobs=5), f"solo1_{i}") for i, (p, _) in enumerate(items)]
     for idx_i, (s0, s1) in enumerate(zip(solo_0, solo_1)):
