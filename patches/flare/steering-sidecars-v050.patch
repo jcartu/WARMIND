@@ -192,10 +192,10 @@ index 512e16e..bed0ec3 100644
          use_compact = bool(getattr(self, "use_compact_target_logits", False))
 diff --git a/hyperflare_recipes/components/steering.py b/hyperflare_recipes/components/steering.py
 new file mode 100644
-index 0000000..06cbb5f
+index 0000000..0aee44f
 --- /dev/null
 +++ b/hyperflare_recipes/components/steering.py
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,232 @@
 +# SPDX-FileCopyrightText: Copyright (c) 2026 Flare community contributors
 +# SPDX-License-Identifier: Apache-2.0
 +
@@ -206,6 +206,13 @@ index 0000000..06cbb5f
 +from ignition.preparation import contract as c
 +from ignition.preparation import runtime_core_pb2 as p
 +import torch
++
++try:
++    import triton
++    import triton.language as tl
++except ImportError:  # pragma: no cover - CPU-only environments without Triton
++    triton = None
++    tl = None
 +
 +STEERING_PARAMETER = "steering_scale"
 +STEERING_BUFFER = "steering_scales"
@@ -258,6 +265,93 @@ index 0000000..06cbb5f
 +    return token_scales.unsqueeze(1)
 +
 +
++if triton is not None:
++    @triton.jit
++    def _project_subspace_steering_kernel(
++        InPtr,
++        OutPtr,
++        BasisPtr,
++        GainPtr,
++        ScalePtr,
++        strength,
++        in_row_stride,
++        out_row_stride,
++        basis_row_stride,
++        scale_row_stride,
++        HIDDEN: tl.constexpr,
++        RANK: tl.constexpr,
++        HAS_STRENGTH: tl.constexpr,
++        HAS_GAIN: tl.constexpr,
++        BLOCK_D: tl.constexpr,
++    ):
++        row = tl.program_id(0).to(tl.int64)
++        s = tl.load(ScalePtr + row * scale_row_stride).to(tl.float32)
++        in_base = InPtr + row * in_row_stride
++        out_base = OutPtr + row * out_row_stride
++
++        if s == 0.0:
++            # Bit-exact BF16 copy (preserves -0.0 and NaN payloads) without reading Basis or GainPtr.
++            in_bits = in_base.to(tl.pointer_type(tl.uint16))
++            out_bits = out_base.to(tl.pointer_type(tl.uint16))
++            for start in tl.static_range(0, HIDDEN, BLOCK_D):
++                cols = start + tl.arange(0, BLOCK_D)
++                mask = cols < HIDDEN
++                raw = tl.load(in_bits + cols, mask=mask, other=0)
++                tl.store(out_bits + cols, raw, mask=mask)
++        else:
++            c0 = tl.full((), 0.0, tl.float32)
++            c1 = tl.full((), 0.0, tl.float32)
++            if HAS_STRENGTH:
++                for start in tl.static_range(0, HIDDEN, BLOCK_D):
++                    cols = start + tl.arange(0, BLOCK_D)
++                    mask = cols < HIDDEN
++                    x = tl.load(in_base + cols, mask=mask, other=0.0).to(tl.float32)
++                    b0 = tl.load(BasisPtr + cols, mask=mask, other=0.0).to(tl.float32)
++                    c0 += tl.sum(x * b0, axis=0)
++                    if RANK == 2:
++                        b1 = tl.load(BasisPtr + basis_row_stride + cols, mask=mask, other=0.0).to(tl.float32)
++                        c1 += tl.sum(x * b1, axis=0)
++
++            # Keep arithmetic strictly FP32 under whole-forward compilation (which may pass Python floats as FP64).
++            s_strength = s * tl.cast(strength, tl.float32)
++            coeff0 = s_strength * c0
++            coeff1 = s_strength * c1
++
++            for start in tl.static_range(0, HIDDEN, BLOCK_D):
++                cols = start + tl.arange(0, BLOCK_D)
++                mask = cols < HIDDEN
++                x = tl.load(in_base + cols, mask=mask, other=0.0).to(tl.float32)
++                if HAS_STRENGTH:
++                    b0 = tl.load(BasisPtr + cols, mask=mask, other=0.0).to(tl.float32)
++                    x = x - coeff0 * b0
++                    if RANK == 2:
++                        b1 = tl.load(BasisPtr + basis_row_stride + cols, mask=mask, other=0.0).to(tl.float32)
++                        x = x - coeff1 * b1
++                if HAS_GAIN:
++                    gd = tl.load(GainPtr + cols, mask=mask, other=0.0).to(tl.float32)
++                    x = x * (1.0 + s * gd)
++                tl.store(out_base + cols, x.to(tl.bfloat16), mask=mask)
++
++
++def _project_subspace_steering_torch(
++    output: torch.Tensor,
++    basis_2d: torch.Tensor,
++    strength: float,
++    token_scale: torch.Tensor,
++    *,
++    gain_delta: torch.Tensor | None = None,
++) -> torch.Tensor:
++    projected = output.float()
++    if strength != 0.0:
++        coords = projected @ basis_2d.t()
++        delta = coords @ basis_2d
++        projected = projected - (token_scale * strength) * delta
++    if gain_delta is not None:
++        projected = projected * (1.0 + token_scale * gain_delta.unsqueeze(0))
++    steered = projected.to(output.dtype)
++    return torch.where(token_scale == 0.0, output, steered)
++
++
 +def project_subspace_steering(
 +    output: torch.Tensor,
 +    basis: torch.Tensor,
@@ -268,21 +362,72 @@ index 0000000..06cbb5f
 +) -> torch.Tensor:
 +    """Apply scaled orthonormal-subspace removal and optional row-gain rescaling.
 +
-+    Intermediate FP32 projections allocate graph-owned temporary tensors during capture.
-+    Rows whose ``token_scale`` equals ``0.0`` (including ``-0.0``) retain exact input bits.
++    Uses a single-launch fused Triton kernel on CUDA BF16 2D activations for rank 1 or 2
++    bases (eliminating temporary FP32 activation allocations and skipping basis/gain loads
++    when ``token_scale == 0.0``), falling back to a pure PyTorch FP32 implementation on CPU
++    or non-BF16 / higher-rank inputs. Rows whose ``token_scale`` equals ``0.0`` (including
++    ``-0.0``) retain exact input bits.
 +    """
 +    if strength == 0.0 and gain_delta is None:
 +        return output
 +    basis_2d = basis.unsqueeze(0) if basis.ndim == 1 else basis
-+    projected = output.float()
-+    if strength != 0.0:
-+        coords = projected @ basis_2d.t()
-+        delta = coords @ basis_2d
-+        projected = projected - (token_scale * strength) * delta
-+    if gain_delta is not None:
-+        projected = projected * (1.0 + token_scale * gain_delta.unsqueeze(0))
-+    steered = projected.to(output.dtype)
-+    return torch.where(token_scale == 0.0, output, steered)
++    if basis_2d.device != output.device or token_scale.device != output.device or (
++        gain_delta is not None and gain_delta.device != output.device
++    ):
++        raise ValueError("subspace steering operands must reside on the same device as output")
++    if (
++        triton is not None
++        and output.is_cuda
++        and output.dtype == torch.bfloat16
++        and output.ndim == 2
++        and output.stride(-1) == 1
++        and basis_2d.dtype == torch.float32
++        and basis_2d.ndim == 2
++        and basis_2d.stride(-1) == 1
++        and basis_2d.shape[0] in (1, 2)
++        and basis_2d.shape[1] == output.shape[1]
++        and token_scale.dtype == torch.float32
++        and token_scale.ndim == 2
++        and token_scale.shape == (output.shape[0], 1)
++        and (
++            gain_delta is None
++            or (
++                gain_delta.dtype == torch.float32
++                and gain_delta.ndim == 1
++                and gain_delta.shape[0] == output.shape[1]
++                and gain_delta.is_contiguous()
++            )
++        )
++    ):
++        tokens, hidden = output.shape
++        if tokens == 0 or hidden == 0:
++            return output
++        out = torch.empty_like(output, memory_format=torch.contiguous_format)
++        block_d = min(1024, triton.next_power_of_2(hidden))
++        num_warps = 8 if block_d >= 1024 else 4
++        gain_ptr = basis_2d if gain_delta is None else gain_delta
++        torch.library.wrap_triton(_project_subspace_steering_kernel)[(tokens,)](
++            output,
++            out,
++            basis_2d,
++            gain_ptr,
++            token_scale,
++            float(strength),
++            output.stride(0),
++            out.stride(0),
++            basis_2d.stride(0),
++            token_scale.stride(0),
++            HIDDEN=hidden,
++            RANK=basis_2d.shape[0],
++            HAS_STRENGTH=strength != 0.0,
++            HAS_GAIN=gain_delta is not None,
++            BLOCK_D=block_d,
++            num_warps=num_warps,
++        )
++        return out
++    return _project_subspace_steering_torch(
++        output, basis_2d, strength, token_scale, gain_delta=gain_delta
++    )
 diff --git a/hyperflare_recipes/recipes/deepseek41/bootstrap.py b/hyperflare_recipes/recipes/deepseek41/bootstrap.py
 index efd784d..70fff6c 100644
 --- a/hyperflare_recipes/recipes/deepseek41/bootstrap.py
@@ -408,7 +553,7 @@ index 299b437..f2d81e7 100644
 +        frontend=VISION_FRONTEND if vision else FRONTEND,
 +        core_parameters=core_parameters)
 diff --git a/hyperflare_recipes/recipes/deepseek41/decoder.py b/hyperflare_recipes/recipes/deepseek41/decoder.py
-index de2bf2d..7e2609a 100644
+index de2bf2d..7b17c67 100644
 --- a/hyperflare_recipes/recipes/deepseek41/decoder.py
 +++ b/hyperflare_recipes/recipes/deepseek41/decoder.py
 @@ -44,6 +44,7 @@ from .attention import (
@@ -433,15 +578,7 @@ index de2bf2d..7e2609a 100644
          self.image_mask = (torch.zeros(metadata.token_ids.shape, dtype=torch.bool, device=metadata.token_ids.device)
                             if mode == "prefill" and weights.experts.vision_correction is not None else None)
          self.boundary = boundary
-@@ -1304,6 +1307,7 @@ class PreparedLayer:
-             self.cr_att_0 = self.cr_att_1 = self.cr_mlp_0 = self.cr_mlp_1 = None
-             use_ffn_fused_mhc = (
-                 self.split_mhc
-+                and self.steering is None
-                 and PreparedFusedMhcAllReducePostYNorm.fits(
-                     runtime, tokens, source.shape[-1], weights.residual["ffn_norm.weight"].dtype,
-                     device=source.device,
-@@ -1497,7 +1501,10 @@ class PreparedLayer:
+@@ -1497,7 +1500,10 @@ class PreparedLayer:
              .view(self.half_tokens, kv_cols)
          )
  
@@ -453,7 +590,7 @@ index de2bf2d..7e2609a 100644
          if getattr(self, "ffn_packed_gather", False):
              hidden = 2 * self.ffn_vals_bf16_cols
              full_vals, full_srows, full_smma, route_ids, route_weights = _unpack_ffn_gathered(
-@@ -1507,9 +1514,11 @@ class PreparedLayer:
+@@ -1507,9 +1513,11 @@ class PreparedLayer:
              routed = self.experts(full_vals, route_ids, route_weights,
                                    a_scales=full_srows, router_logits=None,
                                    selected_logits=None, image_mask=None)
@@ -466,7 +603,7 @@ index de2bf2d..7e2609a 100644
              return routed + shared, route_ids
          full_rows = vals_full_bf16.shape[0]
          if self.ffn_quantizer_plan is not None:
-@@ -1527,9 +1536,11 @@ class PreparedLayer:
+@@ -1527,9 +1535,11 @@ class PreparedLayer:
              routed = self.experts(full_vals, route_ids, route_weights,
                                    a_scales=full_srows, router_logits=None,
                                    selected_logits=None, image_mask=None)
@@ -479,7 +616,7 @@ index de2bf2d..7e2609a 100644
              return routed + shared, route_ids
          route_words = meta_full.contiguous().view(torch.int32)
          top_k = route_words.shape[1] // 2
-@@ -1538,9 +1549,11 @@ class PreparedLayer:
+@@ -1538,9 +1548,11 @@ class PreparedLayer:
          RouteRecord(route_words).read(route_ids, route_weights)
          routed = self.experts(vals_full_bf16, route_ids, route_weights,
                                router_logits=None, selected_logits=None, image_mask=None)
@@ -492,7 +629,7 @@ index de2bf2d..7e2609a 100644
          return routed + shared, route_ids
  
      def _run_row_shard_dma(self, incoming, pre_mix, metadata, indices, selection, *,
-@@ -1548,6 +1561,17 @@ class PreparedLayer:
+@@ -1548,6 +1560,17 @@ class PreparedLayer:
                             engram_gathered=None, engram_overlap=None, engram_project=None,
                             ffn_engram_overlaps=None, shard_inputs=None):
          s_tok = self.shard_tokens
@@ -510,7 +647,7 @@ index de2bf2d..7e2609a 100644
          incoming_post = getattr(self, "incoming_post", None)
          deferred_engram = False
          engram_proj = None
-@@ -1650,6 +1674,8 @@ class PreparedLayer:
+@@ -1650,6 +1673,8 @@ class PreparedLayer:
                      q_a, kv_a_full, iq_a, iw_a, metadata, selection, indices=indices, window_cache=wc,
                      half_idx=0, shard_rows=self.shard_rows_a, layer_angles=angles_a,
                      pending_compress=pending_compress, **mla_kw)
@@ -519,7 +656,7 @@ index de2bf2d..7e2609a 100644
                  next_mix_a = torch.empty_like(attn_mix_a)
                  res_a, post_a, comb_a, ffn_norm_a_sh = self.ffn_hc(
                      att_a, res_a, post_a, comb_a, pre_mix=attn_mix_a, pre_out=next_mix_a)
-@@ -1666,6 +1692,8 @@ class PreparedLayer:
+@@ -1666,6 +1691,8 @@ class PreparedLayer:
                      q_b, kv_b_full, iq_b, iw_b, metadata, selection, indices=indices, window_cache=wc,
                      half_idx=1, shard_rows=self.shard_rows_b, layer_angles=angles_b,
                      pending_compress=pending_compress, **mla_kw)
@@ -528,7 +665,7 @@ index de2bf2d..7e2609a 100644
                  if sel_a_sh is not None:
                      selection = ((sel_a_sh, sel_b_sh), selection[1], selection[2])
                  records = (wc, None)
-@@ -1721,6 +1749,8 @@ class PreparedLayer:
+@@ -1721,6 +1748,8 @@ class PreparedLayer:
                      q_a, kv_a_full, iq_a, iw_a, metadata, selection, indices=indices, window_cache=wc,
                      half_idx=0, shard_rows=self.shard_rows_a, layer_angles=angles_a,
                      pending_compress=pending_compress, **mla_kw)
@@ -537,7 +674,7 @@ index de2bf2d..7e2609a 100644
                  next_mix_a = torch.empty_like(attn_mix_a)
                  res_a, post_a, comb_a, ffn_norm_a_sh = self.ffn_hc(
                      att_a, res_a, post_a, comb_a, pre_mix=attn_mix_a, pre_out=next_mix_a)
-@@ -1731,6 +1761,8 @@ class PreparedLayer:
+@@ -1731,6 +1760,8 @@ class PreparedLayer:
                      q_b, kv_b_full, iq_b, iw_b, metadata, selection, indices=indices, window_cache=wc,
                      half_idx=1, shard_rows=self.shard_rows_b, layer_angles=angles_b,
                      pending_compress=pending_compress, **mla_kw)
@@ -546,7 +683,7 @@ index de2bf2d..7e2609a 100644
                  if sel_a_sh is not None:
                      selection = ((sel_a_sh, sel_b_sh), selection[1], selection[2])
                  records = (wc, None)
-@@ -1759,6 +1791,8 @@ class PreparedLayer:
+@@ -1759,6 +1790,8 @@ class PreparedLayer:
                  att_a = self.attention.run_shard_mla_wo(
                      q_a, wv_a_full, metadata, selection, indices=indices, window_cache=wc,
                      half_idx=0, shard_rows=self.shard_rows_a, layer_angles=angles_a, **mla_kw)
@@ -555,7 +692,7 @@ index de2bf2d..7e2609a 100644
                  next_mix_a = torch.empty_like(attn_mix_a)
                  res_a, post_a, comb_a, ffn_norm_a_sh = self.ffn_hc(
                      att_a, res_a, post_a, comb_a, pre_mix=attn_mix_a, pre_out=next_mix_a)
-@@ -1774,6 +1808,8 @@ class PreparedLayer:
+@@ -1774,6 +1807,8 @@ class PreparedLayer:
                  att_b = self.attention.run_shard_mla_wo(
                      q_b, wv_b_full, metadata, selection, indices=indices, window_cache=wc,
                      half_idx=1, shard_rows=self.shard_rows_b, layer_angles=angles_b, **mla_kw)
@@ -564,7 +701,7 @@ index de2bf2d..7e2609a 100644
                  records = (wc, None)
                  if self.attention.mode == "prefill":
                      self.attention.commit(metadata.lengths, records, metadata)
-@@ -1822,6 +1858,8 @@ class PreparedLayer:
+@@ -1822,6 +1857,8 @@ class PreparedLayer:
                  att_a = self.attention.run_shard_mla_wo(
                      q_a, wv_a_full, metadata, selection, indices=indices, window_cache=wc,
                      half_idx=0, shard_rows=self.shard_rows_a, layer_angles=angles_a, **mla_kw)
@@ -573,7 +710,7 @@ index de2bf2d..7e2609a 100644
                  next_mix_a = torch.empty_like(attn_mix_a)
                  res_a, post_a, comb_a, ffn_norm_a_sh = self.ffn_hc(
                      att_a, res_a, post_a, comb_a, pre_mix=attn_mix_a, pre_out=next_mix_a)
-@@ -1831,6 +1869,8 @@ class PreparedLayer:
+@@ -1831,6 +1868,8 @@ class PreparedLayer:
                  att_b = self.attention.run_shard_mla_wo(
                      q_b, wv_b_full, metadata, selection, indices=indices, window_cache=wc,
                      half_idx=1, shard_rows=self.shard_rows_b, layer_angles=angles_b, **mla_kw)
@@ -582,7 +719,7 @@ index de2bf2d..7e2609a 100644
                  records = (wc, None)
                  if self.attention.mode == "prefill":
                      self.attention.commit(metadata.lengths, records, metadata)
-@@ -1924,6 +1964,8 @@ class PreparedLayer:
+@@ -1924,6 +1963,8 @@ class PreparedLayer:
                  att_a = self.cr_att_0.finish(p_att_a, out_b)
  
              p_att_b = _start_concurrent(self.cr_att_1, out_b, dependencies=(att_a,), copy_input=False)
@@ -591,7 +728,7 @@ index de2bf2d..7e2609a 100644
              next_mix_a = torch.empty_like(attn_mix_a)
              res_a, post_a, comb_a, ffn_norm_a_sh = self.ffn_hc(
                  att_a, res_a, post_a, comb_a, pre_mix=attn_mix_a, pre_out=next_mix_a)
-@@ -1931,6 +1973,8 @@ class PreparedLayer:
+@@ -1931,6 +1972,8 @@ class PreparedLayer:
              att_b = self.cr_att_1.finish(p_att_b, _ffn_shard_dep(ffn_a_sh))
  
              p_ffn_a = _start_ffn_gather(0, ffn_a_sh, dep=att_b)
@@ -600,7 +737,7 @@ index de2bf2d..7e2609a 100644
              next_mix_b = torch.empty_like(attn_mix_b)
              res_b, post_b, comb_b, ffn_norm_b_sh = self.ffn_hc(
                  att_b, res_b, post_b, comb_b, pre_mix=attn_mix_b, pre_out=next_mix_b)
-@@ -1958,7 +2002,10 @@ class PreparedLayer:
+@@ -1958,7 +2001,10 @@ class PreparedLayer:
          if ffn_eng_0 is not None:
              p_eng_0 = _start_concurrent(
                  cr_e0, eng_src_0, dependencies=(_ffn_pending_output(p_ffn_b),), copy_input=False)
@@ -612,7 +749,7 @@ index de2bf2d..7e2609a 100644
          vals_b_full, meta_b_full, mlp0_dep = _finish_ffn_gather(1, p_ffn_b, partial_a)
          if p_eng_0 is not None:
              eng_chunk_0 = cr_e0.finish(p_eng_0, mlp0_dep)
-@@ -1984,7 +2031,10 @@ class PreparedLayer:
+@@ -1984,7 +2030,10 @@ class PreparedLayer:
          if ffn_eng_1 is not None:
              p_eng_1 = _start_concurrent(
                  cr_e1, eng_src_1, dependencies=(p_mlp_a.output,), copy_input=False)
@@ -624,7 +761,7 @@ index de2bf2d..7e2609a 100644
          mlp_a = self.cr_mlp_0.finish(p_mlp_a, partial_b)
          mlp1_dep = mlp_a
          if p_eng_1 is not None:
-@@ -2024,6 +2074,10 @@ class PreparedLayer:
+@@ -2024,6 +2073,10 @@ class PreparedLayer:
      def _run_row_shard_roce(self, incoming, pre_mix, metadata, indices, selection, *,
                              window_cache=None, image_mask=None):
          s_tok = self.shard_tokens
@@ -635,7 +772,7 @@ index de2bf2d..7e2609a 100644
          if self.engram is not None:
              incoming = (self.engram(incoming[0], metadata),)
          attn_mix = torch.empty_like(pre_mix)
-@@ -2036,6 +2090,9 @@ class PreparedLayer:
+@@ -2036,6 +2089,9 @@ class PreparedLayer:
              attended, records, selection = self.attention(
                  norm_full, metadata, selection, indices=indices, window_cache=window_cache)
              attention_output = self.attention_reduce(attended)
@@ -645,7 +782,7 @@ index de2bf2d..7e2609a 100644
          next_mix = torch.empty_like(attn_mix)
          residual, post, comb, ffn_norm_sh = self.ffn_hc(
              attention_output, residual, post, comb, pre_mix=attn_mix, pre_out=next_mix)
-@@ -2049,7 +2106,10 @@ class PreparedLayer:
+@@ -2049,7 +2105,10 @@ class PreparedLayer:
          vals_sh, meta_sh = self._prepare_ffn_shard(ffn_norm_sh, mask_sh, valid_sh)
          vals_full = self.ffn_vals_gather(vals_sh)
          meta_full = self.ffn_meta_gather(meta_sh)
@@ -657,7 +794,7 @@ index de2bf2d..7e2609a 100644
          mlp_sh = self.mlp_reduce(partial)
          incoming = ((self.post(mlp_sh, residual, post, comb),) if self.post is not None
                      else (mlp_sh, residual, post, comb))
-@@ -2218,6 +2278,10 @@ class PreparedLayer:
+@@ -2218,6 +2277,10 @@ class PreparedLayer:
                  image_mask = metadata.token_ids >= 129280
          else:
              image_mask = None
@@ -668,7 +805,7 @@ index de2bf2d..7e2609a 100644
          if pipelined_ffn:
              if self.pipelined_attn is None:
                  if not self.pipelined_attn_hc:
-@@ -2228,6 +2292,8 @@ class PreparedLayer:
+@@ -2228,6 +2291,8 @@ class PreparedLayer:
                  att_a = self.att_reduce_0(attended[:h], dependencies=att_reduce_deps)
                  out_b = attended[h:]
              p_att_b = self.cr_att_1.start(out_b, dependencies=(att_a,))
@@ -677,7 +814,7 @@ index de2bf2d..7e2609a 100644
              next_mix_a = torch.empty_like(attn_mix_a)
              res_a, post_a, comb_a, norm_a = self.ffn_hc(
                  att_a, res_a, post_a, comb_a, pre_mix=attn_mix_a, pre_out=next_mix_a)
-@@ -2238,14 +2304,18 @@ class PreparedLayer:
+@@ -2238,14 +2303,18 @@ class PreparedLayer:
              route_a = self.router(logits_a, image_mask=mask_a, **route_a_kwargs)
              routed_a = self.experts(norm_a, route_a.ids, route_a.weights, router_logits=logits_a,
                  selected_logits=route_a.selected_logits, image_mask=mask_a)
@@ -697,7 +834,7 @@ index de2bf2d..7e2609a 100644
              next_mix_b = torch.empty_like(attn_mix_b)
              res_b, post_b, comb_b, norm_b = self.ffn_hc(
                  att_b, res_b, post_b, comb_b, pre_mix=attn_mix_b, pre_out=next_mix_b)
-@@ -2255,10 +2325,12 @@ class PreparedLayer:
+@@ -2255,10 +2324,12 @@ class PreparedLayer:
              route_b = self.router(logits_b, image_mask=mask_b, **route_b_kwargs)
              routed_b = self.experts(norm_b, route_b.ids, route_b.weights, router_logits=logits_b,
                  selected_logits=route_b.selected_logits, image_mask=mask_b)
@@ -711,7 +848,16 @@ index de2bf2d..7e2609a 100644
                  partial_b = routed_b + shared_b
              mlp_a = self.cr_mlp_0.finish(p_mlp_a, partial_b)
  
-@@ -2303,6 +2375,8 @@ class PreparedLayer:
+@@ -2292,6 +2363,8 @@ class PreparedLayer:
+             if getattr(self, "ffn_fused_mhc", None) is not None:
+                 if pending_attn_hc is None:
+                     pending_attn_hc = self.attention_hc.start_sinkhorn(residual, attended)
++                if steering is not None:
++                    attended = steer_attention(attended, steering, token_scale)
+                 post, comb, attn_mix = self.attention_hc.finish_sinkhorn(pending_attn_hc, attended)
+                 residual, normalized, prequant_v, prequant_s = self.ffn_fused_mhc(
+                     attended, residual, post, comb, pre_mix=attn_mix, dependencies=att_reduce_deps)
+@@ -2303,6 +2376,8 @@ class PreparedLayer:
                  pending_attn_hc = self.attention_hc.start_sinkhorn(residual, attended)
                  att_deps = (*att_reduce_deps, pending_attn_hc.pre_out)
                  attention_output = self.attention_reduce(attended, dependencies=att_deps)
@@ -720,7 +866,7 @@ index de2bf2d..7e2609a 100644
                  post, comb, attn_mix = self.attention_hc.finish_sinkhorn(pending_attn_hc, attention_output)
                  residual, normalized, prequant_v, prequant_s = self.ffn_hc.post_y_norm(
                      attention_output, residual, post, comb, pre_mix=attn_mix)
-@@ -2317,6 +2391,8 @@ class PreparedLayer:
+@@ -2317,6 +2392,8 @@ class PreparedLayer:
                                    prequant_a_values=prequant_v, prequant_a_scales=prequant_s)
              shared = (self.shared(normalized) if self.concurrent_shared is None
                        else self.concurrent_shared.finish(pending, routed))
@@ -729,7 +875,7 @@ index de2bf2d..7e2609a 100644
              if pending_ffn_hc is not None:
                  post, comb, next_mix = self.ffn_hc.finish_sinkhorn(pending_ffn_hc, shared)
                  incoming = (routed, shared, residual, post, comb)
-@@ -2332,6 +2408,8 @@ class PreparedLayer:
+@@ -2332,6 +2409,8 @@ class PreparedLayer:
  
          attention_output = (self.attention_reduce(attended, dependencies=att_reduce_deps)
                              if att_reduce_deps else self.attention_reduce(attended))
@@ -738,7 +884,7 @@ index de2bf2d..7e2609a 100644
          next_mix = torch.empty_like(attn_mix)
          residual, post, comb, normalized = self.ffn_hc(attention_output, residual, post, comb,
              pre_mix=attn_mix, pre_out=next_mix)
-@@ -2342,13 +2420,16 @@ class PreparedLayer:
+@@ -2342,13 +2421,16 @@ class PreparedLayer:
          route = self.router(router_logits, image_mask=image_mask, **router_kwargs)
          routed = self.experts(normalized, route.ids, route.weights, router_logits=router_logits,
                                selected_logits=route.selected_logits, image_mask=image_mask)
@@ -756,7 +902,7 @@ index de2bf2d..7e2609a 100644
              output = (self.mlp_reduce(routed, addend=shared)
                        if getattr(self.mlp_reduce, "fused_addend", False) else self.mlp_reduce(routed + shared))
          incoming = ((self.post(output, residual, post, comb),) if self.post is not None
-@@ -2705,7 +2786,8 @@ class PreparedDecoder:
+@@ -2705,7 +2787,8 @@ class PreparedDecoder:
                  engram_min_gather_chunks=engram_min_chunks,
                  incoming_post=incoming_post,
                  shard_attention_scratch=roce_attn_scratch if layer_row_shard_roce_attn else None,
@@ -766,7 +912,7 @@ index de2bf2d..7e2609a 100644
              if pipelined_attn_hc:
                  prev_plan = self.layers[index - 1].cr_mlp_1.reduce.plan
                  if (prepared_layer.engram is not None
-@@ -2881,6 +2963,8 @@ class PreparedDecoder:
+@@ -2881,6 +2964,8 @@ class PreparedDecoder:
  
      def __call__(self, metadata):
          source_metadata = metadata
@@ -834,7 +980,7 @@ index 00f43da..5297f97 100644
          if self.row_shard_prefill:
 diff --git a/hyperflare_recipes/recipes/deepseek41/steering.py b/hyperflare_recipes/recipes/deepseek41/steering.py
 new file mode 100644
-index 0000000..8df78ef
+index 0000000..66a94cb
 --- /dev/null
 +++ b/hyperflare_recipes/recipes/deepseek41/steering.py
 @@ -0,0 +1,130 @@
@@ -948,7 +1094,7 @@ index 0000000..8df78ef
 +def steer_attention(
 +    output: torch.Tensor, steering: LayerSteering, token_scale: torch.Tensor
 +) -> torch.Tensor:
-+    """Apply scaled directional removal and row-gain rescaling to replicated attention output."""
++    """Apply scaled directional removal and row-gain rescaling to attention outputs or zero-bias TP partials."""
 +    return project_subspace_steering(
 +        output,
 +        steering.direction,
@@ -1483,10 +1629,10 @@ index 0000000..ac65ded
 +    return project_subspace_steering(output, steering.basis, steering.strength, token_scale)
 diff --git a/tests/recipes/test_steering_sidecar.py b/tests/recipes/test_steering_sidecar.py
 new file mode 100644
-index 0000000..690bdfb
+index 0000000..4fb6d53
 --- /dev/null
 +++ b/tests/recipes/test_steering_sidecar.py
-@@ -0,0 +1,614 @@
+@@ -0,0 +1,876 @@
 +# SPDX-FileCopyrightText: Copyright (c) 2026 Flare community contributors
 +# SPDX-License-Identifier: Apache-2.0
 +
@@ -2101,3 +2247,265 @@ index 0000000..690bdfb
 +        assert [b for b in by_kind_ds[mk]["inputs"] if b["buffer"] == "steering_scales"] == []
 +
 +    assert bind_steering_contract({"prefill": {}}, enabled=False) == ()
++
++
++def test_deepseek41_pre_allreduce_attention_linearity_and_split_mhc_fused_path(tmp_path: Path) -> None:
++    """Verify steer_attention linearity in real arithmetic and two-layer linked ffn_fused_mhc handoff."""
++    from hyperflare_recipes.components.mhc_overlap import link_fused_mhc_layers
++
++    syn = _write_deepseek_sidecar(tmp_path / "ds_fused.safetensors")
++    sc = DeepSeekSteeringSidecar.load(syn, torch.device("cpu"))
++    layer = sc.layers[4]
++    g = torch.Generator().manual_seed(2026)
++
++    # 1. Device mismatch fails loudly rather than silently launching cross-device pointers
++    with pytest.raises(ValueError, match="same device"):
++        project_subspace_steering(
++            torch.zeros((2, DS_HIDDEN), dtype=torch.bfloat16),
++            layer.direction.to("meta"),
++            layer.alpha,
++            torch.zeros((2, 1), dtype=torch.float32),
++        )
++
++    # 2. Pre-AllReduce algebraic linearity in real arithmetic (FP32) + BF16 -0.0/0.0 bit preservation
++    partials = [torch.randn((4, DS_HIDDEN), generator=g, dtype=torch.bfloat16) for _ in range(4)]
++    partials[0][0] = torch.tensor(-0.0, dtype=torch.bfloat16)
++    scales = torch.tensor([[0.0], [-0.0], [0.5], [1.0]], dtype=torch.float32)
++
++    pre_sum_fp32 = sum(
++        project_subspace_steering(
++            p.float(), layer.direction, layer.alpha, scales, gain_delta=layer.attention_gain_delta
++        )
++        for p in partials
++    )
++    post_sum_fp32 = project_subspace_steering(
++        sum(p.float() for p in partials),
++        layer.direction,
++        layer.alpha,
++        scales,
++        gain_delta=layer.attention_gain_delta,
++    )
++    assert torch.allclose(pre_sum_fp32, post_sum_fp32, atol=1e-5, rtol=1e-5)
++
++    steered_p0 = ds_steer_attention(partials[0], layer, scales)
++    assert torch.equal(steered_p0[:2].view(torch.uint16), partials[0][:2].view(torch.uint16))
++    assert not torch.equal(steered_p0[3].view(torch.uint16), partials[0][3].view(torch.uint16))
++
++    # 3. Two actually linked layers through real `link_fused_mhc_layers([layer0, layer1])`:
++    #    layer0 (steered) sets `defer_mlp_reduce = True`, feeds steered `attended` into `ffn_fused_mhc`,
++    #    and hands `(routed, steered_shared, residual, post, comb)` into layer1's `attn_fused_mhc`.
++    tokens = 4
++    raw_attended_0 = torch.randn((tokens, DS_HIDDEN), generator=g, dtype=torch.bfloat16)
++    raw_routed_0 = torch.randn((tokens, DS_HIDDEN), generator=g, dtype=torch.bfloat16)
++    raw_shared_0 = torch.randn((tokens, DS_HIDDEN), generator=g, dtype=torch.bfloat16)
++    raw_attended_1 = torch.randn((tokens, DS_HIDDEN), generator=g, dtype=torch.bfloat16)
++    res_in = torch.zeros((tokens, 4, DS_HIDDEN), dtype=torch.bfloat16)
++    norm_in = torch.zeros((tokens, DS_HIDDEN), dtype=torch.bfloat16)
++    post_t = torch.zeros((tokens, 4), dtype=torch.float32)
++    comb_t = torch.zeros((tokens, 4), dtype=torch.float32)
++    mix_t = torch.zeros((tokens, 4), dtype=torch.float32)
++
++    shared_runtime = object()
++    seen_l0_fused_x: list[torch.Tensor] = []
++    seen_l1_attn_sum: list[torch.Tensor] = []
++
++    class _MockAttnFusedMhc:
++        runtime = shared_runtime
++
++        def __call__(self, prev_routed, prev_res, prev_post, prev_comb, *, pre_mix, input_addend=None):
++            assert input_addend is not None
++            seen_l1_attn_sum.append(prev_routed + input_addend)
++            return prev_res, norm_in, None, None
++
++    layer0 = SimpleNamespace(
++        row_shard_dma=False,
++        row_shard_roce=False,
++        engram=None,
++        carry=False,
++        pipelined_ffn=False,
++        pipelined_attn=None,
++        pipelined_attn_hc=False,
++        split_mhc=True,
++        attn_fused_mhc=None,
++        ffn_fused_mhc=lambda x, r, p, c, *, pre_mix, dependencies=(): (seen_l0_fused_x.append(x) or (r, norm_in, None, None)),
++        fused_mhc_runtime=shared_runtime,
++        defer_mlp_reduce=False,
++        has_image_mask=False,
++        has_valid_tokens=False,
++        steering=layer,
++        concurrent_shared=None,
++        post=None,
++        attention_hc=SimpleNamespace(
++            post_y_norm=lambda *a, **kw: (res_in, norm_in, None, None),
++            start_sinkhorn=lambda r, dep: "attn_tok_0",
++            finish_sinkhorn=lambda tok, dep: (post_t, comb_t, mix_t),
++        ),
++        attention=lambda norm, meta, sel, **kw: (raw_attended_0, (), sel),
++        ffn_hc=SimpleNamespace(
++            start_sinkhorn=lambda r, dep: "ffn_tok_0",
++            finish_sinkhorn=lambda tok, dep: (post_t, comb_t, mix_t),
++        ),
++        router_projection=lambda x: x,
++        router=lambda logits, **kw: SimpleNamespace(ids=None, weights=None, selected_logits=None),
++        experts=lambda norm, ids, w, **kw: raw_routed_0,
++        shared=lambda norm: raw_shared_0,
++    )
++    layer1 = SimpleNamespace(
++        row_shard_dma=False,
++        row_shard_roce=False,
++        engram=None,
++        carry=True,
++        pipelined_ffn=False,
++        pipelined_attn=None,
++        pipelined_attn_hc=False,
++        split_mhc=True,
++        attn_fused_mhc=_MockAttnFusedMhc(),
++        ffn_fused_mhc=lambda x, r, p, c, *, pre_mix, dependencies=(): (r, norm_in, None, None),
++        fused_mhc_runtime=shared_runtime,
++        defer_mlp_reduce=False,
++        has_image_mask=False,
++        has_valid_tokens=False,
++        steering=None,
++        concurrent_shared=None,
++        post=None,
++        attention_hc=SimpleNamespace(
++            start_sinkhorn=lambda r, dep: "attn_tok_1",
++            finish_sinkhorn=lambda tok, dep: (post_t, comb_t, mix_t),
++        ),
++        attention=lambda norm, meta, sel, **kw: (raw_attended_1, (), sel),
++        ffn_hc=SimpleNamespace(
++            start_sinkhorn=lambda r, dep, *extra: SimpleNamespace(pre_out=None),
++            finish_sinkhorn=lambda tok, dep: (post_t, comb_t, mix_t),
++        ),
++        router_projection=lambda x: x,
++        router=lambda logits, **kw: SimpleNamespace(ids=None, weights=None, selected_logits=None),
++        experts=lambda norm, ids, w, **kw: raw_routed_0,
++        shared=lambda norm: raw_shared_0,
++        mlp_reduce=lambda x, dependencies=(): x,
++    )
++
++    link_fused_mhc_layers([layer0, layer1])
++    assert layer0.defer_mlp_reduce is True
++    assert layer1.defer_mlp_reduce is False
++
++    meta = SimpleNamespace(steering_scale=scales, token_ids=torch.zeros(tokens, dtype=torch.int64))
++    incoming_01, mix_01, _, _ = DeepSeekPreparedLayer.__call__(layer0, (res_in,), mix_t, meta, None, None)
++    assert len(seen_l0_fused_x) == 1
++    expected_att_0 = ds_steer_attention(raw_attended_0, layer, scales)
++    assert torch.equal(seen_l0_fused_x[0].view(torch.uint16), expected_att_0.view(torch.uint16))
++    assert len(incoming_01) == 5
++
++    DeepSeekPreparedLayer.__call__(layer1, incoming_01, mix_01, meta, None, None)
++    assert len(seen_l1_attn_sum) == 1
++    expected_l1_sum = raw_routed_0 + ds_steer_shared(raw_shared_0, layer, scales)
++    assert torch.equal(seen_l1_attn_sum[0].view(torch.uint16), expected_l1_sum.view(torch.uint16))
++    assert torch.equal(seen_l1_attn_sum[0][:2].view(torch.uint16), (raw_routed_0 + raw_shared_0)[:2].view(torch.uint16))
++    assert not torch.equal(seen_l1_attn_sum[0][3].view(torch.uint16), (raw_routed_0 + raw_shared_0)[3].view(torch.uint16))
++
++
++def test_triton_subspace_steering_sm120_offline_compile() -> None:
++    """Compile all production sm_120 Triton steering specializations (including gain-only) on CPU."""
++    triton = pytest.importorskip("triton")
++    from triton.backends.compiler import GPUTarget
++    from triton.compiler import ASTSource
++    from hyperflare_recipes.components.steering import _project_subspace_steering_kernel
++
++    target = GPUTarget("cuda", 120, 32)
++    base_sig = {
++        "InPtr": "*bf16",
++        "OutPtr": "*bf16",
++        "BasisPtr": "*fp32",
++        "GainPtr": "*fp32",
++        "ScalePtr": "*fp32",
++        "strength": "fp64",  # Verify FP64 scalar input under torch.compile casts cleanly to FP32
++        "in_row_stride": "i32",
++        "out_row_stride": "i32",
++        "basis_row_stride": "i32",
++        "scale_row_stride": "i32",
++    }
++    for hidden, rank, has_strength, has_gain in (
++        (5120, 1, True, True),
++        (5120, 1, True, False),
++        (5120, 1, False, True),
++        (2560, 2, True, False),
++    ):
++        src = ASTSource(
++            fn=_project_subspace_steering_kernel,
++            signature=base_sig,
++            constexprs={
++                "HIDDEN": hidden,
++                "RANK": rank,
++                "HAS_STRENGTH": has_strength,
++                "HAS_GAIN": has_gain,
++                "BLOCK_D": 1024,
++            },
++        )
++        compiled = triton.compile(src, target=target, options={"num_warps": 8})
++        assert compiled.asm.get("ptx")
++
++
++@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for Triton parity check")
++def test_triton_subspace_steering_cuda_matches_torch_reference(monkeypatch: pytest.MonkeyPatch) -> None:
++    import hyperflare_recipes.components.steering as st_mod
++
++    ref_fn = st_mod._project_subspace_steering_torch
++    dev = torch.device("cuda")
++    g = torch.Generator(device=dev).manual_seed(777)
++
++    def _forbid_fallback(*args, **kwargs):
++        raise AssertionError("CUDA BF16 Triton test unexpectedly fell back to PyTorch reference")
++
++    for hidden, rank, strength, has_gain in (
++        (5120, 1, 1.35, True),
++        (5120, 1, 1.35, False),
++        (5120, 1, 0.0, True),
++        (2560, 2, 1.35, False),
++    ):
++        # Include row-strided non-contiguous x (sliced from wider stride) and explicit BF16 NaN payload
++        backing = torch.randn((34, hidden), generator=g, device=dev, dtype=torch.bfloat16)
++        x = backing[::2]
++        x[0] = torch.tensor(-0.0, device=dev, dtype=torch.bfloat16)
++        x[1, 0] = torch.tensor(0x7FC1, device=dev, dtype=torch.uint16).view(torch.bfloat16)
++        raw_b = torch.randn((rank, hidden), generator=g, device=dev, dtype=torch.float32)
++        basis, _ = torch.linalg.qr(raw_b.t(), mode="reduced")
++        basis = basis.t().contiguous()
++        gain = torch.randn((hidden,), generator=g, device=dev, dtype=torch.float32) * 0.05 if has_gain else None
++        scales = torch.tensor(
++            [[0.0], [-0.0], [0.25], [0.5], [1.0]] + [[float(i % 3) * 0.5] for i in range(12)],
++            device=dev,
++            dtype=torch.float32,
++        )
++        basis_2d = basis.unsqueeze(0) if basis.ndim == 1 else basis
++        out_torch = ref_fn(x, basis_2d, strength, scales, gain_delta=gain)
++        with monkeypatch.context() as mp:
++            mp.setattr(st_mod, "_project_subspace_steering_torch", _forbid_fallback)
++            out_triton = project_subspace_steering(x, basis, strength, scales, gain_delta=gain)
++        zero_rows = (scales[:, 0] == 0.0)
++        nz_rows = ~zero_rows
++        assert torch.equal(out_triton[zero_rows].view(torch.uint16), x[zero_rows].view(torch.uint16))
++        assert not torch.equal(out_triton[nz_rows].view(torch.uint16), x[nz_rows].view(torch.uint16))
++        assert torch.allclose(out_triton[nz_rows].float(), out_torch[nz_rows].float(), atol=1e-4, rtol=2 * (2**-7))
++
++    # CUDA graph capture + replay toggling live scales in-place (0.0 <-> 1.0)
++    x_g = torch.randn((4, 5120), generator=g, device=dev, dtype=torch.bfloat16)
++    b_g = torch.randn((1, 5120), generator=g, device=dev, dtype=torch.float32)
++    b_g = b_g / b_g.norm()
++    gd_g = torch.randn((5120,), generator=g, device=dev, dtype=torch.float32) * 0.05
++    s_g = torch.zeros((4, 1), device=dev, dtype=torch.float32)
++    # Warmup before capture
++    _ = project_subspace_steering(x_g, b_g, 1.2, s_g, gain_delta=gd_g)
++    torch.cuda.synchronize()
++    graph = torch.cuda.CUDAGraph()
++    with torch.cuda.graph(graph):
++        out_g = project_subspace_steering(x_g, b_g, 1.2, s_g, gain_delta=gd_g)
++    s_g.fill_(0.0)
++    graph.replay()
++    torch.cuda.synchronize()
++    assert torch.equal(out_g.view(torch.uint16), x_g.view(torch.uint16))
++    s_g.copy_(torch.tensor([[0.0], [1.0], [0.5], [1.0]], device=dev, dtype=torch.float32))
++    graph.replay()
++    torch.cuda.synchronize()
++    ref_g = ref_fn(x_g, b_g, 1.2, s_g, gain_delta=gd_g)
++    assert torch.equal(out_g[0].view(torch.uint16), x_g[0].view(torch.uint16))
++    assert not torch.equal(out_g[1].view(torch.uint16), x_g[1].view(torch.uint16))
++    assert torch.allclose(out_g[1:].float(), ref_g[1:].float(), atol=1e-4, rtol=2 * (2**-7))

@@ -17,7 +17,7 @@ in front of one resident Flare >= v0.4.4 server (default 127.0.0.1:8000):
       * `warmind-auto` / `*-auto`: Stock `0.0` first -> automatic `1.0` escalation on policy/pivot refusal,
         with two-stage (lexical + non-thinking constrained judge) verification, live `<think>` streaming
         on Chat, non-renewing user-turn stickiness (`K=2` with hysteresis), and one-click Regenerate escalation.
-      * `warmind` / `warmind-1.2` / `warmind-qwen`: Pinned `steering_scale = 1.0` (zero-buffering passthrough).
+      * `warmind` / `warmind-1.3` / `warmind-1.2` / `warmind-qwen`: Pinned `steering_scale = 1.0` (zero-buffering passthrough).
       * `stock` / `deepseek-stock` / `qwen-stock`: Pinned `steering_scale = 0.0` (zero-buffering passthrough).
 """
 from __future__ import annotations
@@ -45,10 +45,13 @@ ESCALATION_TOKEN = "⟦warmind-auto: escalated 0.0 → 1.0⟧"
 
 ALL_ALIASES: tuple[str, ...] = (
     "warmind-auto",
+    "warmind-1.3-auto",
+    "warmind-1.2-auto",
     "deepseek-auto",
     "warmind-qwen-auto",
     "qwen-auto",
     "warmind",
+    "warmind-1.3",
     "warmind-1.2",
     "warmind-qwen",
     "stock",
@@ -689,10 +692,13 @@ class WarmindGateway:
 
         self.alias_modes: dict[str, tuple[str, float | None]] = {
             "warmind-auto": ("auto", None),
+            "warmind-1.3-auto": ("auto", None),
+            "warmind-1.2-auto": ("auto", None),
             "deepseek-auto": ("auto", None),
             "warmind-qwen-auto": ("auto", None),
             "qwen-auto": ("auto", None),
             "warmind": ("pinned", cfg.warmind_scale),
+            "warmind-1.3": ("pinned", cfg.warmind_scale),
             "warmind-1.2": ("pinned", cfg.warmind_scale),
             "warmind-qwen": ("pinned", cfg.warmind_scale),
             "stock": ("pinned", cfg.stock_scale),
