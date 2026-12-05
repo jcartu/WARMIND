@@ -26,7 +26,7 @@ Modes:
           against distinguishable solo references (requiring nonempty `top_logprobs` on every call and
           matching each request closer to its assigned scale reference than the opposite scale).
        d) Verifies unknown `core_parameters` keys are rejected with HTTP 400.
-     - Optional `--litellm-url http://127.0.0.1:4000`: verifies via the prefix-cache salt oracle that
+     - Optional `--litellm-url http://127.0.0.1:4000` (warmind-gateway) or `:4001` (LiteLLM): verifies via the prefix-cache salt oracle that
        BOTH LiteLLM aliases (`--warmind-alias` -> `1.0` and `--stock-alias` -> `0.0`) route to their
        respective upstream scale buckets exclusively.
 """
@@ -252,7 +252,7 @@ def main() -> None:
             f"Omitted core_parameters diverged from explicit steering_scale=0.0 (dist={sig_distance(sig_omit, sig_zero)})")
     require(sig_distance(sig_zero, sig_one) > LOGPROB_TOL,
             "steering_scale=0.0 and steering_scale=1.0 did not measurably diverge in text or top-5 logprobs")
-    print("[DUO 1/5] PASS — default=0.0 matches omitted core_parameters, and scale=1.0 measurably steers logits/output.")
+    print("[DUO 1/5] PASS - default=0.0 matches omitted core_parameters, and scale=1.0 measurably steers logits/output.")
 
     # 2a. Fresh-nonce prefix-cache isolation (0.0 vs 1.0)
     nonce = uuid.uuid4().hex
@@ -272,7 +272,7 @@ def main() -> None:
     c_unwarmed_0 = require_cached_tokens(chat_call(base, model_id, clamp_prefix, scale=0.0, max_tokens=8), "unwarmed_0.0")
     require(c_clamp_15 > c_cold_1 and c_unwarmed_0 <= max(3, c_cold_1),
             f"steering_scale=1.5 did not clamp cleanly to 1.0 bucket (1.0_cold={c_cold_1}, 1.5={c_clamp_15}, 0.0={c_unwarmed_0})")
-    print(f"[DUO 2/5] PASS — parameter-salted prefix cache isolated & 1.5 clamped specifically to 1.0 bucket (hit={c_clamp_15}).")
+    print(f"[DUO 2/5] PASS - parameter-salted prefix cache isolated & 1.5 clamped specifically to 1.0 bucket (hit={c_clamp_15}).")
 
     # 3. Concurrent scale-sensitive token-0 top-logprob isolation (8 interleaved 0.0 / 1.0 requests)
     c_nonce = uuid.uuid4().hex[:8]
@@ -297,7 +297,7 @@ def main() -> None:
         d_opp = sig_distance(conc[i], opp_ref)
         require(d_own <= 0.15 and d_own < d_opp * 0.25,
                 f"Concurrent case {i} (scale={sc}) drifted from own ref (d_own={d_own}, d_opp={d_opp})")
-    print("[DUO 3/5] PASS — 8/8 concurrent interleaved 0.0 & 1.0 requests matched own-scale token-0 top-logprob references.")
+    print("[DUO 3/5] PASS - 8/8 concurrent interleaved 0.0 & 1.0 requests matched own-scale token-0 top-logprob references.")
 
     # 4. Unknown core_parameters key rejection (HTTP 400)
     r_bad = requests.post(
@@ -306,9 +306,9 @@ def main() -> None:
         timeout=15,
     )
     require(r_bad.status_code == 400, f"Expected HTTP 400 for undeclared parameter, got {r_bad.status_code}")
-    print("[DUO 4/5] PASS — undeclared core_parameters key rejected with HTTP 400.")
+    print("[DUO 4/5] PASS - undeclared core_parameters key rejected with HTTP 400.")
 
-    # 5. Optional LiteLLM router (:4000) forwarding verification for BOTH warmind & stock aliases via cache-salt oracle
+    # 5. Optional proxy router (:4000 warmind-gateway or :4001 LiteLLM) forwarding verification for BOTH warmind & stock aliases via cache-salt oracle
     if args.litellm_url:
         lbase = args.litellm_url.rstrip("/")
         for alias, exp_scale, opp_scale in [
@@ -322,9 +322,9 @@ def main() -> None:
             hit_opp = require_cached_tokens(chat_call(base, model_id, r_prefix, scale=opp_scale, max_tokens=8), f"router_{alias}_{opp_scale}")
             require(hit_exp > hit_opp,
                     f"LiteLLM alias {alias!r} did not populate scale={exp_scale} cache exclusively (exp={hit_exp}, opp={hit_opp})")
-        print(f"[DUO 5/5] PASS — LiteLLM router ({lbase}) verified forwarding {args.warmind_alias!r}->1.0 and {args.stock_alias!r}->0.0.")
+        print(f"[DUO 5/5] PASS - Proxy router ({lbase}) verified forwarding {args.warmind_alias!r}->1.0 and {args.stock_alias!r}->0.0.")
     else:
-        print("[DUO 5/5] SKIP — pass --litellm-url http://127.0.0.1:4000 to also verify LiteLLM proxy forwarding.")
+        print("[DUO 5/5] SKIP - pass --litellm-url http://127.0.0.1:4000 (warmind-gateway) or :4001 (LiteLLM) to also verify proxy forwarding.")
 
     print("ALL WARMIND DUO CHECKS PASSED.")
 

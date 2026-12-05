@@ -195,7 +195,7 @@ def main() -> None:
         art["id"]: fam_key
         for fam_key, fam in reg["families"].items()
         for art in fam["artifacts"]
-        if art.get("status") == "live"
+        if art.get("status") == "live" and art.get("managed_card", False)
     }
     if args.repo:
         unknown = [r for r in args.repo if r not in all_live]

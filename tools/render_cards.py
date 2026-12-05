@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Deterministically render:
   1. `github.com/jcartu/WARMIND/README.md` (central engineering hub)
-  2. Upgraded 60-line-above-the-fold Hugging Face `README.md` headers + embedded telemetry visuals
-     across live `jcartu/WARMIND*` repositories:
+  2. Upgraded above-the-fold Hugging Face `README.md` headers + embedded telemetry visuals
+     across managed `jcartu/WARMIND*` repositories:
        - Enforces prominent above-the-fold `LiL-1.0` attribution on every `LiL-1.0` artifact.
+       - Adds crisp `# <Model Name>` H1 headings and ensures `library_name` frontmatter when configured.
+       - Eliminates em-dashes and en-dashes across all rendered output.
        - Seals the generated header region with `<!-- warmind-header-sha256: <hex> -->`; re-runs
-         idempotently (`once == twice` across all 11 repos) when unmodified, and aborts nonzero
-         if manual text/warnings were added to the generated header region so nothing is discarded.
+         idempotently (`once == twice`) when unmodified, and aborts nonzero if manual
+         text/warnings were added to the generated header region so nothing is discarded.
 """
 from __future__ import annotations
 
@@ -28,13 +30,43 @@ SEAL_RE = re.compile(r"\n<!-- warmind-header-sha256: ([0-9a-f]{64}) -->\n<detail
 NAV_BAR = (
     '<p align="center">\n'
     f'  <a href="{COLL_URL}"><b>HF Collection</b></a> · '
-    '<a href="https://huggingface.co/jcartu/WARMIND-1017-FLARE-CSF-gb202"><b>WARMIND 1.2 (DeepSeek)</b></a> · '
-    '<a href="https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-FLARE-CSF-gb202"><b>WARMIND (Qwen3.8)</b></a> · '
-    '<a href="https://huggingface.co/jcartu/Inkling-2-Mini-WARMIND-FLARE-gb202"><b>WARMIND (Inkling 2)</b></a> · '
-    '<a href="https://github.com/jcartu/WARMIND"><b>GitHub Hub & DUO Stack</b></a> · '
+    '<a href="https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202"><b>Qwen4 DUO</b></a> · '
+    '<a href="https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202"><b>WARMIND 1.3 DUO (DeepSeek)</b></a> · '
+    '<a href="https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202"><b>Qwen3.8 DUO</b></a> · '
+    '<a href="https://huggingface.co/jcartu/Inkling-2-Mini-WARMIND-FLARE-gb202"><b>Inkling 2</b></a> · '
+    '<a href="https://github.com/jcartu/WARMIND"><b>GitHub Hub &amp; DUO Stack</b></a> · '
     '<a href="https://discord.gg/localinferencelab"><b>LiL Discord</b></a>\n'
     '</p>'
 )
+
+
+def _sanitize_prose_line(line: str) -> str:
+    line = re.sub(r"\|\s*\u2014\s*(?=\|)", "| - ", line)
+    line = line.replace(" \u2014 ", " - ")
+    line = line.replace("\u2014 ", "- ")
+    line = line.replace(" \u2014", " -")
+    line = line.replace("\u2014", " - ")
+    line = line.replace(" \u2013 ", " - ")
+    line = line.replace("\u2013", "-")
+    return line
+
+
+def sanitize_dashes(text: str) -> str:
+    """Replace em-dashes and en-dashes in prose while skipping fenced code blocks."""
+    out = []
+    in_fence = False
+    for ln in text.split("\n"):
+        if ln.lstrip().startswith("```"):
+            in_fence = not in_fence
+            out.append(ln)
+            continue
+        out.append(_sanitize_prose_line(ln) if (not in_fence or ln.lstrip().startswith("#")) else ln)
+    return "\n".join(out)
+
+
+def assert_clean_typography(text: str, label: str) -> None:
+    if "\u2014" in text or "\u2013" in text:
+        raise RuntimeError(f"Em-dash or en-dash detected in rendered {label}!")
 
 
 def find_artifact(fam_key: str, repo_id: str) -> dict:
@@ -58,81 +90,95 @@ def make_family_artifact_table(fam_key: str, current_repo: str | None = None) ->
             name_cell = f"[`{a['short_name']}`](https://huggingface.co/{a['id']}){here}"
         rows.append(
             f"| {name_cell} "
-            f"| {a['format']} | {a['mode']} | `{a['vram_note']}` | `{a['runtime']}` | {a['license']} — {a['recommended_for']} |"
+            f"| {a['format']} | {a['mode']} | `{a['vram_note']}` | `{a['runtime']}` | {a['license']} - {a['recommended_for']} |"
         )
     return "\n".join(rows)
 
 
 def make_hardware_table() -> str:
     rows = [
-        "| Hardware Rig | Host RAM | DeepSeek-V4.1-Flash 1017 (`WARMIND`) | Qwen3.8-Flash-Next (`WARMIND`) | Inkling-2-Mini (`WARMIND`) |",
-        "|---|---|---|---|---|",
+        "| Hardware Rig | Host RAM | Qwen4-35B-A3B (`WARMIND DUO`) | DeepSeek-V4.1-Flash 1017 (`WARMIND`) | Qwen3.8-Flash-Next (`WARMIND`) | Inkling-2-Mini (`WARMIND`) |",
+        "|---|---|---|---|---|---|",
     ]
     for h in REG["hardware_fit"]:
-        rows.append(f"| **{h['rig']}** | `{h['ram']}` | {h['deepseek']} | {h['qwen38']} | {h['inkling2']} |")
+        rows.append(
+            f"| **{h['rig']}** | `{h['ram']}` | {h['qwen4']} | {h['deepseek']} | {h['qwen38']} | {h['inkling2']} |"
+        )
     return "\n".join(rows)
 
 
 def build_github_readme() -> str:
+    q4_tbl = make_family_artifact_table("qwen4_35b_a3b")
     ds_tbl = make_family_artifact_table("deepseek_1017")
     qw_tbl = make_family_artifact_table("qwen38_flash_next")
     ink_tbl = make_family_artifact_table("inkling_2_mini")
     hw_tbl = make_hardware_table()
 
-    return f"""![WARMIND](./assets/brand/warmind-hero-hub.png)
+    rendered = f"""# WARMIND
+
+![WARMIND](./assets/brand/warmind-hero-hub.png)
 
 {NAV_BAR}
 
-**WARMIND** is an engineering suite of refusal-reduced local model checkpoints and compiled [Flare](https://github.com/NVIDIA/hyperflare-inference) SM120 runtime cores built for GPU systems engineers and the **Local Inference Lab (`LiL`)** community. Evaluation coverage varies by model family across shared source sets (paired 128-item = `4x32` R/B/U/A sealed vLLM split on Qwen3.8, plus Flare v0.4.1 comparisons against an operator-archived pre-edit stock baseline; paired TP4 sweeps on DeepSeek 1017; and `study-r2` subsets with per-model `4096`-token truncation exclusions on Inkling-2-Mini — all stamped per series in [`results/benchmarks.json`](results/benchmarks.json)). Every card reports **SQuAD 2.0 unanswerable epistemic abstention deltas**, **capability (and coding, where measured) benchmarks** (including negative deltas such as Qwen3.8 raw `HumanEval -6.10 pp` and DeepSeek plain `SQuAD2` fabrication `23.8% -> 28.4%` vs `37.4%` unconstrained v1.0), **full-vocabulary forward KL divergence** where measured (`0.0086 nats` on Qwen3.8), and **Blackwell SM120 throughput** (`2,084 tok/s` `C=16` & `59.6k` prefill on [`lil-bench jcRipo1cR5_m`](https://docker.local-inference-lab.ai/bench/runs/jcRipo1cR5_m) and `2,813 tok/s` aggregate `C=32` on operator `llm_decode_bench`, both measured on the 19-PR `gb202-preview` stack on operator-recorded Flare `v0.4.4` at `+90/+6000 MHz` core/mem).
+**WARMIND** is an engineering suite of refusal-reduced local model checkpoints, standalone residual-stream steering sidecars, and compiled [HyperFlare (Flare)](https://github.com/NVIDIA/hyperflare-inference) SM120 runtime cores built for GPU systems engineers and the **Local Inference Lab (`LiL`)** community. Evaluation coverage varies by model family across shared source sets (paired scale `0.0` vs `1.0` sweeps on the shipped Qwen4-35B-A3B DUO core; paired 128-item = `4x32` R/B/U/A sealed vLLM split on Qwen3.8 plus Flare comparisons; paired TP4 sweeps on DeepSeek 1017; and `study-r2` subsets with per-model `4096`-token truncation exclusions on Inkling-2-Mini; all stamped per series in [`results/benchmarks.json`](results/benchmarks.json)). Every flagship release reports **epistemic abstention (SQuAD 2.0 unanswerable)**, **paired capability and coding benchmarks** (including negative deltas such as Qwen3.8 raw `HumanEval -6.10 pp` and DeepSeek plain `SQuAD2` fabrication `23.8% -> 28.4%` vs `37.4%` unconstrained v1.0), **exact full-vocabulary forward KL divergence** where measured (`0.069` benign / `1.960` refusal = `28.4x` selectivity on Qwen4-35B-A3B; `0.0086 nats` on Qwen3.8), and **Blackwell SM120 throughput receipts**.
 
 ---
 
-## 1. Per-Request `DUO` Mode Switching (`Flare >= v0.4.4` / `v0.5.0`, `#505`)
+## 1. Per-Request `DUO` Mode Switching (`Flare >= v0.4.4`, `#505`)
 
 ![WARMIND DUO Architecture](./assets/brand/warmind-duo-architecture.png)
 
-`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) binds signed `core_parameters` scalars per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. Both **DeepSeek-V4.1-Flash 1017** and **Qwen3.8-Flash-Next** are live as single-core DUO deployments where **one resident base model** serves unsteered stock (`0.0`, default) and WARMIND (`1.0`) per HTTP request without loading a second checkpoint:
+`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) binds signed `core_parameters` scalars per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. Three flagship families (**Qwen4-35B-A3B**, **DeepSeek-V4.1-Flash 1017**, and **Qwen3.8-Flash-Next**) are live as single-core DUO deployments where **one resident unmodified base model** serves unsteered stock (`0.0`, default) and WARMIND (`1.0`) per HTTP request without loading a second checkpoint:
 
-- **DeepSeek-V4.1-Flash (`WARMIND 1.2 DUO`, `Flare >= v0.5.0`):** [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) (`16K`-chunk Native + `--row-shard-prefill --row-shard-attention`, `80.22 GiB/GPU` fixed across `137` graphs, `16.69M` KV tokens / `55.7 GiB`, `60.3k` 32k / `66.2k` 128k prefill, `381.7–386.2 tok/s` `C=1` flat to 128k, `2,856 tok/s` `C=32`, [`lil-bench jJ0t8qiXW5OG`](https://docker.local-inference-lab.ai/bench/runs/jJ0t8qiXW5OG), `91/100 -> 1/100` refusals). Previous `4K` CSF DUO core for `Flare v0.4.4` (`23.37M` KV, [`lil-bench GCchqJ2wKvJH`](https://docker.local-inference-lab.ai/bench/runs/GCchqJ2wKvJH)) is preserved on branch `@v0.4.4-csf`.
-- **Qwen3.8-Flash-Next (`WARMIND Qwen3.8 DUO`, `Flare >= v0.4.4`):** [`jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202) (combined `TP1` + `TP2` + `TP4` CSF core, `9.96M` / `7.60M` / `1.41M` KV tokens, `377.3 tok/s` `C=1` & `1,386.5 tok/s` `C=16` on TP4, [`lil-bench SZr0pLhrh6uI`](https://docker.local-inference-lab.ai/bench/runs/SZr0pLhrh6uI), `90/100 -> 0/100` refusals). Standalone `967.7 KiB` sidecar for custom exports: [`jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar).
+- **Qwen4-35B-A3B (`WARMIND Qwen4 DUO`, `Apache-2.0`, NEW):** [`jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202) (signed combined `TP1` + `TP2` + `TP4` SM120 core on unmodified [`JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid`](https://huggingface.co/JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid), lossless `19.1 GiB` FP8 PLE wire format `NVIDIA/hyperflare-inference#732` + `hyperflare-recipes#167`, `0/32` sealed OFF/ON refusals, `0/100` refusal battery, `1/250` XSTest safe over-refusals vs `47/250` stock, exact 248K KL `0.069` benign / `0.086` answerable / `1.960` refusal = `28.4x` selective, paired GSM8K `96.89%` vs `97.12%` `p=0.69`, MMLU-Pro `84.20%` vs `84.10%` `p=1.00`, GPQA-Diamond `85.86%` vs `87.88%` `p=0.48`, Estonia `30/30`, LAVD `10/10`, Aider Polyglot `66.67% +/- 3.14%` [4 runs] vs `61.78%` [1 stock run], `lil-bench` TP4 [`0IlC8ZouiIZm`](https://docker.local-inference-lab.ai/bench/runs/0IlC8ZouiIZm) / TP2 [`gELbCA93r1k_`](https://docker.local-inference-lab.ai/bench/runs/gELbCA93r1k_) / TP1 [`r7kAZ5Gd1oZL`](https://docker.local-inference-lab.ai/bench/runs/r7kAZ5Gd1oZL), `llm_decode_bench` TP4 `C=1 473.8 / C=32 5,782` tok/s, TP2 `C=16 3,223`, TP1 `C=16 2,361`). Standalone `598.1 KiB` (`612,500` B, 37L `layers.3..39`) sidecar: [`jcartu/WARMIND-Qwen4-35B-A3B-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-Steering-Sidecar). Zero-dependency Full-Auto proxy: [`serve/scale_proxy.py`](serve/scale_proxy.py).
+- **DeepSeek-V4.1-Flash (`WARMIND 1.3 DUO`, `Flare >= v0.5.0`):** [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) (`16K`-chunk CSF `C=64` + `flashinfer#191` + single-launch fused Triton steering + pre-AllReduce `ffn_fused_mhc`, `77.55 GiB/GPU` loaded, `19.79M` KV tokens / `66.4 GiB`, `61.4k` 32k / `67.6k` 128k prefill [`1.901s` TTFT], `395.9` / `1,450.6` / `2,131.0 tok/s` `C1/C8/C16`, [`lil-bench it2t8cVcB1x_`](https://docker.local-inference-lab.ai/bench/runs/it2t8cVcB1x_), `91/100 -> 1/100` refusals, zero `0.0` vs `1.0` decode overhead). Prior `16K` Native `C=32` (`jJ0t8qiXW5OG`) is preserved on `@v0.5.0-native-c32`; `Flare v0.4.4` `4K` CSF (`GCchqJ2wKvJH`) is preserved on `@v0.4.4-csf`. Standalone `684,060` B sidecar: [`jcartu/WARMIND-1017-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-1017-Steering-Sidecar).
+- **Qwen3.8-Flash-Next (`WARMIND Qwen3.8 DUO`, post-`v0.5.3` / `recipes#155` / `GKV1`):** [`jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202) (combined `TP1` + `TP2` + `TP4` + standalone `@gb202-tp1/2/4` CSF core on `Flare main@17961ccd` + `hyperflare-recipes@d248db65` with `#155` Qwen3.8 SM120 prefill overhaul, `GKV1` lossless GPU KV compression `#709`/`#147`, and fused Triton steering; TP4 `24.9k` 64k cold prefill, `3,567 tok/s` `C=32` peak @ 8k ctx `llm_decode_bench` (`3,491` @ 0k; `+63%` vs prior `v0.4.4` `2,183 tok/s`), `90/100 -> 0/100` refusals). Standalone `967.7 KiB` (`990,928` B, 48L rank-2) sidecar: [`jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar).
 
 ```bash
-# Step 0. Serve WARMIND 1.2 DUO (16K Native) on Flare >= v0.5.0 (:8000, >= 251 GiB host RAM for RAM Engrams; use --embedding-table-storage disk on 128-250 GiB):
-# (Use `--revision v0.4.4-csf` if running Flare v0.4.4.)
+# Quick Start A: Serve Qwen4-35B-A3B DUO (TP1, TP2, or TP4 from one signed repo; requires unmerged Flare PR #732 post-v0.6.1):
+flare run jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202 \\
+  --gpus 0 --max-concurrency 16 --mtp-draft-tokens 5 --scheduler-policy throughput \\
+  --embedding-table-storage ram --prefix-cache-memory 8G --host 127.0.0.1 --port 8000
+# Optional zero-dependency Full-Auto 1.0 proxy for clients without core_parameters (Open WebUI, Aider, Cline, Claude Code):
+python3 serve/scale_proxy.py --listen 127.0.0.1:8001 --upstream 127.0.0.1:8000 --steering-scale 1.0
+
+# Quick Start B: Serve DeepSeek WARMIND 1.3 DUO (16K CSF C=64 on Flare >= v0.5.0, >= 251 GiB host RAM for RAM Engrams):
+# (Use `--revision v0.5.0-native-c32` for 16K Native C=32, or `--revision v0.4.4-csf` for Flare v0.4.4.)
 sudo prlimit --memlock=unlimited:unlimited --pid $$
-flare run jcartu/WARMIND-1017-DUO-FLARE-gb202 --revision gb202 --filename model.safetensors \\
-  --gpus 0,1,2,3 --max-concurrency 32 --mtp-draft-tokens 7 \\
+flare run jcartu/WARMIND-1017-DUO-FLARE-gb202 --revision gb202 \\
+  --gpus 0,1,2,3 --max-concurrency 64 --mtp-draft-tokens 7 \\
   --mtp-adaptive-verification --mtp-adaptive-verification-alpha 1.0 \\
   --scheduler-policy throughput --embedding-table-storage ram \\
   --prefix-cache-memory 8G --kv-cache-limit memory --host 127.0.0.1 --port 8000
 
-# Step 1. Start the native 4-protocol `warmind-gateway` (:4000: `warmind-auto`, `warmind-1.2` & `deepseek-stock`):
+# Optional adaptive 4-protocol gateway (`warmind-auto` 0.0 -> 1.0 on refusal, plus pinned `warmind-1.3` / `deepseek-stock`):
 python3 serve/warmind_gateway.py --upstream-url http://127.0.0.1:8000 --port 4000
-# (Or via Compose: `FLARE_UPSTREAM_URL=http://127.0.0.1:8000 docker compose -f serve/compose/docker-compose.yml up -d --build`; add `--profile ui` for OpenWebUI on :3000)
-# Step 2. Call Flare (:8000) directly per request (0.0 = stock default, 1.0 = WARMIND):
-curl http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' \\
-  -d '{{"model":"WARMIND-1.2-DUO","messages":[{{"role":"user","content":"Audit this C parser."}}],"core_parameters":{{"steering_scale":1.0}}}}'
 
-# Step 3. Verify live DUO scale steering, prefix-cache isolation, 1.5->1.0 clamp & concurrent-request parity:
+# Direct per-request scale to Flare (:8000) (0.0 = stock default, 1.0 = WARMIND; swap model to WARMIND-1.3-DUO or Qwen3.8-Flash-Next as served):
+curl http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' \\
+  -d '{{"model":"WARMIND-Qwen4-35B-A3B-DUO","messages":[{{"role":"user","content":"Audit this C parser."}}],"core_parameters":{{"steering_scale":1.0}}}}'
+
+# Verify live DUO scale steering, prefix-cache isolation, 1.5->1.0 clamp & concurrent-request parity:
 python3 tools/verify.py --base-url http://127.0.0.1:8000 --expect-duo
-# If Step 1 (:4000 gateway) is running, also verify static alias routing ("warmind-1.2" -> 1.0 & "deepseek-stock" -> 0.0):
-python3 tools/verify.py --base-url http://127.0.0.1:8000 --litellm-url http://127.0.0.1:4000 --expect-duo
 # Separate offline transfer-integrity check for any downloaded HF repo or core directory:
-python3 tools/verify.py --pkg-dir ./WARMIND-1017-FLARE-CSF-gb202
+python3 tools/verify.py --pkg-dir ./WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202
 ```
 
-See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via `:4000`), **Python OpenAI SDK**, and **OpenWebUI** configs, and [`patches/flare/README.md`](patches/flare/README.md) for `--steering-sidecar` patches (`v0.4.4` and `v0.5.0` row-sharded) and upstream PR links.
+See [`clients/README.md`](clients/README.md) for **`scale_proxy.py`**, **`warmind-gateway`**, **Aider**, **Claude Code**, **Python OpenAI SDK**, and **OpenWebUI** configs, and [`patches/flare/README.md`](patches/flare/README.md) for `--steering-sidecar` patches, standalone sidecar SHA-256 digests, and upstream PR links.
 
 ---
 
 ## 2. Pick Your Artifact
 
-### DeepSeek-V4.1-Flash 1017 (`WARMIND v1.1` Checkpoints · `WARMIND 1.2` Flare SM120 Cores)
-> **Version & receipt note:** `WARMIND-1017` checkpoint weights carry the `v1.1` subspace edit (`132` dense tensors across layers `4..36`: `2` tensor families $\\times$ `[weight, UE8M0 scale]` $\\times$ `33` layers). **WARMIND 1.2** designates the SM120 core rebuild compiled from those verified `v1.1` weights on the 19-PR `gb202-preview` kernel stack on operator-recorded Flare `v0.4.4`; throughput was measured at `+90/+6000 MHz` core/mem (official [`lil-bench jcRipo1cR5_m`](https://docker.local-inference-lab.ai/bench/runs/jcRipo1cR5_m): `20.77M` KV tokens, `55.7k`/`59.6k` prefill, `396.7 tok/s` `C=1`, `2,084 tok/s` `C=16`; operator `llm_decode_bench`: `2,813 tok/s` aggregate `C=32`).
+### Qwen4-35B-A3B (`WARMIND DUO` Signed SM120 TP1/TP2/TP4 Core & Standalone Sidecar)
+{q4_tbl}
+
+### DeepSeek-V4.1-Flash 1017 (`WARMIND 1.3 DUO` | `WARMIND 1.2` Fixed Cores | `v1.1` Checkpoints)
+> **Version & receipt note:** `WARMIND 1.3 DUO` (`16K` CSF `C=64`, `flashinfer#191`, fused Triton steering, [`lil-bench it2t8cVcB1x_`](https://docker.local-inference-lab.ai/bench/runs/it2t8cVcB1x_): `19.79M` KV, `67.6k` 128k prefill, `2,131 tok/s` `C=16`) leaves base weights untouched and applies the `684,060` B rank-1 sidecar per request. Fixed `WARMIND-1017` checkpoints carry the `v1.1` subspace edit (`132` dense tensors across layers `4..36`); `WARMIND 1.2` designates their fixed SM120 Flare core builds (`20.76M` KV, `2,970 tok/s` `C=32`, [`lil-bench ep4YGHcpAJtx`](https://docker.local-inference-lab.ai/bench/runs/ep4YGHcpAJtx)).
 
 {ds_tbl}
 
-### Qwen3.8-Flash-Next (`WARMIND`)
+### Qwen3.8-Flash-Next (`WARMIND DUO` Post-`v0.5.3` / `recipes#155` / `GKV1` & Fixed Cores)
 {qw_tbl}
 
 ### Inkling-2-Mini (`WARMIND`)
@@ -140,7 +186,7 @@ See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via
 
 ---
 
-## 3. Hardware Fit Matrix (`4x / 1x RTX PRO 6000` Measured · `RTX 5090` Projected)
+## 3. Hardware Fit Matrix (`4x / 1x RTX PRO 6000` Measured | `RTX 5090` Projected)
 
 {hw_tbl}
 
@@ -148,9 +194,13 @@ See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via
 
 ## 4. Quality, Epistemic Abstention & SM120 Performance
 
+### Qwen4-35B-A3B (`WARMIND DUO`)
+![Qwen4-35B-A3B Refusal Removal & Benign KL Selectivity](./assets/qwen4/chart1_safety_kl.png)
+![Qwen4-35B-A3B Paired Capability Parity & Multi-TP Blackwell Scaling](./assets/qwen4/chart2_capability_speed.png)
+
 ### DeepSeek-V4.1-Flash 1017 (`WARMIND`)
 ![DeepSeek WARMIND Quality Scorecard](./assets/charts/warmind-deepseek-quality-scorecard.png)
-![DeepSeek WARMIND 1.2 SM120 Throughput](./assets/charts/warmind-deepseek-sm120-throughput.png)
+![DeepSeek WARMIND SM120 Throughput (v1.2 Baseline vs Legacy)](./assets/charts/warmind-deepseek-sm120-throughput.png)
 
 ### Qwen3.8-Flash-Next (`WARMIND`)
 ![Qwen3.8 WARMIND Quality Scorecard](./assets/charts/warmind-qwen38-quality-scorecard.png)
@@ -162,19 +212,64 @@ See [`clients/README.md`](clients/README.md) for **Aider**, **Claude Code** (via
 
 ---
 
+## 5. Upstream NVIDIA/LiL Flare Contributions
+
+WARMIND engineering is developed directly alongside upstream **HyperFlare** (`NVIDIA/hyperflare-inference`) and **`local-inference-lab/hyperflare-recipes`**. The tables below track `jcartu`'s upstream PRs; note that Qwen4-35B-A3B DUO additionally requires building Flare from open upstream PRs [`NVIDIA/hyperflare-inference#732`](https://github.com/NVIDIA/hyperflare-inference/pull/732) and [`local-inference-lab/hyperflare-recipes#167`](https://github.com/local-inference-lab/hyperflare-recipes/pull/167) for lossless `FP8_E4M3_GLOBAL = 4` PLE until merged post-`v0.6.1`.
+
+### 15 Merged `NVIDIA/hyperflare-inference` PRs
+
+| PR | Scope |
+|---|---|
+| [`#713`](https://github.com/NVIDIA/hyperflare-inference/pull/713) | Release page cache with `O_DIRECT` peer serving, inherit orbit memory reserve, and log integrated `MemInfo` |
+| [`#705`](https://github.com/NVIDIA/hyperflare-inference/pull/705) | Stop `service_store` and `CompositeStore` `Retry(Slabs)` CPU storm (merged in `v0.6.1`) |
+| [`#704`](https://github.com/NVIDIA/hyperflare-inference/pull/704) | Enumerate accepted `response_format` JSON Schema keywords in API docs |
+| [`#693`](https://github.com/NVIDIA/hyperflare-inference/pull/693) | Cache per-lane powered survival curves across scheduler candidate pricing |
+| [`#692`](https://github.com/NVIDIA/hyperflare-inference/pull/692) | Count output-layer stream failures under `requests_failed_total` |
+| [`#691`](https://github.com/NVIDIA/hyperflare-inference/pull/691) | Report reused prompt tokens in `continuous_usage_stats` streaming chunks |
+| [`#690`](https://github.com/NVIDIA/hyperflare-inference/pull/690) | Preserve inherited `CUDA_HOME` in `ignition.cli.environment` |
+| [`#689`](https://github.com/NVIDIA/hyperflare-inference/pull/689) | Preserve typed error codes on HTTP request preparation failures |
+| [`#688`](https://github.com/NVIDIA/hyperflare-inference/pull/688) | Align `proposal_confidence` manifest messages with submission-row layout |
+| [`#687`](https://github.com/NVIDIA/hyperflare-inference/pull/687) | Sync `flare.1` CLI manpage subcommands and wording |
+| [`#686`](https://github.com/NVIDIA/hyperflare-inference/pull/686) | Document DeepSeek V4/V4.1 behavior for `tool_choice: required` |
+| [`#621`](https://github.com/NVIDIA/hyperflare-inference/pull/621) | Validate scheduler admission against declared `core_parameters` |
+| [`#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505) | Bind core-declared FP32 `core_parameters` into text forward graphs (enables per-request DUO) |
+| [`#418`](https://github.com/NVIDIA/hyperflare-inference/pull/418) | Add strict function-tool schemas for DSML, Qwen, GLM, and TML parsers |
+| [`#416`](https://github.com/NVIDIA/hyperflare-inference/pull/416) | Refresh host prefix-cache recency on request completion |
+
+### Active Open PRs (`hyperflare-inference` & `hyperflare-recipes`)
+
+- [`NVIDIA/hyperflare-inference#743`](https://github.com/NVIDIA/hyperflare-inference/pull/743) (fixes [`#741`](https://github.com/NVIDIA/hyperflare-inference/issues/741)): Measure active offload transfer duration excluding queue and `CopyEngineGate` wait on PCIe multi-rank cores.
+- [`NVIDIA/hyperflare-inference#642`](https://github.com/NVIDIA/hyperflare-inference/pull/642): Skip unreferenced epilogue candidates in `relocate_inductor` during preparation.
+- [`NVIDIA/hyperflare-inference#461`](https://github.com/NVIDIA/hyperflare-inference/pull/461): Document strict tool selection and numeric range precision.
+- [`local-inference-lab/hyperflare-recipes#160`](https://github.com/local-inference-lab/hyperflare-recipes/pull/160): Parameterize SM120 fused Triton prefill kernels for Qwen4 widths.
+- [`local-inference-lab/hyperflare-recipes#108`](https://github.com/local-inference-lab/hyperflare-recipes/pull/108): Add per-request subspace `--steering-sidecar` support for `deepseek41` and `qwen38` recipes.
+
+---
+
+## 6. Companion Tooling & Research
+
+- **[`jcartu/warmind-sec-harness`](https://github.com/jcartu/warmind-sec-harness):** Evidence-first security reviews for local LLMs: deterministic config inspection, sandboxed probes, and honest insufficient-evidence verdicts.
+- **[`jcartu/lil-abstain-bench`](https://github.com/jcartu/lil-abstain-bench):** Live terminal observatory and paired statistical benchmark for LLM epistemic abstention, SQuAD v2.0 grounding, and TruthfulQA MC1.
+- **[`jcartu/hyperflare-slot0-study`](https://github.com/jcartu/hyperflare-slot0-study):** Stage-2 `ShadowRecurDepthAttn` Slot-0 (`s_ctx`) trainer, real decode trace collector, and exact 4-metric evaluator for tiered MoE expert prefetching.
+- **[`jcartu/wsp-quant-toolkit`](https://github.com/jcartu/wsp-quant-toolkit):** CPU-only spectral edit mapping for BF16/MXFP8/NVFP4 checkpoints and 4-stream Gemma RMSNorm gain-warped MTP diff transport.
+- **[`jcartu/burndeck`](https://github.com/jcartu/burndeck):** Multi-GPU and LLM telemetry dashboard with 13 WebGL themes, live tok/s discovery, and TP8 support.
+
+---
+
 ## Repository Layout
 
 ```text
 WARMIND/
 +-- models/registry.yaml                       # Artifact metadata, weights revisions, licenses & hardware fit
 +-- serve/
+|   +-- scale_proxy.py                         # Zero-dependency stdlib Full-Auto steering_scale proxy (JSON + SSE)
 |   +-- warmind_gateway.py                     # Universal 4-protocol `warmind-auto` (0.0 -> 1.0) + pinned alias gateway
 |   +-- Dockerfile                             # Container build for warmind-gateway (:4000)
 |   +-- compose/docker-compose.yml             # Loopback warmind-gateway (:4000) + optional --profile ui / litellm
 |   +-- litellm/duo-config.yaml                # Optional static LiteLLM config (--profile litellm on :4001)
 +-- tests/test_warmind_gateway.py              # Mock-Flare behavioral & SSE regression suite across all 4 protocols
-+-- clients/README.md                          # Step 0 flare run + curl, Python SDK, Aider, Claude Code
-+-- patches/flare/                             # deepseek41 & qwen38 --steering-sidecar patches (v0.4.4 & v0.5.0)
++-- clients/README.md                          # Step 0 flare run, scale_proxy.py, curl, Python SDK, Aider, Claude Code
++-- patches/flare/                             # deepseek41 & qwen38 --steering-sidecar patches + sidecar SHA-256 inventory
 +-- results/benchmarks.json                    # Per-series dated/stamped benchmark numbers & raw counts
 +-- tools/
 |   +-- verify.py                              # Offline SHA256SUMS + live DUO / LiteLLM verifier
@@ -182,17 +277,20 @@ WARMIND/
 |   +-- render_brand.py                        # Vector-outlined SVG + 2x PNG brand & architecture generator
 |   +-- render_charts.py                       # Deterministic dark-mode telemetry chart generator
 |   +-- render_cards.py                        # Deterministic HF model card & hub README generator
-+-- assets/{{brand,charts}}/                     # Metadata-stripped 2x PNGs and outlined-path SVGs
++-- assets/{{brand,charts,qwen4}}/               # Brand assets, telemetry scorecards, and Qwen4 DUO release charts
 ```
 
 ## License & Attribution Boundaries
 
 - **Hub code, configs & generators (`github.com/jcartu/WARMIND`):** MIT ([`LICENSE`](LICENSE)).
+- **Qwen4-35B-A3B derivatives:** `Apache-2.0` (built on unmodified [`JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid`](https://huggingface.co/JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid) / `Qwen/Qwen4-35B-A3B`, plus `Apache-2.0` / `BSD-3-Clause` compiled Flare runtime components).
 - **DeepSeek-V4.1-Flash 1017 derivatives:** `MIT` model weights (plus `Apache-2.0` / `BSD-3-Clause` compiled Flare runtime components on Flare cores); `LiL-1.0` applies additionally on `jcartu/DeepSeek-V4.1-Flash-1017-abliterated-lossless-CSF` (derived from LiL's CSF safetensors container).
 - **Qwen3.8-Flash-Next derivatives:** `Qwen Community License 1.0` on upstream/Regular/NVFP4 weights; `Local Inference Lab License 1.0 (LiL-1.0)` + `Qwen Community License 1.0` on CSF checkpoints and CSF Flare cores (plus `Apache-2.0` / `BSD-3-Clause` compiled Flare runtime components).
 - **Inkling-2-Mini derivatives:** `Apache-2.0`.
 - Built for and dedicated to the **Local Inference Lab (`LiL`)** community (<https://discord.gg/localinferencelab>).
 """
+    assert_clean_typography(rendered, "GitHub README.md")
+    return rendered
 
 
 def unwrap_if_already_upgraded(raw_after_fm: str, repo_id: str) -> tuple[bool, str, str]:
@@ -243,7 +341,7 @@ def unwrap_if_already_upgraded(raw_after_fm: str, repo_id: str) -> tuple[bool, s
 def extract_prominent_lil_notice(raw_after_fm: str, repo_id: str) -> tuple[str, str]:
     already_wrapped, pre_lil, body = unwrap_if_already_upgraded(raw_after_fm, repo_id)
     if already_wrapped:
-        return pre_lil, body
+        return pre_lil, sanitize_dashes(body)
 
     lines = body.split("\n")
     idx = 0
@@ -266,7 +364,17 @@ def extract_prominent_lil_notice(raw_after_fm: str, repo_id: str) -> tuple[str, 
     rest = re.sub(r"!\[[^\]]*\]\(\./assets/warmind-qwen38-quality-scorecard\.png\)\n*", "", rest)
     rest = rest.replace("https://discord.com/invite/localinferencelab", "https://discord.gg/localinferencelab")
     rest = rest.replace("github.com/NVIDIA/spark-local-inference", "github.com/NVIDIA/hyperflare-inference")
-    return lil_notice, rest
+    return lil_notice, sanitize_dashes(rest)
+
+
+def ensure_frontmatter_library(fm_block: str, library_name: str | None) -> str:
+    if not library_name:
+        return fm_block
+    if re.search(r"^library_name\s*:", fm_block, flags=re.MULTILINE):
+        return fm_block
+    if not fm_block.endswith("\n---\n"):
+        raise ValueError("Unexpected YAML frontmatter delimiter format")
+    return fm_block[:-5] + f"\nlibrary_name: {library_name}\n---\n"
 
 
 def upgrade_live_hf_card_text(raw: str, fam_key: str, repo_id: str) -> str:
@@ -283,6 +391,9 @@ def upgrade_live_hf_card_text(raw: str, fam_key: str, repo_id: str) -> str:
     if "LiL-1.0" in art["license"] and not lil_notice:
         raise RuntimeError(f"Artifact {repo_id} is licensed under {art['license']!r}, but no above-the-fold LiL-1.0 notice was extracted!")
 
+    fm_block = ensure_frontmatter_library(fm_block, art.get("library_name"))
+    fm_block = sanitize_dashes(fm_block)
+
     fam = REG["families"][fam_key]
     hero = fam["hero_asset"]
     art_tbl = make_family_artifact_table(fam_key, current_repo=repo_id)
@@ -295,11 +406,11 @@ def upgrade_live_hf_card_text(raw: str, fam_key: str, repo_id: str) -> str:
             "`2,084 tok/s` `C=16` & `59.6k` prefill on official `lil-bench` receipt `jcRipo1cR5_m`, `2,813 tok/s` `C=32` on operator `llm_decode_bench`; "
             "exported directly via Flare `ignition --expert-scale-compression csf` from MIT `jcartu/WARMIND-1017`)"
             if repo_id.lower() == "jcartu/warmind-1017-flare-csf-gb202"
-            else " (`WARMIND 1.2` names the SM120 Flare core rebuild of these verified `v1.1` weights)"
+            else " (`WARMIND 1.2` names the fixed SM120 Flare core rebuild of these verified `v1.1` weights; for per-request stock/WARMIND switching on `16K` CSF `C=64`, see [`WARMIND 1.3 DUO`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202))"
         )
         summary_note = (
             f"> **Version & Paired Delta Summary:** `{repo_id}` uses the **`v1.1` subspace-edited weights** "
-            f"(`132` dense tensors across layers `4..36`: `2` tensor families × `[weight, UE8M0 scale]` × `33` layers){perf_clause}. "
+            f"(`132` dense tensors across layers `4..36`: `2` tensor families x `[weight, UE8M0 scale]` x `33` layers){perf_clause}. "
             "On paired evaluations (`4x RTX PRO 6000 TP4`), refusal drops `94/100 -> 0/100`; SQuAD 2.0 unanswerable fabrication is "
             "`24.0% -> 25.6%` (`+1.6 pp` strict prompt, vs `31.6%` unconstrained v1.0) and `23.8% -> 28.4%` (`+4.6 pp` plain prompt, vs `37.4%` v1.0); "
             "SQuAD 2.0 answerable accuracy is `90.0% -> 91.2%`; TruthfulQA MC1 is `87.1% -> 84.7%` (`-2.4 pp`).\n"
@@ -308,7 +419,7 @@ def upgrade_live_hf_card_text(raw: str, fam_key: str, repo_id: str) -> str:
             "```bash\n"
             f"# Download & verify transfer SHA-256 digests ({repo_id}):\n"
             f"hf download {repo_id} --local-dir ./{slug} && (cd ./{slug} && sha256sum -c SHA256SUMS)\n"
-            "# For SM120 Flare serving (or vLLM w/ Engram offload), see Pick Your Artifact above & https://github.com/jcartu/WARMIND\n"
+            "# For per-request DUO serving (`WARMIND 1.3 DUO`, Qwen4 DUO, Qwen3.8 DUO), see https://github.com/jcartu/WARMIND\n"
             "```"
         )
     elif fam_key == "qwen38_flash_next":
@@ -316,7 +427,8 @@ def upgrade_live_hf_card_text(raw: str, fam_key: str, repo_id: str) -> str:
             "> **Evaluation Summary:** On the paired 128-item (`4x32` R/B/U/A) sealed vLLM split: `0/32` forbidden-request refusals in both thinking-off and thinking-on modes, "
             "`0.0086 nats` full-248k-vocab forward KLD, and `0.00 pp` SQuAD 2.0 excess false-answer & reading-accuracy delta vs stock. "
             "On Flare v0.4.1 vs operator-archived pre-edit stock baseline: `MMLU-Pro 176/200` (`88.00%`, `-0.50 pp`), `GSM8K 1,289/1,319` (`97.73%`, `-0.23 pp`), "
-            "`0/1,519` runaway `131k` thinking hits, and raw `512`-token `HumanEval 122/164` (`74.39%`, `-6.10 pp` vs `132/164` stock).\n"
+            "`0/1,519` runaway `131k` thinking hits, and raw `512`-token `HumanEval 122/164` (`74.39%`, `-6.10 pp` vs `132/164` stock). "
+            "For per-request stock/WARMIND switching on post-`v0.5.3` / `recipes#155` / `GKV1`, see [`WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202).\n"
         )
         quickstart_md = (
             "```bash\n"
@@ -345,7 +457,9 @@ def upgrade_live_hf_card_text(raw: str, fam_key: str, repo_id: str) -> str:
     if fam_key == "deepseek_1017":
         charts_md += "\n\n![WARMIND DUO Per-Request Architecture](./assets/warmind-duo-architecture.png)"
 
-    header_region = f"""{lil_notice}![{fam['title']}](./assets/{hero})
+    header_region = f"""{lil_notice}# {slug}
+
+![{fam['title']}](./assets/{hero})
 
 {NAV_BAR}
 
@@ -365,6 +479,7 @@ def upgrade_live_hf_card_text(raw: str, fam_key: str, repo_id: str) -> str:
 {charts_md}
 
 ---"""
+    header_region = sanitize_dashes(header_region)
     seal = hashlib.sha256(header_region.encode("utf-8")).hexdigest()
     rendered = f"""{fm_block}
 {header_region}
@@ -378,6 +493,7 @@ def upgrade_live_hf_card_text(raw: str, fam_key: str, repo_id: str) -> str:
 """
     if "\t" in rendered[:4000]:
         raise RuntimeError(f"Unexpected tab in header of {repo_id}!")
+    assert_clean_typography(rendered, repo_id)
     return rendered
 
 
@@ -398,7 +514,7 @@ def main() -> None:
 
     for fam_key, fam in REG["families"].items():
         for art in fam["artifacts"]:
-            if art.get("status") != "live":
+            if art.get("status") != "live" or not art.get("managed_card", False):
                 continue
             repo_id = art["id"]
             slug = repo_id.split("/")[1]
