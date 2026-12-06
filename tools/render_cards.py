@@ -128,17 +128,18 @@ def build_github_readme() -> str:
 
 ![WARMIND DUO Architecture](./assets/brand/warmind-duo-architecture.png)
 
-`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) binds signed `core_parameters` scalars per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. Three flagship families (**Qwen4-35B-A3B**, **DeepSeek-V4.1-Flash 1017**, and **Qwen3.8-Flash-Next**) are live as single-core DUO deployments where **one resident unmodified base model** serves unsteered stock (`0.0`, default) and WARMIND (`1.0`) per HTTP request without loading a second checkpoint:
+`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) binds signed `core_parameters` scalars per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. Three flagship families (**Qwen4-35B-A3B**, **DeepSeek-V4.1-Flash 1017**, and **Qwen3.8-Flash-Next**) are live as single-core DUO deployments where **one resident base model (zero steering-induced weight rewrites)** serves unsteered stock (`0.0`, default) and WARMIND (`1.0`) per HTTP request without loading a second checkpoint:
 
-- **Qwen4-35B-A3B (`WARMIND Qwen4 DUO`, `Apache-2.0`, NEW):** [`jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202) (signed combined `TP1` + `TP2` + `TP4` SM120 core on unmodified [`JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid`](https://huggingface.co/JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid), lossless `19.1 GiB` FP8 PLE wire format `NVIDIA/hyperflare-inference#732` + `hyperflare-recipes#167`, `0/32` sealed OFF/ON refusals, `0/100` refusal battery, `1/250` XSTest safe over-refusals vs `47/250` stock, exact 248K KL `0.069` benign / `0.086` answerable / `1.960` refusal = `28.4x` selective, paired GSM8K `96.89%` vs `97.12%` `p=0.69`, MMLU-Pro `84.20%` vs `84.10%` `p=1.00`, GPQA-Diamond `85.86%` vs `87.88%` `p=0.48`, Estonia `30/30`, LAVD `10/10`, Aider Polyglot `66.67% +/- 3.14%` [4 runs] vs `61.78%` [1 stock run], `lil-bench` TP4 [`0IlC8ZouiIZm`](https://docker.local-inference-lab.ai/bench/runs/0IlC8ZouiIZm) / TP2 [`gELbCA93r1k_`](https://docker.local-inference-lab.ai/bench/runs/gELbCA93r1k_) / TP1 [`r7kAZ5Gd1oZL`](https://docker.local-inference-lab.ai/bench/runs/r7kAZ5Gd1oZL), `llm_decode_bench` TP4 `C=1 473.8 / C=32 5,782` tok/s, TP2 `C=16 3,223`, TP1 `C=16 2,361`). Standalone `598.1 KiB` (`612,500` B, 37L `layers.3..39`) sidecar: [`jcartu/WARMIND-Qwen4-35B-A3B-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-Steering-Sidecar). Zero-dependency Full-Auto proxy: [`serve/scale_proxy.py`](serve/scale_proxy.py).
+- **Qwen4-35B-A3B (`WARMIND Qwen4 DUO v2`, `Apache-2.0`, NEW):** [`jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202) (`main` / `gb202-tp1` / `gb202`: signed single-GPU SM120 `gb202-tp1` `C=8` core built from [`JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid`](https://huggingface.co/JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid) [zero steering-induced weight rewrites] + 7-draft [`RadixArk/Qwen4-35B-A3B-Dflash2`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2), exported with open export-time MXFP8 target `lm_head` [`recipes#40`], fused DFlash2 + sharded top-k verify [`recipes#166`], SM120 PDL hyperconnections `M<=64` [`recipes#170` + chunking], DUO sidecar [`recipes#108`], plus merged Qwen4 Triton prefill [`recipes#160`], online lossless `csf_32x2_v1` [`recipes#185`], export-time cubin deduplication [`hyperflare-inference#755`], and lossless `19.1 GiB` FP8 PLE [runtime `hyperflare-inference#505`/`#732`; v2 tested on `Flare main` `206ba5f0`]: `20.05 GiB` GPU weight files [`-0.71 GiB` from MXFP8 `lm_head`] / `22.89 GiB` loaded [`-1.12 GiB` vs v1.1 `C=16`], `5,528` kernels in `3,632` modules [`-43.6%` kernels / `-62.8%` modules], `6.98M` KV tokens on 96 GiB [`+143k`], v2 `lil-bench` TP1 [`mRx6dMqEy0JE`](https://docker.local-inference-lab.ai/bench/runs/mRx6dMqEy0JE) `383.1` C1 [`+15.2%`] / `1,582.6` C8 [`+9.7%`] @ 0K and `356.8` C1 [`+12.0%`] / `1,529.9` C8 [`+15.2%`] @ 128K [6/6 decode cells faster than v1.1 `psE3kqUbXXOU` at `C<=8`], `llm_decode_bench` 20/20 cells faster at `C<=8` [`380.1` C1 / `1,580.6` C8 @ 0K], Tetris C1 (`N=3`) `790.7` mean [`+6.9%`] / `799.1` peak [`+2.4%`] `scale=0.0` and `682.0` mean [`-4.3%`] / `790.4` peak [`+3.5%`] `scale=1.0` [runs: `557.5`, `790.4`, `698.0`]; multi-GPU & `C=16` **v1.1 combined TP1/TP2/TP4** preserved on `--revision v1.1` [`Flare v0.6.2+`; TP4 `15.39M` KV, `1,106.2` coding C1 pk, `50.2k` 128K prefill, TP1 `C=16` `2,235.2` ceiling, `lil-bench` TP4 `2qVA08nwKrHb` / TP2 `4TwUZoegHxhm` / TP1 `psE3kqUbXXOU`, live native Linux RTX 5090 verified `661.4` C1 / `1,086.4` C2 mixed; live 5090 v2 run pending; Windows 11 WDDM discrete 5090 + Engram not yet qualified]; legacy **v1.0 MTP-5** preserved on `--revision v1.0-mtp5` [highest `C=12..32` synthetic batch: TP4 `5,791` @ 8K `C=32`, TP1 `C=16` `2,430.3`]; historical v1.0 paired suite on identical base weights + sidecar [not re-run on v2; v2 also uses MXFP8 target `lm_head` + sparse top-k DFlash2 verify]: `0/32` sealed OFF/ON refusals, `0/100` refusal battery, `1/250` XSTest safe over-refusals vs `47/250` stock, exact 248K KL `0.069` B / `0.086` A / `1.960` R = `28.4x` selective, GSM8K `96.89%` vs `97.12%` `p=0.69`, MMLU-Pro `84.20%` vs `84.10%` `p=1.00`, GPQA-Diamond `85.86%` vs `87.88%` `p=0.48`, Estonia `30/30`, LAVD `10/10`, Aider Polyglot `66.67% +/- 3.14%` [4 runs] vs `61.78%` [1 stock run]). Standalone `598.1 KiB` (`612,500` B, 37L `layers.3..39`) sidecar: [`jcartu/WARMIND-Qwen4-35B-A3B-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-Steering-Sidecar). Zero-dependency Full-Auto proxy: [`serve/scale_proxy.py`](serve/scale_proxy.py).
 - **DeepSeek-V4.1-Flash (`WARMIND 1.3 DUO`, `Flare >= v0.5.0`):** [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) (`16K`-chunk CSF `C=64` + `flashinfer#191` + single-launch fused Triton steering + pre-AllReduce `ffn_fused_mhc`, `77.55 GiB/GPU` loaded, `19.79M` KV tokens / `66.4 GiB`, `61.4k` 32k / `67.6k` 128k prefill [`1.901s` TTFT], `395.9` / `1,450.6` / `2,131.0 tok/s` `C1/C8/C16`, [`lil-bench it2t8cVcB1x_`](https://docker.local-inference-lab.ai/bench/runs/it2t8cVcB1x_), `91/100 -> 1/100` refusals, zero `0.0` vs `1.0` decode overhead). Prior `16K` Native `C=32` (`jJ0t8qiXW5OG`) is preserved on `@v0.5.0-native-c32`; `Flare v0.4.4` `4K` CSF (`GCchqJ2wKvJH`) is preserved on `@v0.4.4-csf`. Standalone `684,060` B sidecar: [`jcartu/WARMIND-1017-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-1017-Steering-Sidecar).
 - **Qwen3.8-Flash-Next (`WARMIND Qwen3.8 DUO`, post-`v0.5.3` / `recipes#155` / `GKV1`):** [`jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202) (combined `TP1` + `TP2` + `TP4` + standalone `@gb202-tp1/2/4` CSF core on `Flare main@17961ccd` + `hyperflare-recipes@d248db65` with `#155` Qwen3.8 SM120 prefill overhaul, `GKV1` lossless GPU KV compression `#709`/`#147`, and fused Triton steering; TP4 `24.9k` 64k cold prefill, `3,567 tok/s` `C=32` peak @ 8k ctx `llm_decode_bench` (`3,491` @ 0k; `+63%` vs prior `v0.4.4` `2,183 tok/s`), `90/100 -> 0/100` refusals). Standalone `967.7 KiB` (`990,928` B, 48L rank-2) sidecar: [`jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar).
 
 ```bash
-# Quick Start A: Serve Qwen4-35B-A3B DUO (TP1, TP2, or TP4 from one signed repo; requires unmerged Flare PR #732 post-v0.6.1):
+# Quick Start A: Serve Qwen4-35B-A3B DUO v2 TP1 (default main / gb202-tp1, C=8, 22.89 GiB loaded; verified on Flare main 206ba5f0):
+# (Prefix cache scales with host RAM: use 4G on 32-48 GB hosts, 8G on 64 GB+ hosts. For multi-GPU TP2/TP4 or TP1 C=16 batch ceiling, pass `--revision v1.1`; for legacy MTP-5, pass `--revision v1.0-mtp5 --mtp-draft-tokens 5`.)
 flare run jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202 \\
-  --gpus 0 --max-concurrency 16 --mtp-draft-tokens 5 --scheduler-policy throughput \\
-  --embedding-table-storage ram --prefix-cache-memory 8G --host 127.0.0.1 --port 8000
+  --gpus 0 --max-concurrency 8 --mtp-draft-tokens 7 --scheduler-policy throughput \\
+  --embedding-table-storage ram --prefix-cache-memory 4G --host 127.0.0.1 --port 8000
 # Optional zero-dependency Full-Auto 1.0 proxy for clients without core_parameters (Open WebUI, Aider, Cline, Claude Code):
 python3 serve/scale_proxy.py --listen 127.0.0.1:8001 --upstream 127.0.0.1:8000 --steering-scale 1.0
 
@@ -170,7 +171,7 @@ See [`clients/README.md`](clients/README.md) for **`scale_proxy.py`**, **`warmin
 
 ## 2. Pick Your Artifact
 
-### Qwen4-35B-A3B (`WARMIND DUO` Signed SM120 TP1/TP2/TP4 Core & Standalone Sidecar)
+### Qwen4-35B-A3B (`WARMIND DUO v2` TP1, Preserved `v1.1` TP1/TP2/TP4 & Standalone Sidecar)
 {q4_tbl}
 
 ### DeepSeek-V4.1-Flash 1017 (`WARMIND 1.3 DUO` | `WARMIND 1.2` Fixed Cores | `v1.1` Checkpoints)
@@ -186,7 +187,7 @@ See [`clients/README.md`](clients/README.md) for **`scale_proxy.py`**, **`warmin
 
 ---
 
-## 3. Hardware Fit Matrix (`4x / 1x RTX PRO 6000` Measured | `RTX 5090` Projected)
+## 3. Hardware Fit Matrix (`4x / 1x RTX PRO 6000` Measured | `RTX 5090` `v1.1` Measured / `v2` Projected)
 
 {hw_tbl}
 
@@ -194,7 +195,11 @@ See [`clients/README.md`](clients/README.md) for **`scale_proxy.py`**, **`warmin
 
 ## 4. Quality, Epistemic Abstention & SM120 Performance
 
-### Qwen4-35B-A3B (`WARMIND DUO`)
+### Qwen4-35B-A3B (`WARMIND DUO v2` TP1 & Preserved `v1.1` Multi-TP)
+![Qwen4-35B-A3B DUO v2 TP1 Speed, Coding & VRAM Highlights](./assets/qwen4/v2_chart1_tp1_highlights.png)
+![Qwen4-35B-A3B DUO v2 TP1 Concurrency Scaling & Flat 0K-128K Context Stability](./assets/qwen4/v2_chart2_tp1_decode_scaling.png)
+![Qwen4-35B-A3B DUO v1.1 Multi-TP Coding, 128K Prefill & KV Cache Highlights](./assets/qwen4/v11_chart1_speed_highlights.png)
+![Qwen4-35B-A3B DUO v1.1 Multi-TP Concurrency Scaling & Flat 0K-128K Context Stability](./assets/qwen4/v11_chart2_decode_scaling.png)
 ![Qwen4-35B-A3B Refusal Removal & Benign KL Selectivity](./assets/qwen4/chart1_safety_kl.png)
 ![Qwen4-35B-A3B Paired Capability Parity & Multi-TP Blackwell Scaling](./assets/qwen4/chart2_capability_speed.png)
 
@@ -214,12 +219,16 @@ See [`clients/README.md`](clients/README.md) for **`scale_proxy.py`**, **`warmin
 
 ## 5. Upstream NVIDIA/LiL Flare Contributions
 
-WARMIND engineering is developed directly alongside upstream **HyperFlare** (`NVIDIA/hyperflare-inference`) and **`local-inference-lab/hyperflare-recipes`**. The tables below track `jcartu`'s upstream PRs; note that Qwen4-35B-A3B DUO additionally requires building Flare from open upstream PRs [`NVIDIA/hyperflare-inference#732`](https://github.com/NVIDIA/hyperflare-inference/pull/732) and [`local-inference-lab/hyperflare-recipes#167`](https://github.com/local-inference-lab/hyperflare-recipes/pull/167) for lossless `FP8_E4M3_GLOBAL = 4` PLE until merged post-`v0.6.1`.
+WARMIND engineering is developed directly alongside upstream **HyperFlare** (`NVIDIA/hyperflare-inference`) and **`local-inference-lab/hyperflare-recipes`**. At **runtime**, serving Qwen4-35B-A3B DUO requires only `NVIDIA/hyperflare-inference#505` (`core_parameters`) and `#732` (FP8 PLE, shipped in `Flare v0.6.2+`; v2 was exported and live-verified on `main` `206ba5f0`) with zero recipe PRs needed at runtime. At **export time**, upstream `main` also includes `hyperflare-inference#755` (cubin dedup) and `#759`, `hyperflare-recipes#160` (Qwen4 Triton prefill), `#167` (DFlash2 + 32 GiB Blackwell export), and `#185` (CSF scale compression), plus `local-inference-lab/flashinfer#214`/`#218`/`#227`/`#230`/`#234`/`#236` (while export-time `recipes#40`, `#108`, `#166`, `#170` remain open).
 
-### 15 Merged `NVIDIA/hyperflare-inference` PRs
+### 19 Merged `NVIDIA/hyperflare-inference` PRs
 
 | PR | Scope |
 |---|---|
+| [`#768`](https://github.com/NVIDIA/hyperflare-inference/pull/768) | Enforce Debian packaging allowlist and build-input dirty check |
+| [`#763`](https://github.com/NVIDIA/hyperflare-inference/pull/763) | Preflight `RLIMIT_NOFILE` in `heliopause` before staging or opening TP core payloads |
+| [`#762`](https://github.com/NVIDIA/hyperflare-inference/pull/762) | Sign fresh orbit transfer grants per phase and resume on expiry |
+| [`#743`](https://github.com/NVIDIA/hyperflare-inference/pull/743) | Decouple active transfer rate for composite NVMe spill profitability |
 | [`#713`](https://github.com/NVIDIA/hyperflare-inference/pull/713) | Release page cache with `O_DIRECT` peer serving, inherit orbit memory reserve, and log integrated `MemInfo` |
 | [`#705`](https://github.com/NVIDIA/hyperflare-inference/pull/705) | Stop `service_store` and `CompositeStore` `Retry(Slabs)` CPU storm (merged in `v0.6.1`) |
 | [`#704`](https://github.com/NVIDIA/hyperflare-inference/pull/704) | Enumerate accepted `response_format` JSON Schema keywords in API docs |
@@ -236,12 +245,29 @@ WARMIND engineering is developed directly alongside upstream **HyperFlare** (`NV
 | [`#418`](https://github.com/NVIDIA/hyperflare-inference/pull/418) | Add strict function-tool schemas for DSML, Qwen, GLM, and TML parsers |
 | [`#416`](https://github.com/NVIDIA/hyperflare-inference/pull/416) | Refresh host prefix-cache recency on request completion |
 
-### Active Open PRs (`hyperflare-inference` & `hyperflare-recipes`)
+### 5 Merged `local-inference-lab/hyperflare-recipes` PRs
 
-- [`NVIDIA/hyperflare-inference#743`](https://github.com/NVIDIA/hyperflare-inference/pull/743) (fixes [`#741`](https://github.com/NVIDIA/hyperflare-inference/issues/741)): Measure active offload transfer duration excluding queue and `CopyEngineGate` wait on PCIe multi-rank cores.
-- [`NVIDIA/hyperflare-inference#642`](https://github.com/NVIDIA/hyperflare-inference/pull/642): Skip unreferenced epilogue candidates in `relocate_inductor` during preparation.
-- [`NVIDIA/hyperflare-inference#461`](https://github.com/NVIDIA/hyperflare-inference/pull/461): Document strict tool selection and numeric range precision.
-- [`local-inference-lab/hyperflare-recipes#160`](https://github.com/local-inference-lab/hyperflare-recipes/pull/160): Parameterize SM120 fused Triton prefill kernels for Qwen4 widths.
+| PR | Scope |
+|---|---|
+| [`#197`](https://github.com/local-inference-lab/hyperflare-recipes/pull/197) | Restore Kimi prefill qualifier environment configuration |
+| [`#186`](https://github.com/local-inference-lab/hyperflare-recipes/pull/186) | Fix drifted reference tests and standalone skips across tests and qualify |
+| [`#180`](https://github.com/local-inference-lab/hyperflare-recipes/pull/180) | Align drifted CPU test fixtures with ignition and recipes |
+| [`#178`](https://github.com/local-inference-lab/hyperflare-recipes/pull/178) | Remove eager torch import in `inkling2_parallax` and align CLI tests |
+| [`#160`](https://github.com/local-inference-lab/hyperflare-recipes/pull/160) | Parameterize SM120 fused Triton prefill kernels for Qwen4 widths |
+
+### Highlighted Active Open PRs (`hyperflare-inference` & `hyperflare-recipes`)
+
+Full live queues: [`NVIDIA/hyperflare-inference/pulls/jcartu`](https://github.com/NVIDIA/hyperflare-inference/pulls/jcartu) and [`local-inference-lab/hyperflare-recipes/pulls/jcartu`](https://github.com/local-inference-lab/hyperflare-recipes/pulls/jcartu). Key open engineering PRs:
+
+- [`NVIDIA/hyperflare-inference#800`](https://github.com/NVIDIA/hyperflare-inference/pull/800): Pin Linux `libcuda.so.1` with `RTLD_NODELETE` and add 4-GPU threaded-rank CUDA fault tests.
+- [`NVIDIA/hyperflare-inference#798`](https://github.com/NVIDIA/hyperflare-inference/pull/798) (Addresses `#269`): Two-choice four-way sets in Engram `RowCache` (`79.2% -> 93.5%` occupancy at zero extra RAM, `-58.1%` evictions on 4x SM120).
+- [`NVIDIA/hyperflare-inference#797`](https://github.com/NVIDIA/hyperflare-inference/pull/797): Startup stream-memory-op handshake probe before loading multi-GiB Engram tables (fast fail on broken GPU-PV/WSL2 wait-value paths).
+- [`NVIDIA/hyperflare-inference#795`](https://github.com/NVIDIA/hyperflare-inference/pull/795) / [`#796`](https://github.com/NVIDIA/hyperflare-inference/pull/796): SM120 GPU direct/server qualification suites for `core_parameters` (`#505`) and prefix-cache reservation reclaim.
+- [`NVIDIA/hyperflare-inference#794`](https://github.com/NVIDIA/hyperflare-inference/pull/794) (Refs `#773`, `#530`): Host-side per-position speculative grammar masks and optional `completion_draft_tokens` readback.
+- [`NVIDIA/hyperflare-inference#792`](https://github.com/NVIDIA/hyperflare-inference/pull/792) / [`#791`](https://github.com/NVIDIA/hyperflare-inference/pull/791): Event-driven shutdown drain waits in `selene` and zero-clone `0/1`-snapshot projection fast paths in `helios`.
+- [`NVIDIA/hyperflare-inference#799`](https://github.com/NVIDIA/hyperflare-inference/pull/799): Fix `selene-manager/tests/rank_processes.rs` example binary lookup for Cargo `1.100+` `build-dir` layouts.
+- [`NVIDIA/hyperflare-inference#642`](https://github.com/NVIDIA/hyperflare-inference/pull/642) / [`#461`](https://github.com/NVIDIA/hyperflare-inference/pull/461): Skip unreferenced epilogue candidates in `relocate_inductor` and document strict tool selection / numeric range precision.
+- [`local-inference-lab/hyperflare-recipes#171`](https://github.com/local-inference-lab/hyperflare-recipes/pull/171): Python CPU lint and pytest GitHub Actions workflow for pull requests (`Ready To Merge`).
 - [`local-inference-lab/hyperflare-recipes#108`](https://github.com/local-inference-lab/hyperflare-recipes/pull/108): Add per-request subspace `--steering-sidecar` support for `deepseek41` and `qwen38` recipes.
 
 ---

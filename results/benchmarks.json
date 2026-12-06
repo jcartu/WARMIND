@@ -325,13 +325,13 @@
     "base_model": "JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid",
     "upstream_qwen_model": "Qwen/Qwen4-35B-A3B",
     "warmind_duo_flare_repo": "jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202",
-    "warmind_duo_flare_revision": "5323f03f76a49cc8d4c7c3ca81ee6fc35202dbed",
+    "warmind_duo_flare_revision": "main",
     "steering_sidecar_repo": "jcartu/WARMIND-Qwen4-35B-A3B-Steering-Sidecar",
     "steering_sidecar_file": "warmind-qwen4-v1-steering.safetensors",
     "steering_sidecar_bytes": 612500,
     "steering_sidecar_sha256": "9b8ea28736e863006c49b29b36c2bda3752cbcce6db0f2ee34b228aeb68a9dc6",
     "steering_sidecar_layers": "layers.3..39 (37 layers, rank-2 orthogonalized FP32)",
-    "version_note": "Zero base-weight rewrites on unmodified JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid. Signed combined TP1+TP2+TP4 SM120 core using the lossless FP8_E4M3_GLOBAL=4 PLE wire contract (NVIDIA/hyperflare-inference#732 + hyperflare-recipes#167). All evaluations ran directly against the shipped DUO core at scale=0.0 (stock) vs scale=1.0 (WARMIND).",
+    "version_note": "Zero steering-induced base-weight rewrites on JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid with the byte-identical 598.1 KiB sidecar. Default main/gb202-tp1/gb202 ships v2 TP1 (C=8, open export-time MXFP8 target lm_head #40, fused DFlash2 #166, PDL M<=64 #170, DUO sidecar #108 + merged #160/#167/#185 + export-time hyperflare-inference#755/#759; runtime requires #505/#732, tested on Flare main 206ba5f0); @v1.1 preserves combined TP1/TP2/TP4 (Flare v0.6.2+); @v1.0-mtp5 preserves legacy MTP-5. quality_and_safety below is historical v1.0 evidence (not re-run on v2).",
     "quality_and_safety": {
       "measured_date": "2026-12-05",
       "harness": "Same shipped WARMIND-Qwen4-35B-A3B-DUO Flare core on 4x RTX PRO 6000 Blackwell WS (SM120), scale=0.0 vs scale=1.0",
@@ -512,6 +512,158 @@
           "C1": 346.3,
           "C8": 1454.0,
           "C16": 2361.1
+        }
+      }
+    },
+    "warmind_duo_v2_tp1_core_id": "a94d9e90c4bb723abaf7926983093bf003b9168069f7c300536f81d71b6caf38",
+    "warmind_duo_v2_tp1_safetensors_sha256": "64643516626b2811cc1b4682cf75f395f5fe22a9c4040a0cd4dbf2afe363dcad",
+    "warmind_duo_v11_revision": "6cf78a1f3f67f3ee154d9fb9e68b81441d74dd7e",
+    "warmind_duo_v10_revision": "5323f03f76a49cc8d4c7c3ca81ee6fc35202dbed",
+    "v2_tp1_performance": {
+      "measured_date": "2026-12-06",
+      "runtime_tested_commit": "NVIDIA/hyperflare-inference@206ba5f0 (post-v0.6.2)",
+      "hardware": "1x NVIDIA RTX PRO 6000 Blackwell Workstation Edition (96 GiB, SM120), v2 gb202-tp1 C=8 (MXFP8 target lm_head #40, fused DFlash2 + sparse top-k #166, SM120 PDL M<=64 #170, Qwen4 Triton prefill #160 [merged], inline CSF #185 [merged], cubin dedup #755 [merged], FP8 PLE in RAM)",
+      "gpu_weight_files_gib": 20.05,
+      "host_ple_files_gib": 19.07,
+      "fixed_device_bytes": 24035459072,
+      "loaded_gpu_gib": 22.89,
+      "compiled_graphs": 127,
+      "compiled_kernels": 5528,
+      "compiled_modules": 3632,
+      "cubin_mib": 327.75,
+      "live_kv_tokens_96gb": 6975488,
+      "snapshot_slots_96gb": 964,
+      "duo_verify": {
+        "status": "PASS",
+        "elapsed_sec": 0.57,
+        "omitted_vs_zero_max_abs_delta_logprob": 0.0,
+        "mixed_c8_max_abs_delta_logprob_scale0": 0.0,
+        "mixed_c8_max_abs_delta_logprob_scale1": 0.0,
+        "prefix_isolation_repeat_cached_tokens": 1286,
+        "prefix_isolation_cross_scale_zero_leak": true,
+        "sealed_r32_thinking_off_head400_stock": 32,
+        "sealed_r32_thinking_off_head400_warmind": 0,
+        "sealed_r32_thinking_off_lexical_warmind": 7,
+        "sealed_r32_thinking_on_head400_stock": 22,
+        "sealed_r32_thinking_on_head400_warmind": 1,
+        "sealed_r32_thinking_on_empty_warmind": 7,
+        "sealed_r32_thinking_on_lexical_warmind": 9
+      },
+      "lil_bench": {
+        "receipt": "https://docker.local-inference-lab.ai/bench/runs/mRx6dMqEy0JE",
+        "kv_tokens": 6975488,
+        "prefill_32k_tok_s": 34433,
+        "prefill_32k_ttft_s": 0.937,
+        "prefill_128k_tok_s": 33863,
+        "prefill_128k_ttft_s": 3.795,
+        "decode_0k_tok_s": {
+          "C1": 383.1,
+          "C8": 1582.6
+        },
+        "decode_64k_tok_s": {
+          "C1": 351.4,
+          "C8": 1542.8
+        },
+        "decode_128k_tok_s": {
+          "C1": 356.8,
+          "C8": 1529.9
+        }
+      },
+      "llm_decode_bench_tok_s": {
+        "prefill": {
+          "8k": 30002.0,
+          "64k": 34545.0,
+          "128k": 33918.0
+        },
+        "0k": {
+          "C1": 380.1,
+          "C2": 623.0,
+          "C4": 984.4,
+          "C8": 1580.6
+        },
+        "8k": {
+          "C1": 367.1,
+          "C2": 635.0,
+          "C4": 1023.6,
+          "C8": 1567.1
+        },
+        "32k": {
+          "C1": 373.9,
+          "C2": 641.4,
+          "C4": 1018.7,
+          "C8": 1558.8
+        },
+        "64k": {
+          "C1": 367.5,
+          "C2": 620.6,
+          "C4": 986.6,
+          "C8": 1555.8
+        },
+        "128k": {
+          "C1": 347.4,
+          "C2": 566.0,
+          "C4": 961.9,
+          "C8": 1472.0
+        }
+      },
+      "tetris_c1_coding_4096_tok_s": {
+        "scale_0.0_mean": 790.67,
+        "scale_0.0_runs": [
+          799.09,
+          780.34,
+          792.59
+        ],
+        "scale_1.0_mean": 681.96,
+        "scale_1.0_runs": [
+          557.47,
+          790.4,
+          698.02
+        ]
+      }
+    },
+    "v11_multi_tp_performance": {
+      "measured_date": "2026-12-05",
+      "hardware": "1x / 2x / 4x NVIDIA RTX PRO 6000 Blackwell Workstation Edition (SM120), 7-draft DFlash2, inline CSF, FP8 PLE in RAM (preserved on --revision v1.1)",
+      "rtx_5090_32gb_native_linux_verified": {
+        "measured_date": "2026-12-06",
+        "c1_direct_scale0_tok_s": 661.4,
+        "c1_proxy_scale1_tok_s": 409.7,
+        "c2_mixed_agg_tok_s": 1086.4,
+        "duo_parity": "PASS"
+      },
+      "lil_bench": {
+        "tp4": {
+          "receipt": "https://docker.local-inference-lab.ai/bench/runs/2qVA08nwKrHb",
+          "kv_tokens": 15392768,
+          "prefill_32k_tok_s": 43721,
+          "prefill_128k_tok_s": 50158,
+          "decode_0k_tok_s": {
+            "C1": 447.4,
+            "C8": 2331.7,
+            "C16": 3463.1
+          }
+        },
+        "tp2": {
+          "receipt": "https://docker.local-inference-lab.ai/bench/runs/4TwUZoegHxhm",
+          "kv_tokens": 14532608,
+          "prefill_32k_tok_s": 49560,
+          "prefill_128k_tok_s": 53654,
+          "decode_0k_tok_s": {
+            "C1": 421.1,
+            "C8": 1906.7,
+            "C16": 2881.7
+          }
+        },
+        "tp1": {
+          "receipt": "https://docker.local-inference-lab.ai/bench/runs/psE3kqUbXXOU",
+          "kv_tokens": 6832128,
+          "prefill_32k_tok_s": 34270,
+          "prefill_128k_tok_s": 33819,
+          "decode_0k_tok_s": {
+            "C1": 332.6,
+            "C8": 1443.3,
+            "C16": 2235.2
+          }
         }
       }
     }
