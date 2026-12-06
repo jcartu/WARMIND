@@ -666,6 +666,159 @@
           }
         }
       }
+    },
+    "v3_tp2_tp1_performance": {
+      "measured_date": "2026-12-06",
+      "stack": "hyperflare-inference@20560244 + flashinfer@ac91d92a (FI#241, FI#246 inline CSF, FI#245) + hyperflare-recipes@ad28697 (REC#166@0adbc86, REC#206 fused QSA gate, REC#40 MXFP8 lm_head, REC#108 598.1 KiB DUO sidecar, REC#202)",
+      "tp2_rtx_pro_6000": {
+        "hf_revisions": [
+          "gb202-tp2",
+          "v3-tp2"
+        ],
+        "core_id": "1a3973f546d8f86814ffdcefcaefbdb44abfca84b316d7e7e13028cd3a9e10e5",
+        "model_safetensors_sha256": "258c22fa9c766f4e70415f491bd93573da30997b240944d04e330facf49dd3e9",
+        "loaded_gib_per_gpu": 14.75,
+        "kernels_total": 5290,
+        "kernels_per_rank": 2645,
+        "kv_tokens": 14688256,
+        "lil_bench": {
+          "receipt": "https://docker.local-inference-lab.ai/bench/runs/jF-2zwVYFDu_",
+          "prefill_32k_tok_s": 54193,
+          "prefill_32k_ttft_s": 0.595,
+          "prefill_128k_tok_s": 53460,
+          "prefill_128k_ttft_s": 2.404,
+          "decode_0k_tok_s": {
+            "C1": 473.7,
+            "C8": 1989.7,
+            "C16": 3298.5
+          },
+          "decode_64k_tok_s": {
+            "C1": 470.5,
+            "C8": 1908.6,
+            "C16": 3086.0
+          },
+          "decode_128k_tok_s": {
+            "C1": 456.8,
+            "C8": 1845.2,
+            "C16": 3012.3
+          }
+        },
+        "llm_decode_bench_tok_s": {
+          "0k": {
+            "C1": 489.6,
+            "C2": 809.7,
+            "C4": 1367.1,
+            "C8": 2017.1,
+            "C16": 3205.4
+          },
+          "8k": {
+            "C1": 482.6,
+            "C2": 819.1,
+            "C4": 1404.0,
+            "C8": 2106.2,
+            "C16": null,
+            "C16_error": "ERROR: loop"
+          },
+          "32k": {
+            "C1": 486.9,
+            "C2": 802.1,
+            "C4": 1414.7,
+            "C8": 2105.7,
+            "C16": 3156.3
+          },
+          "64k": {
+            "C1": 497.8,
+            "C2": 855.7,
+            "C4": 1227.4,
+            "C8": 2136.3,
+            "C16": 3240.2
+          },
+          "128k": {
+            "C1": 481.9,
+            "C2": 787.6,
+            "C4": 1315.6,
+            "C8": 2020.1,
+            "C16": 3126.1
+          }
+        },
+        "tetris_c1_coding_4096_tok_s": {
+          "scale_0.0_mean": 906.72,
+          "scale_0.0_peak_gen": 1019.7,
+          "scale_0.0_peak_e2e": 1018.99,
+          "scale_0.0_runs": [
+            705.66,
+            994.8,
+            1019.7
+          ],
+          "scale_1.0_mean": 783.7,
+          "scale_1.0_peak_gen": 877.1,
+          "scale_1.0_peak_e2e": 869.75,
+          "scale_1.0_runs": [
+            877.1,
+            784.37,
+            689.64
+          ]
+        },
+        "duo_parity": "PASS"
+      },
+      "tp1_v3": {
+        "hf_revisions": [
+          "v3-tp1"
+        ],
+        "core_id": "de07019f954cfb51bd349683b4acc2bca0daddb52e1d383da3cb8adc773a2980",
+        "model_safetensors_sha256": "0c7377f85e7c926079114f2e27a4ffff7c8b023b60c8c5fca7b1fa8cada459f3",
+        "kernels": 2297,
+        "rtx_5090_32gb_native_linux": {
+          "lil_bench_receipt": "https://docker.local-inference-lab.ai/bench/runs/CQLkB1_iSeUa",
+          "kv_tokens_desktop_mem_limit_512m": 184320,
+          "prefill_32k_tok_s": 26110,
+          "prefill_128k_tok_s": 25549,
+          "decode_0k_tok_s": {
+            "C1": 350.2,
+            "C8": 1435.5
+          },
+          "decode_64k_tok_s": {
+            "C1": 334.0
+          },
+          "decode_128k_tok_s": {
+            "C1": 333.6
+          },
+          "tetris_scale_0.0_mean": 778.7,
+          "tetris_scale_0.0_peak_gen": 816.3,
+          "tetris_scale_1.0_mean": 588.6,
+          "tetris_scale_1.0_peak_gen": 738.0
+        },
+        "rtx_pro_6000_96gb": {
+          "lil_bench_receipt": "https://docker.local-inference-lab.ai/bench/runs/DGiIuFxzJS97",
+          "loaded_gib": 22.7,
+          "kv_tokens": 6991872,
+          "prefill_32k_tok_s": 33872,
+          "prefill_128k_tok_s": 33765,
+          "decode_0k_tok_s": {
+            "C1": 320.5,
+            "C8": 921.6
+          },
+          "decode_64k_tok_s": {
+            "C1": 317.9,
+            "C8": 1192.4
+          },
+          "decode_128k_tok_s": {
+            "C1": 365.7,
+            "C8": 1139.4
+          },
+          "llm_decode_bench_0k_tok_s": {
+            "C1": 346.7,
+            "C2": 590.8,
+            "C4": 869.3,
+            "C8": 1231.0
+          },
+          "tetris_scale_0.0_mean": 763.9,
+          "tetris_scale_0.0_peak_gen": 804.83,
+          "tetris_scale_1.0_mean": 668.5,
+          "tetris_scale_1.0_peak_gen": 813.23,
+          "duo_parity": "PASS"
+        }
+      }
     }
   }
 }
