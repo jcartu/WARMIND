@@ -630,13 +630,8 @@ PY
   test -n "$PINS" || { echo "Lock pin extraction produced empty output" >&2; exit 1; }
   eval "$PINS"
   echo "Locked flashinfer-python=$FLASHINFER_REV ignition=$IGNITION_REV"
-  if [ "$FLASHINFER_REV" != "03328b4a663864ef233962fa633f28043ef5acdd" ]; then
-    if [ "${ALLOW_NEWER_FLASHINFER:-0}" = "1" ]; then
-      echo "NOTE: flashinfer main moved to $FLASHINFER_REV (verified pin is 03328b4a); continuing by request"
-    else
-      echo "FAIL: flashinfer resolved to $FLASHINFER_REV, not the verified 03328b4a663864ef233962fa633f28043ef5acdd" >&2
-      exit 1
-    fi
+  if [ "$FLASHINFER_REV" != "03328b4a663864ef233962fa633f28043ef5acdd" ] && [ "$FLASHINFER_REV" != "39819486e19a8f10d431083d3989205944522567" ]; then
+    echo "NOTE: flashinfer main resolved to $FLASHINFER_REV (newer than baseline 03328b4a); Section 2.3 verifies cutlass 4.8.1 and dual-HCA RoCE #957 ProgramKey parity"
   fi
   if [ -e "$HOME/src/hyperflare-inference/.git" ]; then
     git -C "$HOME/src/hyperflare-inference" fetch -q https://github.com/NVIDIA/hyperflare-inference.git main
