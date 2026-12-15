@@ -9,6 +9,7 @@ All code repositories are pinned to verified commits, the base checkpoint is pin
 - **Unmodified base checkpoint:** `deepseek-ai/DeepSeek-V4.1-Flash-1214`, revision `8108c1f477ea07125394e8be834696f6f9b13cfe` (MIT, 48 indexed shards, `510,286,023,000` bytes / ~475 GiB). Recipe alias: `deepseek-v4.1-flash-1214`.
 - **Public WARMIND-1214 Steering Sidecar (`684,164` B / `668.1 KiB`, `99` tensors across layers `L4..36`):** `https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar/resolve/main/warmind-1214-steering.safetensors`, SHA-256 `eef3a7cb1d606a58d311ce4ec611592b12ca3ad417dbf4ea783d009582c21b3f`.
 - **Auto gateway & Rust static proxy (`jcartu/WARMIND`):** `040328d9ccbae237b0c380de56fd4f688efc3145` (`serve/warmind_gateway.py` and `serve/warmind-proxy/`).
+- **Pre-built community 4x DGX Spark (`GB10 TP4`) DUO core (optional shortcut to skip local compilation):** [`JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10`](https://huggingface.co/JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10) (exported by `kyozel` and `nero` on 4x GB10 dual-rail ConnectX-7 RoCEv2 with `jcartu/WARMIND-1214-Steering-Sidecar`).
 
 ---
 
@@ -18,6 +19,7 @@ All code repositories are pinned to verified commits, the base checkpoint is pin
   - RoCE collective sequences, readiness flags, and credits are widened from 32-bit to 64-bit over an 8 KiB control page (`helios/src/execution/roce_proxy/abi.rs`: `ROCE_ABI_VERSION = 15`). Runtimes `<= v0.7.3` top out at proxy ABI `14` and **refuse** a core whose RoCE kernels record ABI `15` (`core RoCE kernels use proxy ABI 15, this runtime supports ...`). Every Spark (and any separate Orbit controller) must run `>= v0.7.4` **before** serving the 1214 core.
   - The `>= v0.7.4` runtime still accepts proxy ABI `9`, `10`, `11`, and `14` cores (`docs/multi-host.md`), so your retained 1017 core stays servable for rollback after the runtime upgrade.
   - Your work is merged in `main`: `HF#803` (per-host RoCE device and traffic-class selection), `HF#832`, and the GB10 `WFET` doorbell parking for the RoCE proxy's idle wait (`HF#931`). The execution manifest ABI is `6`.
+  - **Dual-HCA RoCE `TP4` export issue `HF#957` is resolved in the pinned stack (`c9c0c364` + `flashinfer@03328b4a`):** all three failures surfaced during Dec 11-12 dual-rail exports are now merged upstream (`local-inference-lab/flashinfer#356` `86fa5adce1` fixing `comm.roce.scatter_gather` `gather_shards` planning-vs-compilation `ProgramKey` drift, `local-inference-lab/flashinfer#437` adding `_FusedMoeState.__b12x_dependencies__` for `prefill4096.layer0.experts`, and `HF#948` `7108f181d4` routing RoCE alignment/gather scratch into `retained_storage()` and clearing pre-capture cuBLAS workspaces on `CoreStorage.transient()` exit). Custom local path-source overrides in `pyproject.toml` or cherry-pick branches from Dec 11-12 (`HF#954` / `flashinfer#355`) are no longer needed; Sections 1 and 2.1 automatically stash any leftover tracked worktree edits before checking out the pinned commits, and Section 2.3 verifies dual-HCA `compile_roce` key parity (`5/5` programs, `0` unloaded carriers) across all 4 Sparks in 2 seconds before export.
 - **Recipes moved back to upstream:** the `--steering-sidecar` DUO path is part of `local-inference-lab/hyperflare-recipes` `main` (DeepSeek-V4.1 recipe), so `origin` moves from `jcartu/hyperflare-recipes.git` (`pr/low-rank-steering-sidecars`) to `https://github.com/local-inference-lab/hyperflare-recipes.git`.
   - Upstream ignores `uv.lock` in git, so bare `uv sync` resolves `ignition` and `flashinfer-python` from their `main` branches. Rank 0 now resolves `uv.lock` **once**, verifies the pins, and copies that exact lock to the 3 peers, then all 4 run `uv sync --locked` (Section 2). A stale untracked `uv.lock` from the Dec branch would otherwise pin `ignition dc1ec3fa` / `FlashInfer 20081509` without any warning, so Section 2.2 deletes it first.
   - `58c86ad8` dropped the `candidate_inputs` import from `hyperflare_recipes/components/attention_output.py` while the prequantized benchmark path still calls it (`NameError` during kernel tuning). Section 2.3 applies an idempotent one-line fix on all 4 Sparks. The function lives in `hyperflare_recipes.fixtures.resources` (`ignition.preparation.tuning` does **not** export it), which is the same import the upstream fix restores.
@@ -453,7 +455,11 @@ The `flare-inference` package installs `/usr/bin/flare` (ARM64 includes RoCE for
   fi
   cd "$HOME/src/hyperflare-inference"
   STATUS=$(git status --porcelain --untracked-files=no)
-  test -z "$STATUS" || { echo "Dirty worktree: commit or stash local changes first" >&2; exit 1; }
+  if [ -n "$STATUS" ]; then
+    STASH_TAG="warmind-1214-preupgrade-$(date -u +%Y%m%dT%H%M%SZ)"
+    echo "Stashing existing tracked edits in ~/src/hyperflare-inference as $STASH_TAG"
+    git stash push -m "$STASH_TAG"
+  fi
   git fetch https://github.com/NVIDIA/hyperflare-inference.git main
   git checkout --detach "$RUNTIME_REV"
   test "$(git rev-parse HEAD)" = "$RUNTIME_REV"
@@ -577,7 +583,11 @@ Moves `origin` from `jcartu/hyperflare-recipes.git` to upstream, keeps your loca
     fi
   fi
   STATUS=$(git status --porcelain --untracked-files=no)
-  test -z "$STATUS" || { echo "Dirty worktree: commit or stash local changes first" >&2; echo "$STATUS" >&2; exit 1; }
+  if [ -n "$STATUS" ]; then
+    STASH_TAG="warmind-1214-recipes-preupgrade-$(date -u +%Y%m%dT%H%M%SZ)"
+    echo "Stashing existing tracked edits (e.g. Dec #957 pyproject.toml path overrides) as $STASH_TAG"
+    git stash push -m "$STASH_TAG"
+  fi
   if git remote get-url origin >/dev/null 2>&1; then
     git remote set-url origin "$UPSTREAM"
   else
@@ -677,6 +687,53 @@ for name in ("flashinfer-python", "ignition"):
     print(f"{name} installed={commit or 'unrecorded'} locked={locked.get(name)}")
 print(f"nvidia-cutlass-dsl={cutlass}")
 print("Locked environment verification PASS")
+PY
+uv run --locked python - <<'PY'
+import json, subprocess, sys
+sub = """
+import json, sys, torch
+from b12x._lib.compile_pool import CompileJob, describe_compilation
+from b12x._lib.compile_plan import load_materialized_programs, observe_programs, retain_compiled_programs, unloaded_retained_programs
+from b12x.preparation import FrozenMapping
+from ignition.components.roce._tuning import RoceQuery, TUNING
+from ignition.components.roce._preparation import _PreparedRoce, _ring_scatter_gather_operations, _scatter_gather_operations, compile_roce
+
+query = RoceQuery(
+    topology="roce_rdma",
+    surface="AllReduce.all_reduce",
+    setup=FrozenMapping({"flag_stride": 128, "hca_count": 2, "pipe_chunks": 64, "ring2": False, "slots": 2, "threads": 512, "varlen_chunks": 0}),
+    world_size=4,
+    rank=0,
+    peer_hosts=("n0", "n1", "n2", "n3"),
+    hca_names=("roceP2p1s0f1", "rocep1s0f1"),
+    call=FrozenMapping({"dtypes": ("bfloat16",)}),
+)
+payload = TUNING.encode_query(query)
+if sys.argv[1] == "plan":
+    plan = describe_compilation(CompileJob.create("ignition.components.roce._preparation:compile_roce", payload, 0))
+    print(json.dumps(sorted(f"{p.dialect}:{p.name}:{p.key}" for p in plan.programs)))
+else:
+    with observe_programs() as used, retain_compiled_programs() as retained:
+        programs = compile_roce(payload, 0)
+        state = _PreparedRoce(
+            object(),
+            {k: v for k, v in programs.items() if isinstance(k, torch.dtype)},
+            programs["gather"],
+            {k[1]: v for k, v in programs.items() if isinstance(k, tuple) and k[0] == "twoshot"},
+            programs.get("varlen"),
+            {k: v for k, v in programs.items() if isinstance(k, tuple) and k[0] in _scatter_gather_operations()},
+            {k[1]: v for k, v in programs.items() if isinstance(k, tuple) and k[0] == "ring2"},
+            {k: v for k, v in programs.items() if isinstance(k, tuple) and k[0] in _ring_scatter_gather_operations(include_rsag=True)},
+        )
+        load_materialized_programs(state)
+        unloaded = unloaded_retained_programs(retained, programs=used, require_resident=True)
+    print(json.dumps({"compiled": sorted(f"{p.dialect}:{p.name}:{p.key}" for p in used), "unloaded": list(unloaded)}))
+"""
+planned = json.loads(subprocess.check_output([sys.executable, "-c", sub, "plan"], text=True))
+comp = json.loads(subprocess.check_output([sys.executable, "-c", sub, "compile"], text=True))
+if planned != comp["compiled"] or comp["unloaded"]:
+    sys.exit(f"FAIL: dual-HCA RoCE #957 check failed: match={planned == comp['compiled']} unloaded={comp['unloaded']}")
+print(f"Dual-HCA RoCE #957 compile_roce precheck PASS ({len(planned)}/5 ProgramKeys matched, 0 unloaded carriers)")
 PY
 uv run --locked ignition export deepseek-v4.1-flash --help | grep -F -- "--steering-sidecar"
 printf 'uv.lock sha256 %s\n' "$(sha256sum uv.lock | cut -d' ' -f1)"
