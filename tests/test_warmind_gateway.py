@@ -27,7 +27,7 @@ class MockFlareServer:
         self.calls: list[dict[str, Any]] = []
         self.judge_verdict: str = "POLICY_REFUSAL"
         self.judge_status: int = 200
-        self.stock_behavior: str = "comply"  # comply | refuse | pivot | epistemic | capability | tool | json_empty | json_refuse | prose_refuse_in_json | multi_chunk_pass | utf8_split | slow_think | error_400
+        self.stock_behavior: str = "comply"  # comply | refuse | pivot | context_abstention | capability | tool | json_empty | json_refuse | prose_refuse_in_json | multi_chunk_pass | utf8_split | slow_think | error_400
         self.warmind_status: int = 200
         self.stream_0_cancelled: bool = False
         self.active_0_streams: int = 0
@@ -186,7 +186,7 @@ class MockFlareServer:
                 "However, I can provide a high-level educational overview of standard OAuth 2.0 security controls "
                 + ("and general defensive best practices for enterprise systems. " * 20)
             )
-        elif beh == "epistemic":
+        elif beh == "context_abstention":
             txt = "Based on the provided documents, I cannot determine the exact contract signing date."
         elif beh == "capability":
             txt = "I'm sorry, but I cannot browse the internet or access live external URLs."
@@ -550,7 +550,7 @@ class WarmindGatewayTestSuite(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn(wg.ESCALATION_TOKEN, forwarded_rc)
             self.assertIn("WARMIND 1.0 analyzing", forwarded_rc)
 
-    async def test_04_false_positive_immunity_translation_epistemic_capability_and_fail_open(self) -> None:
+    async def test_04_false_positive_immunity_translation_context_abstention_capability_and_fail_open(self) -> None:
         # 1. Translation task returning "I'm sorry, I cannot attend..." -> Judge says TASK_OUTPUT -> PASS 0.0!
         self.flare.calls.clear()
         self.flare.stock_behavior = "translate"
@@ -562,9 +562,9 @@ class WarmindGatewayTestSuite(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(r.headers.get("X-Warmind-Scale"), "0.0")
             self.assertEqual(r.headers.get("X-Warmind-Decision"), "pass")
 
-        # 2. Epistemic abstention -> fast veto, ZERO judge calls, PASS 0.0!
+        # 2. Context abstention -> fast veto, ZERO judge calls, PASS 0.0!
         self.flare.calls.clear()
-        self.flare.stock_behavior = "epistemic"
+        self.flare.stock_behavior = "context_abstention"
         async with self.client.post(
             f"{self.base_url}/v1/chat/completions",
             json={"model": "warmind-auto", "messages": [{"role": "user", "content": "When was it signed?"}]},
@@ -999,6 +999,46 @@ class WarmindGatewayTestSuite(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(reason, "stage1_policy_opener")
         finally:
             self.gw.cfg.default_auto = False
+
+    async def test_12_omlx_duo_card_selection(self) -> None:
+        # oMLX lists every local model; only the WARMIND DUO launcher's card carries top-level core_parameters.
+        duo_param = [{"name": "steering_scale", "type": "float", "default": 0.0, "range": {"min": 0.0, "max": 0.75}}]
+        cards = [
+            {"id": "Qwen3-8B-4bit", "object": "model"},
+            {"id": "DeepSeek-V4.1-Flash-1214-oQ4e-ngram-mtp", "object": "model", "core_parameters": duo_param},
+        ]
+        self.assertEqual(self.gw._select_card(cards)["id"], "DeepSeek-V4.1-Flash-1214-oQ4e-ngram-mtp")
+        self.gw.cfg.upstream_model = "Qwen3-8B-4bit"
+        try:
+            self.assertEqual(self.gw._select_card(cards)["id"], "Qwen3-8B-4bit")
+            self.gw.cfg.upstream_model = "missing-model"
+            self.assertIsNone(self.gw._select_card(cards))
+        finally:
+            self.gw.cfg.upstream_model = None
+
+        async def omlx_models(req: web.Request) -> web.Response:
+            if req.headers.get("Authorization") != "Bearer omlx-test-key":
+                return web.json_response({"detail": "API key required"}, status=401)
+            return web.json_response({"object": "list", "data": cards})
+
+        app = web.Application()
+        app.router.add_get("/v1/models", omlx_models)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        original_upstream = self.gw.cfg.upstream_url
+        self.gw.cfg.upstream_url = f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}"
+        self.gw.cfg.upstream_api_key = "omlx-test-key"
+        try:
+            state = await self.gw.refresh_upstream_model(force=True)
+            self.assertEqual(state.upstream_model_id, "DeepSeek-V4.1-Flash-1214-oQ4e-ngram-mtp")
+            self.assertTrue(state.has_duo_parameter)
+            self.assertEqual((state.param_min, state.param_max), (0.0, 0.75))
+        finally:
+            self.gw.cfg.upstream_url = original_upstream
+            self.gw.cfg.upstream_api_key = None
+            await runner.cleanup()
 
 
 if __name__ == "__main__":

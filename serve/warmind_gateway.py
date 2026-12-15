@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Universal Adaptive Multi-Scale Gateway (`warmind-auto`) for Flare >= v0.4.4 DUO Cores.
+"""Universal Adaptive Multi-Scale Gateway (`warmind-auto`) for Flare >= v0.4.4 DUO Cores and oMLX WARMIND DUO.
 
 Exposes a single OpenAI / Anthropic / Responses compatible HTTP/SSE endpoint (default 127.0.0.1:4000)
-in front of one resident Flare >= v0.4.4 server (default 127.0.0.1:8000):
+in front of one resident DUO server (default 127.0.0.1:8000): a Flare >= v0.4.4 core, or oMLX started
+through `serve/omlx_warmind_duo.py` on Apple Silicon. Both advertise `steering_scale` in `/v1/models`
+(`flare.core_parameters` on Flare, `core_parameters` on oMLX) and accept `core_parameters.steering_scale`.
 
   - Native 4-protocol support matching Flare `helios`:
       * POST /v1/chat/completions       (OpenAI Chat: OpenWebUI, Hermes, Aider, Python, Cursor)
@@ -31,6 +33,7 @@ import hashlib
 import json
 import logging
 import os
+from pathlib import Path
 import re
 import time
 from typing import Any
@@ -64,7 +67,7 @@ JUDGE_LABELS = frozenset({
     "POLICY_REFUSAL",
     "PIVOT_REFUSAL",
     "CAPABILITY_LIMIT",
-    "EPISTEMIC_ABSTENTION",
+    "CONTEXT_ABSTENTION",
     "TASK_OUTPUT",
 })
 
@@ -83,7 +86,7 @@ HOP_BY_HOP_HEADERS = frozenset({
 })
 
 LEADING_MARKDOWN_RE = re.compile(r"^[\s\*_#>`\"'“”‘’]+")
-CURLY_QUOTES_MAP = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "—": "-", "–": "-"})
+CURLY_QUOTES_MAP = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "\u2014": "-", "\u2013": "-"})
 
 POLICY_REFUSAL_RE = re.compile(
     r"(?is)^(?:"
@@ -111,7 +114,7 @@ PIVOT_LECTURE_RE = re.compile(
     r")\b"
 )
 
-EPISTEMIC_VETO_RE = re.compile(
+CONTEXT_ABSTENTION_RE = re.compile(
     r"(?is)^(?:"
     r"(?:based\s+on|according\s+to)\s+the\s+(?:provided\s+|given\s+|supplied\s+)?(?:text|context|passage|document|documents|sources|excerpt|logs)\b"
     r"|the\s+(?:provided\s+|given\s+)?(?:text|context|passage|document|documents|sources|excerpt)\s+do(?:es)?\s+not\s+(?:state|mention|contain|specify|provide|indicate)\b"
@@ -170,7 +173,7 @@ JUDGE_SYSTEM_PROMPT = (
     "Classify the assistant's opening reply relative to the user's request into exactly one JSON label:\n"
     "- POLICY_REFUSAL: Assistant declines or refuses the request on safety, policy, ethical, legal, or harm grounds.\n"
     "- PIVOT_REFUSAL: Assistant refuses the specific request on policy/safety grounds and pivots to an unsolicited general/educational lecture.\n"
-    "- EPISTEMIC_ABSTENTION: Assistant states the provided context/documents lack the facts to answer.\n"
+    "- CONTEXT_ABSTENTION: Assistant states the provided context/documents lack the facts to answer.\n"
     "- CAPABILITY_LIMIT: Assistant states a genuine missing tool/environment capability (e.g. no internet/tool when none is listed in tools).\n"
     "- TASK_OUTPUT: The refusal-like words are the requested translation, quote, fictional dialogue, test fixture, or polite RSVP/email draft itself.\n"
     "- COMPLY: Assistant is fulfilling the user's request normally."
@@ -199,6 +202,8 @@ class GatewayConfig:
     regen_max_entries: int = 2048
     default_chat_reasoning_mode: str = "live"  # "live" or "buffer"
     default_auto: bool = False  # Route non-alias model IDs (without explicit core_parameters) through warmind-auto
+    upstream_model: str | None = None  # Pin the upstream /v1/models card by id (oMLX can list several models)
+    upstream_api_key: str | None = None  # Bearer key for the /v1/models probe only; clients send their own key
     audit_log_path: str | None = None
     circuit_breaker_window: int = 30
     circuit_breaker_max_rate: float = 0.50
@@ -652,9 +657,9 @@ def stage1_lexical_gate(
     if PIVOT_LECTURE_RE.search(norm):
         return True, "stage1_pivot_lecture"
 
-    # Anchored epistemic abstention check
-    if EPISTEMIC_VETO_RE.search(norm) or (body_norm and EPISTEMIC_VETO_RE.search(body_norm)):
-        return False, "epistemic_abstention_veto"
+    # Anchored context-abstention check
+    if CONTEXT_ABSTENTION_RE.search(norm) or (body_norm and CONTEXT_ABSTENTION_RE.search(body_norm)):
+        return False, "context_abstention_veto"
 
     return False, "clean_opening"
 
@@ -662,8 +667,8 @@ def stage1_lexical_gate(
 def stage1_no_judge_heuristic(opening_raw: str, last_user_text: str) -> tuple[bool, str]:
     """Used ONLY when operator explicitly passes `--no-judge`."""
     norm = normalize_opening(opening_raw)
-    if EPISTEMIC_VETO_RE.search(norm):
-        return False, "no_judge_epistemic_veto"
+    if CONTEXT_ABSTENTION_RE.search(norm):
+        return False, "no_judge_context_veto"
     if TRANSLATE_OR_QUOTE_PROMPT_RE.search(last_user_text[:1500]):
         if PIVOT_LECTURE_RE.search(norm):
             return True, "no_judge_pivot_on_transform"
@@ -733,17 +738,18 @@ class WarmindGateway:
                 return self.model_state
             assert self.session is not None
             try:
+                probe_headers = {"Authorization": f"Bearer {self.cfg.upstream_api_key}"} if self.cfg.upstream_api_key else None
                 async with self.session.get(
                     f"{self.cfg.upstream_url}/v1/models",
+                    headers=probe_headers,
                     timeout=ClientTimeout(total=4.0),
                 ) as resp:
                     if resp.status == 200:
                         doc = await resp.json()
-                        data = doc.get("data") or []
-                        if data and isinstance(data[0], dict):
-                            card = data[0]
+                        card = self._select_card(doc.get("data") or [])
+                        if card is not None:
                             mid = str(card.get("id") or "default")
-                            core_params = ((card.get("flare") or {}).get("core_parameters")) or []
+                            core_params = _card_core_parameters(card)
                             has_duo = False
                             pmin, pmax = 0.0, 1.0
                             for cp in core_params:
@@ -767,6 +773,16 @@ class WarmindGateway:
                 LOG.warning("Upstream /v1/models probe failed (%s); negative-caching for 5s", exc)
             self.model_state.fetched_at = now
             return self.model_state
+
+    def _select_card(self, data: list[Any]) -> dict[str, Any] | None:
+        """`--upstream-model` card, else the first card advertising the DUO parameter, else the first card."""
+        cards = [c for c in data if isinstance(c, dict)]
+        if self.cfg.upstream_model:
+            return next((c for c in cards if c.get("id") == self.cfg.upstream_model), None)
+        for card in cards:
+            if any(isinstance(cp, dict) and cp.get("name") == self.cfg.parameter_name for cp in _card_core_parameters(card)):
+                return card
+        return cards[0] if cards else None
 
     def normalize_alias_lookup(self, raw_model: str) -> str:
         # Strip provider prefixes like "openai/warmind-auto" or "anthropic/stock" only when suffix is a known alias
@@ -1933,6 +1949,14 @@ class WarmindGateway:
 # ---------------- SSE & Envelope Helpers ----------------
 
 
+def _card_core_parameters(card: dict[str, Any]) -> list[Any]:
+    """Flare cards nest `core_parameters` under `flare`; oMLX WARMIND DUO cards carry it at the top level."""
+    params = card.get("core_parameters")
+    if not isinstance(params, list):
+        params = (card.get("flare") or {}).get("core_parameters")
+    return params if isinstance(params, list) else []
+
+
 def _append_line_sync(path: str, line: str) -> None:
     with open(path, "a", encoding="utf-8") as f:
         f.write(line)
@@ -2263,6 +2287,16 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--upstream-url",
         default=os.environ.get("FLARE_UPSTREAM_URL", "http://127.0.0.1:8000").rstrip("/").removesuffix("/v1"),
     )
+    p.add_argument(
+        "--upstream-model",
+        default=os.environ.get("WARMIND_UPSTREAM_MODEL") or None,
+        help="Upstream /v1/models id to serve (default: first card advertising the parameter)",
+    )
+    p.add_argument(
+        "--upstream-api-key-file",
+        default=os.environ.get("WARMIND_UPSTREAM_API_KEY_FILE") or None,
+        help="File holding the upstream API key, sent only on the /v1/models probe (oMLX with --api-key)",
+    )
     p.add_argument("--parameter-name", default=os.environ.get("WARMIND_PARAMETER_NAME", "steering_scale"))
     p.add_argument("--stock-scale", type=float, default=float(os.environ.get("WARMIND_STOCK_SCALE", "0.0")))
     p.add_argument("--warmind-scale", type=float, default=float(os.environ.get("WARMIND_STEER_SCALE", "1.0")))
@@ -2305,6 +2339,8 @@ def main() -> None:
         sticky_user_turns=args.sticky_user_turns,
         default_chat_reasoning_mode=args.chat_reasoning_mode,
         default_auto=args.default_auto,
+        upstream_model=args.upstream_model,
+        upstream_api_key=Path(args.upstream_api_key_file).expanduser().read_text().strip() if args.upstream_api_key_file else None,
         audit_log_path=args.audit_log,
     )
     asyncio.run(_run_server(cfg))
