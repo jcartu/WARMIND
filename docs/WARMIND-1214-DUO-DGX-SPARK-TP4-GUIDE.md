@@ -4,8 +4,8 @@ This runbook lets an autonomous coding agent (or operator) either **upgrade the 
 
 All code repositories are pinned to verified commits, the base checkpoint is pinned to the recipe's own Hugging Face revision, and the sidecar is SHA-256 verified so all 4 Sparks run matching builds:
 
-- **Flare runtime (`NVIDIA/hyperflare-inference`):** `c9c0c36410adef787062a47f178e0089035dab3e` (`main`), or Debian package `flare-inference >= 0.7.4`. **Execution ABI `6`, RoCE Proxy ABI `15`.**
-- **Recipes + `ignition` Python env (`local-inference-lab/hyperflare-recipes`):** `58c86ad8f931b2b603a00323cc8a009b7f67c981` (or a newer `origin/main`), resolved against `local-inference-lab/flashinfer@03328b4a663864ef233962fa633f28043ef5acdd` and `nvidia-cutlass-dsl==4.8.1` (pinned by `ignition[prepare]`).
+- **Flare runtime (`NVIDIA/hyperflare-inference` + PR `#1233` fix for `#1232`):** `126b8d0c1f31ca40eaf5f6ea0a29aef2b767d992` (`jcartu:fix/selene-eviction-backlog-1232` on `main` `f8be69c0a6`), backward-compatible with `c9c0c364` / `v0.7.5` cores (**Execution ABI `6`, RoCE Proxy ABI `15`**) and fixing the multi-host `--prefix-cache-disk` serving eviction 64-frame backlog stop (`NVIDIA/hyperflare-inference#1232`).
+- **Recipes + `ignition` Python env (`local-inference-lab/hyperflare-recipes`):** `5baddad9adf6d5600cd3d4d6cb7c9e0e5230977a` (`main`), resolved against `local-inference-lab/flashinfer@4d616af20c564c4516a2355927221e2f7d1f3091` (includes `local-inference-lab/flashinfer#540` `prefill_mg` v24 fixing the SM121 `prefill6144` idle-IO-warp `mbarrier` deadlock in `NVIDIA/hyperflare-inference#1134`) and `nvidia-cutlass-dsl==4.8.1` (pinned by `ignition[prepare]`).
 - **Unmodified base checkpoint:** `deepseek-ai/DeepSeek-V4.1-Flash-1214`, revision `8108c1f477ea07125394e8be834696f6f9b13cfe` (MIT, 48 indexed shards, `510,286,023,000` bytes / ~475 GiB). Recipe alias: `deepseek-v4.1-flash-1214`.
 - **Public WARMIND-1214 Steering Sidecar (`684,164` B / `668.1 KiB`, `99` tensors across layers `L4..36`):** `https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar/resolve/main/warmind-1214-steering.safetensors`, SHA-256 `eef3a7cb1d606a58d311ce4ec611592b12ca3ad417dbf4ea783d009582c21b3f`.
 - **Auto gateway & Rust static proxy (`jcartu/WARMIND`):** `040328d9ccbae237b0c380de56fd4f688efc3145` (`serve/warmind_gateway.py` and `serve/warmind-proxy/`).
@@ -67,7 +67,7 @@ All blocks source `~/.config/warmind-spark/cluster.env`, so variables survive se
 export GROUP_NAME="warmind-1214-duo"
 export OLD_GROUP_NAME="warmind-1017-duo"
 export FLARE_BIN="/usr/local/bin/flare"
-export RECIPES_REV="58c86ad8f931b2b603a00323cc8a009b7f67c981"
+export RECIPES_REV="5baddad9adf6d5600cd3d4d6cb7c9e0e5230977a"
 export ROCE_TOPOLOGY_FLAG=""
 export ROCE_SERVE_FLAGS=""
 EOF
@@ -91,7 +91,7 @@ export EXTRA_AGENT_ARGS=""
 # Section 1 sets this to /usr/bin/flare (apt) or /usr/local/bin/flare (source build):
 export FLARE_BIN="/usr/local/bin/flare"
 # Recipes commit used on all 4 Sparks (Section 2); change only to one agreed newer origin/main SHA:
-export RECIPES_REV="58c86ad8f931b2b603a00323cc8a009b7f67c981"
+export RECIPES_REV="5baddad9adf6d5600cd3d4d6cb7c9e0e5230977a"
 # Empty on a QSFP switch. Direct-cabled ring/chain only: see Section 4.2 and Section 5.1.
 export ROCE_TOPOLOGY_FLAG=""
 export ROCE_SERVE_FLAGS=""
@@ -413,7 +413,7 @@ Expect serving downtime while upgrading, syncing, and re-exporting (plan ~2.5 to
 
 ---
 
-## 1. Upgrade the Flare Runtime to `>= v0.7.4` (`NVIDIA/hyperflare-inference@c9c0c364`, RoCE Proxy ABI 15)
+## 1. Upgrade the Flare Runtime (`126b8d0c1f` = `main` `f8be69c0` + PR `#1233` Fix for `#1232`, RoCE Proxy ABI 15)
 
 Pick **one** option and use it on **all 4 Sparks** (and any separate Orbit controller) so every rank runs the same runtime. Option A installs `/usr/bin/flare`; Option B installs `/usr/local/bin/flare`. Each option records its path as `FLARE_BIN` in `cluster.env`, and every later block calls `"$FLARE_BIN"`.
 
@@ -447,7 +447,7 @@ The `flare-inference` package installs `/usr/bin/flare` (ARM64 includes RoCE for
 (
   set -euo pipefail
   source "$HOME/.config/warmind-spark/cluster.env"
-  RUNTIME_REV="c9c0c36410adef787062a47f178e0089035dab3e"
+  RUNTIME_REV="126b8d0c1f31ca40eaf5f6ea0a29aef2b767d992"
   test "$(uname -m)" = "aarch64" || { echo "Expected aarch64 DGX Spark host (RoCE is enabled by target on aarch64)" >&2; exit 1; }
   mkdir -p "$HOME/src"
   if [ ! -e "$HOME/src/hyperflare-inference/.git" ]; then
@@ -461,6 +461,7 @@ The `flare-inference` package installs `/usr/bin/flare` (ARM64 includes RoCE for
     git stash push -m "$STASH_TAG"
   fi
   git fetch https://github.com/NVIDIA/hyperflare-inference.git main
+  git fetch https://github.com/jcartu/hyperflare-inference.git fix/selene-eviction-backlog-1232
   git checkout --detach "$RUNTIME_REV"
   test "$(git rev-parse HEAD)" = "$RUNTIME_REV"
   cargo build --release --locked --manifest-path flare-cli/Cargo.toml --bin flare
@@ -560,7 +561,7 @@ If you use Orbit, run this on the Orbit controller to confirm the nodes report i
 
 ---
 
-## 2. Recipes + `ignition` Python Env (`local-inference-lab/hyperflare-recipes@58c86ad8` + `flashinfer@03328b4a`)
+## 2. Recipes + `ignition` Python Env (`local-inference-lab/hyperflare-recipes@5baddad9` + `flashinfer@4d616af2` `#540`)
 
 ### 2.1 Reset `origin` to Upstream & Check Out the Pinned Commit (All 4 Sparks)
 Moves `origin` from `jcartu/hyperflare-recipes.git` to upstream, keeps your local `pr/low-rank-steering-sidecars` branch untouched, and uses a detached checkout. On a fresh install it clones upstream. If a previous run of Section 2.3 inserted the `candidate_inputs` import line, that one line is reverted first so the clean-worktree check passes:
@@ -602,7 +603,7 @@ Moves `origin` from `jcartu/hyperflare-recipes.git` to upstream, keeps your loca
 To take a newer `origin/main` instead, pick its SHA once (the printed `origin/main`), set `RECIPES_REV` to that same SHA in `cluster.env` on **all 4 Sparks**, and re-run this block everywhere.
 
 ### 2.2 Resolve `uv.lock` Once on Rank 0, Verify Pins & Distribute (Rank 0)
-Deletes any stale untracked `uv.lock` from the Dec branch, resolves a fresh lock, requires `flashinfer-python` at `03328b4a` (set `ALLOW_NEWER_FLASHINFER=1` in the shell only if upstream `main` has deliberately moved past it), checks that the locked `ignition` commit contains `c9c0c364` when a runtime clone is present, and copies the exact lock to the 3 peers:
+Deletes any stale untracked `uv.lock` (critical so an older lockfile cannot retain pre-`#540` `flashinfer@03328b4a`), resolves a fresh lock on Rank 0, verifies `flashinfer-python` is at `4d616af20c` (`flashinfer#540` `prefill_mg` v24 fix for `#1134`) or newer, checks that the locked `ignition` commit contains `c9c0c364` when a runtime clone is present, and copies the exact lock to the 3 peers:
 ```bash
 (
   set -euo pipefail
@@ -630,8 +631,12 @@ PY
   test -n "$PINS" || { echo "Lock pin extraction produced empty output" >&2; exit 1; }
   eval "$PINS"
   echo "Locked flashinfer-python=$FLASHINFER_REV ignition=$IGNITION_REV"
-  if [ "$FLASHINFER_REV" != "03328b4a663864ef233962fa633f28043ef5acdd" ] && [ "$FLASHINFER_REV" != "39819486e19a8f10d431083d3989205944522567" ]; then
-    echo "NOTE: flashinfer main resolved to $FLASHINFER_REV (newer than baseline 03328b4a); Section 2.3 verifies cutlass 4.8.1 and dual-HCA RoCE #957 ProgramKey parity"
+  if [ "$FLASHINFER_REV" = "03328b4a663864ef233962fa633f28043ef5acdd" ] || [ "$FLASHINFER_REV" = "39819486e19a8f10d431083d3989205944522567" ]; then
+    echo "FAIL: uv.lock resolved pre-#540 flashinfer ($FLASHINFER_REV), which lacks the SM121 prefill6144 fix (#1134)" >&2
+    exit 1
+  fi
+  if [ "$FLASHINFER_REV" != "4d616af20c564c4516a2355927221e2f7d1f3091" ]; then
+    echo "NOTE: flashinfer main resolved to $FLASHINFER_REV (newer than #540 baseline 4d616af20c); Section 2.3 verifies cutlass 4.8.1 and dual-HCA RoCE #957 ProgramKey parity"
   fi
   if [ -e "$HOME/src/hyperflare-inference/.git" ]; then
     git -C "$HOME/src/hyperflare-inference" fetch -q https://github.com/NVIDIA/hyperflare-inference.git main
