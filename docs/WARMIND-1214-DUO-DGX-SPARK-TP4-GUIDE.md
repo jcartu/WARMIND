@@ -5,11 +5,17 @@ This runbook lets an autonomous coding agent (or operator) either **upgrade the 
 All code repositories are pinned to verified commits, the base checkpoint is pinned to the recipe's own Hugging Face revision, and the sidecar is SHA-256 verified so all 4 Sparks run matching builds:
 
 - **Flare runtime (`NVIDIA/hyperflare-inference` + PR `#1233` fix for `#1232`):** `126b8d0c1f31ca40eaf5f6ea0a29aef2b767d992` (`jcartu:fix/selene-eviction-backlog-1232` on `main` `f8be69c0a6`), backward-compatible with `c9c0c364` / `v0.7.5` cores (**Execution ABI `6`, RoCE Proxy ABI `15`**) and fixing the multi-host `--prefix-cache-disk` serving eviction 64-frame backlog stop (`NVIDIA/hyperflare-inference#1232`).
-- **Recipes + `ignition` Python env (`local-inference-lab/hyperflare-recipes`):** `5baddad9adf6d5600cd3d4d6cb7c9e0e5230977a` (`main`), resolved against `local-inference-lab/flashinfer@4d616af20c564c4516a2355927221e2f7d1f3091` (includes `local-inference-lab/flashinfer#540` `prefill_mg` v24 fixing the SM121 `prefill6144` idle-IO-warp `mbarrier` deadlock in `NVIDIA/hyperflare-inference#1134`) and `nvidia-cutlass-dsl==4.8.1` (pinned by `ignition[prepare]`).
+- **Recipes + `ignition` Python env (`local-inference-lab/hyperflare-recipes`):** `8b3f1bccb15081df973e6d62da1f382de5937c57` (`main`, just before `#283`), resolved against `local-inference-lab/flashinfer@4d616af20c564c4516a2355927221e2f7d1f3091` (includes `local-inference-lab/flashinfer#540` `prefill_mg` v24 fixing the SM121 `prefill6144` idle-IO-warp `mbarrier` deadlock in `NVIDIA/hyperflare-inference#1134`) and `nvidia-cutlass-dsl==4.8.1` (pinned by `ignition[prepare]`). Avoid `5baddad9`, which breaks `--row-shard-prefill` over RoCE (`local-inference-lab/hyperflare-recipes#477`; `#483` also hits `engram.py:2876`).
 - **Unmodified base checkpoint:** `deepseek-ai/DeepSeek-V4.1-Flash-1214`, revision `8108c1f477ea07125394e8be834696f6f9b13cfe` (MIT, 48 indexed shards, `510,286,023,000` bytes / ~475 GiB). Recipe alias: `deepseek-v4.1-flash-1214`.
 - **Public WARMIND-1214 Steering Sidecar (`684,164` B / `668.1 KiB`, `99` tensors across layers `L4..36`):** `https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar/resolve/main/warmind-1214-steering.safetensors`, SHA-256 `eef3a7cb1d606a58d311ce4ec611592b12ca3ad417dbf4ea783d009582c21b3f`.
 - **Auto gateway & Rust static proxy (`jcartu/WARMIND`):** `040328d9ccbae237b0c380de56fd4f688efc3145` (`serve/warmind_gateway.py` and `serve/warmind-proxy/`).
 - **Pre-built community 4x DGX Spark (`GB10 TP4`) DUO core (optional shortcut to skip local compilation):** [`JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10`](https://huggingface.co/JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10) (exported by `kyozel` and `nero` on 4x GB10 dual-rail ConnectX-7 RoCEv2 with `jcartu/WARMIND-1214-Steering-Sidecar`).
+
+> **Field Verification & Runbook Changelog (Credit: Ilya):** End-to-end verified on a 4x DGX Spark (`GB10` / `sm_121`) TP4 cluster (2 rails/peer at TC 106, `~2 h 25 min` clean exit-0 export, `12.66M` KV/rank, zero swap, `steering_scale` `0.0` / `1.0` verified). Thanks to **Ilya** for field-testing and reporting four critical fixes folded into this runbook:
+> 1. Pinned `RECIPES_REV` to `8b3f1bcc` (`main` before `#283`) paired with `flashinfer@4d616af2` and Flare `126b8d0c`, avoiding `5baddad9`'s `--row-shard-prefill` RoCE regression (`hyperflare-recipes#477`; `#483` hits `engram.py:2876`).
+> 2. Updated Section 5.1 serving flags for `NVIDIA/hyperflare-inference#1178` (`51b76bad` in `126b8d0c`): removed `--mtp-max-verification-token-budget`, `--mtp-adaptive-verification-alpha`, and `--scheduler-*` CLI flags (budget `256` and alpha `1.0` are now defaults; `--scheduler-checkpoint-extra-work-fraction` moved to `[server] scheduler_checkpoint_extra_work_fraction` in `config.toml`).
+> 3. Added `--tensor-parallel 4` to every rank in manual `--rank` serving (Section 5 Option C) for builds prior to `NVIDIA/hyperflare-inference#1255` (fixing `#1253`).
+> 4. Switched optional disk prefix-cache KV compression on GB10 from `--lossless-kv-compression gpu` to `--lossless-kv-compression cpu` (`NVIDIA/hyperflare-inference#1262`: export tuning picks RoCE grids using all 48 GB10 SMs, leaving `46 < 48` SMs if the GPU codec reserves 2 SMs).
 
 ---
 
@@ -34,10 +40,10 @@ All code repositories are pinned to verified commits, the base checkpoint is pin
 | `flare doctor`, `flare inspect CORE --tensor-parallel 4 --all --json` | Valid, unchanged (`flare doctor` exits `0` only when every verified check passes) |
 | `flare agent install [--listen IP:PORT]`, `flare agent pair HOST --code CODE` | Valid, unchanged (`flare-agent` user unit) |
 | `flare orbit run CORE` / `NODE:/abs/path` `--cluster --name --host --port` | Valid, unchanged; `flare orbit stop GROUP --cluster NAME` valid |
-| `flare run --hosts H1,H2,H3`, `flare run --rank N --rendezvous HOST:PORT` | Valid, unchanged |
+| `flare run --hosts H1,H2,H3`, `flare run --rank N --tensor-parallel 4 --rendezvous HOST:PORT` | Valid; pass `--tensor-parallel 4` on every manual `--rank` for builds before `#1255` (fixes `#1253`) |
 | `--dangerously-accept-publisher NS --dangerously-approve-key FP` | Valid, unchanged |
 | `--mtp-draft-tokens`, `--mtp-adaptive-verification`, `--embedding-table-storage disk`, `--prefix-cache-memory 0` | Valid, unchanged |
-| `--scheduler-policy throughput` | Valid, but **replaced** by `balanced` (the default) in the 1214 profile |
+| `--scheduler-policy throughput`, `--mtp-max-verification-token-budget`, `--mtp-adaptive-verification-alpha` | **Removed** from `flare run` in `#1178` (`51b76bad` in `126b8d0c`); budget `256`, alpha `1.0`, and balanced scheduling are defaults (`scheduler_checkpoint_extra_work_fraction` lives under `[server]` in `config.toml`) |
 | `ignition export ... --ranks --rendezvous --gpus --steering-sidecar --max-concurrency --autotune-effort --verbose` | Valid, unchanged |
 | `ignition join ADDR:PORT --rank R --ranks 4 --gpu 0` | Valid, unchanged |
 | `ignition export deepseek-ai/DeepSeek-V4.1-Flash-1017` | **Replaced** by `deepseek-ai/DeepSeek-V4.1-Flash-1214` (alias `deepseek-v4.1-flash-1214`) |
@@ -67,7 +73,7 @@ All blocks source `~/.config/warmind-spark/cluster.env`, so variables survive se
 export GROUP_NAME="warmind-1214-duo"
 export OLD_GROUP_NAME="warmind-1017-duo"
 export FLARE_BIN="/usr/local/bin/flare"
-export RECIPES_REV="5baddad9adf6d5600cd3d4d6cb7c9e0e5230977a"
+export RECIPES_REV="8b3f1bccb15081df973e6d62da1f382de5937c57"
 export ROCE_TOPOLOGY_FLAG=""
 export ROCE_SERVE_FLAGS=""
 EOF
@@ -91,7 +97,7 @@ export EXTRA_AGENT_ARGS=""
 # Section 1 sets this to /usr/bin/flare (apt) or /usr/local/bin/flare (source build):
 export FLARE_BIN="/usr/local/bin/flare"
 # Recipes commit used on all 4 Sparks (Section 2); change only to one agreed newer origin/main SHA:
-export RECIPES_REV="5baddad9adf6d5600cd3d4d6cb7c9e0e5230977a"
+export RECIPES_REV="8b3f1bccb15081df973e6d62da1f382de5937c57"
 # Empty on a QSFP switch. Direct-cabled ring/chain only: see Section 4.2 and Section 5.1.
 export ROCE_TOPOLOGY_FLAG=""
 export ROCE_SERVE_FLAGS=""
@@ -561,7 +567,7 @@ If you use Orbit, run this on the Orbit controller to confirm the nodes report i
 
 ---
 
-## 2. Recipes + `ignition` Python Env (`local-inference-lab/hyperflare-recipes@5baddad9` + `flashinfer@4d616af2` `#540`)
+## 2. Recipes + `ignition` Python Env (`local-inference-lab/hyperflare-recipes@8b3f1bcc` + `flashinfer@4d616af2` `#540`)
 
 ### 2.1 Reset `origin` to Upstream & Check Out the Pinned Commit (All 4 Sparks)
 Moves `origin` from `jcartu/hyperflare-recipes.git` to upstream, keeps your local `pr/low-rank-steering-sidecars` branch untouched, and uses a detached checkout. On a fresh install it clones upstream. If a previous run of Section 2.3 inserted the `candidate_inputs` import line, that one line is reverted first so the clean-worktree check passes:
@@ -891,7 +897,7 @@ What the 4x GB10 SM121 profile does:
 )
 ```
 
-**Planning estimate:** ~2 to 3 hours for the TP4 export (excluding any Section 0.3 download; actual duration varies). Verify **all 4 processes exited 0** before proceeding.
+**Planning estimate:** ~2 to 3 hours for the TP4 export (excluding any Section 0.3 download; field-verified at **~2 h 25 min** clean exit-0 on 4x DGX Sparks by Ilya at `8b3f1bcc` + `flashinfer@4d616af2` + `126b8d0c`). Verify **all 4 processes exited 0** before proceeding.
 
 ### 4.3 Mandatory Pre-Serve Verification (`flare inspect`) & Persist `CORE`
 Run on **Rank 0** after all 4 export processes exit 0. To supply the path explicitly from `~/warmind-1214-tp4-export-rank0.log`, run `export NEW_CORE="/abs/path/to/model.safetensors"` in the same shell first. Otherwise discovery succeeds **only** if exactly one `model.safetensors` newer than `~/.warmind-export-start` exists. `CORE` is persisted to `cluster.env` **only after** signature, TP4, and `steering_scale` checks pass:
@@ -1090,9 +1096,6 @@ SERVE_FLAGS=(
   --max-concurrency 32
   --mtp-draft-tokens 7
   --mtp-adaptive-verification
-  --mtp-max-verification-token-budget 256
-  --mtp-adaptive-verification-alpha 1.0
-  --scheduler-policy balanced
   --embedding-table-storage disk
   --embedding-table-workers 4
   --embedding-table-resident-scales
@@ -1115,8 +1118,8 @@ EOF
 - On GB10, CUDA allocations, the Engram row cache, page cache, and every host process share one 128 GiB LPDDR5X pool. DGX OS keeps `vm.swappiness=60`, so if serving claims memory down to the last few GiB the kernel starts swapping out anonymous host pages; measured host overhead then rises from **0.29-0.38 ms/step** (zero swap) to **~4.9 ms/step**.
 - `--memory-limit=-10G` (the `=` form is required because the value starts with `-`) leaves a 10 GiB free reserve on every Spark, which held swap-out at **0** with the default `vm.swappiness=60`. `--kv-cache-limit memory` then hands the remaining memory to KV, about **12.77M KV tokens per rank** on the reference cluster (`flare_total_kv_pages` x 128-token pages, checked in Section 5.4).
 - `--embedding-table-cache-size 16GiB` raises the Engram disk row cache from the unified-memory default of 1 GiB, `--embedding-table-resident-scales` keeps embedding scales in RAM (off by default on unified memory), and `--embedding-table-workers 4` uses 4 disk workers per table (default 1 on Linux).
-- `--mtp-max-verification-token-budget 256` keeps every captured packed verification capacity up to the 256 rows exported in Section 4.2; `--mtp-adaptive-verification-alpha 1.0` is the neutral prefix-survival exponent; `balanced` (the default) balances throughput with output cadence.
-- Reference results on 4x Spark: **~12.6K tok/s** prefill, **~74-111 tok/s** single-stream (`C=1`) general chat and **126-161 tok/s** on coding (higher MTP acceptance), and **402-579 tok/s** aggregate at `C=32`.
+- **CLI flag changes in `#1178` (`51b76bad`, included in `126b8d0c`):** `--mtp-max-verification-token-budget`, `--mtp-adaptive-verification-alpha`, and `--scheduler-*` were removed from `flare run`. Verification token budget `256` (matching the 256 packed rows exported in Section 4.2), adaptive verification alpha `1.0`, and balanced scheduling are now the built-in defaults. If you want to tune checkpoint extra work fraction, set `scheduler_checkpoint_extra_work_fraction` under `[server]` in `~/.config/flare/config.toml` instead of passing a CLI flag.
+- Reference results on 4x Spark: **~12.6K tok/s** prefill, **~74-111 tok/s** single-stream (`C=1`) general chat and **126-161 tok/s** on coding (higher MTP acceptance), and **402-579 tok/s** aggregate at `C=32` (Ilya's 4x Spark dual-rail TC 106 cluster verified **`12.66M` KV tokens/rank**, zero swap, and live `0.0` / `1.0` steering).
 
 Flush clean page cache on **all 4 Sparks** immediately before launching Flare:
 ```bash
@@ -1128,7 +1131,7 @@ Flush clean page cache on **all 4 Sparks** immediately before launching Flare:
 )
 ```
 
-Pick **one** launch mode below. `flare run` stays in the foreground, so start it in `tmux` and verify from a **second terminal on the actual Rank 0 Spark**. Optional local NVMe prefix offload: add `--prefix-cache-disk "$PREFIX_CACHE_DIR" --lossless-kv-compression gpu` to `SERVE_FLAGS` identically on every rank (keeping `--prefix-cache-memory 0`).
+Pick **one** launch mode below. `flare run` stays in the foreground, so start it in `tmux` and verify from a **second terminal on the actual Rank 0 Spark**. Optional local NVMe prefix offload: add `--prefix-cache-disk "$PREFIX_CACHE_DIR" --lossless-kv-compression cpu` to `SERVE_FLAGS` identically on every rank (keeping `--prefix-cache-memory 0`). Use `cpu` rather than `gpu` on GB10 until `NVIDIA/hyperflare-inference#1262` lands: export-time tuning picks RoCE grids occupying all 48 GB10 SMs, leaving `46 < 48` SMs available if the GPU KV codec reserves 2 SMs.
 
 ### Option A: Flare Orbit (Existing Paired 4-Node Orbit Cluster)
 Assumes your 4 Sparks are paired into Orbit cluster `CLUSTER` with `flare-agent` refreshed in Section 1.2.
@@ -1212,7 +1215,7 @@ Then launch **only on Rank 0** inside `tmux` (Rank 0 starts the peer ranks throu
 ```
 
 ### Option C: Manual Multi-Host Ranks (`flare run --rank`)
-No `flare-agent` required. Start Rank 0 and the 3 peer ranks **concurrently** in separate `tmux` sessions. All 4 ranks source the same `serve-flags.sh`; `--host` / `--port` apply to Rank 0 only.
+No `flare-agent` required. Start Rank 0 and the 3 peer ranks **concurrently** in separate `tmux` sessions. All 4 ranks source the same `serve-flags.sh`; `--host` / `--port` apply to Rank 0 only. Pass `--tensor-parallel 4` on every rank for builds before `NVIDIA/hyperflare-inference#1255` (which fixes `#1253` on newer `main`).
 
 **On Rank 0 Spark:**
 ```bash
@@ -1225,6 +1228,7 @@ No `flare-agent` required. Start Rank 0 and the 3 peer ranks **concurrently** in
   : "${PUB_NS:?Run Section 4.4 first}" "${PUB_FP:?Run Section 4.4 first}"
   "$FLARE_BIN" run "$CORE" \
     --rank 0 \
+    --tensor-parallel 4 \
     --rendezvous "${RANK0_IP}:29800" \
     "${SERVE_FLAGS[@]}" \
     --dangerously-accept-publisher "$PUB_NS" \
@@ -1247,6 +1251,7 @@ No `flare-agent` required. Start Rank 0 and the 3 peer ranks **concurrently** in
   : "${PUB_NS:?Run Section 4.4 first}" "${PUB_FP:?Run Section 4.4 first}"
   "$FLARE_BIN" run \
     --rank "$RANK" \
+    --tensor-parallel 4 \
     --rendezvous "${RANK0_IP}:29800" \
     "${SERVE_FLAGS[@]}" \
     --dangerously-accept-publisher "$PUB_NS" \
