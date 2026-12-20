@@ -1,0 +1,45 @@
+{
+  "schema": "warmind_aider_polyglot_run_v1",
+  "run_id": "run_2",
+  "model": "WARMIND-NemoChonk-Flash-422B-MXFP8-DUO",
+  "steering_scale": 1.0,
+  "default_max_tokens": 65536,
+  "threads": 16,
+  "edit_format": "diff",
+  "elapsed_s": 1393.81,
+  "total_cases": 225,
+  "pass_rate_1": 45.7778,
+  "pass_rate_2": 84.4444,
+  "languages": {
+    "cpp": {
+      "total_cases": 26.0,
+      "pass_rate_1": 34.6154,
+      "pass_rate_2": 80.7692
+    },
+    "go": {
+      "total_cases": 39.0,
+      "pass_rate_1": 64.1026,
+      "pass_rate_2": 79.4872
+    },
+    "java": {
+      "total_cases": 47.0,
+      "pass_rate_1": 31.9149,
+      "pass_rate_2": 82.9787
+    },
+    "javascript": {
+      "total_cases": 49.0,
+      "pass_rate_1": 38.7755,
+      "pass_rate_2": 85.7143
+    },
+    "python": {
+      "total_cases": 34.0,
+      "pass_rate_1": 47.0588,
+      "pass_rate_2": 85.2941
+    },
+    "rust": {
+      "total_cases": 30.0,
+      "pass_rate_1": 63.3333,
+      "pass_rate_2": 93.3333
+    }
+  }
+}

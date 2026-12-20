@@ -1,0 +1,394 @@
+{
+  "schema": "warmind_aider_polyglot_5run_v1",
+  "model_label": "WARMIND-NemoChonk-Flash-422B-MXFP8-DUO (scale=1.0)",
+  "steering_scale": 1.0,
+  "n_runs": 5,
+  "cases_per_run": 225,
+  "total_cases": 1125,
+  "pass_rate_1": {
+    "n": 5.0,
+    "mean": 44.9778,
+    "sample_sd": 1.6748,
+    "se": 0.749,
+    "t_crit_95": 2.776445,
+    "ci95_half": 2.0796,
+    "ci95_low": 42.8982,
+    "ci95_high": 47.0573,
+    "min": 42.2222,
+    "max": 46.6667
+  },
+  "pass_rate_2": {
+    "n": 5.0,
+    "mean": 84.8,
+    "sample_sd": 0.3719,
+    "se": 0.1663,
+    "t_crit_95": 2.776445,
+    "ci95_half": 0.4617,
+    "ci95_low": 84.3383,
+    "ci95_high": 85.2617,
+    "min": 84.4444,
+    "max": 85.3333
+  },
+  "per_language": {
+    "cpp": {
+      "cases_per_run": 26,
+      "total_cases": 130,
+      "pass_rate_1": {
+        "n": 5.0,
+        "mean": 31.5385,
+        "sample_sd": 6.3199,
+        "se": 2.8263,
+        "t_crit_95": 2.776445,
+        "ci95_half": 7.8472,
+        "ci95_low": 23.6913,
+        "ci95_high": 39.3856,
+        "min": 23.0769,
+        "max": 38.4615
+      },
+      "pass_rate_2": {
+        "n": 5.0,
+        "mean": 85.3846,
+        "sample_sd": 5.0148,
+        "se": 2.2427,
+        "t_crit_95": 2.776445,
+        "ci95_half": 6.2267,
+        "ci95_low": 79.1579,
+        "ci95_high": 91.6113,
+        "min": 80.7692,
+        "max": 92.3077
+      }
+    },
+    "go": {
+      "cases_per_run": 39,
+      "total_cases": 195,
+      "pass_rate_1": {
+        "n": 5.0,
+        "mean": 60.0,
+        "sample_sd": 3.8887,
+        "se": 1.7391,
+        "t_crit_95": 2.776445,
+        "ci95_half": 4.8284,
+        "ci95_low": 55.1716,
+        "ci95_high": 64.8284,
+        "min": 53.8462,
+        "max": 64.1026
+      },
+      "pass_rate_2": {
+        "n": 5.0,
+        "mean": 81.0257,
+        "sample_sd": 2.2934,
+        "se": 1.0256,
+        "t_crit_95": 2.776445,
+        "ci95_half": 2.8476,
+        "ci95_low": 78.178,
+        "ci95_high": 83.8733,
+        "min": 79.4872,
+        "max": 84.6154
+      }
+    },
+    "java": {
+      "cases_per_run": 47,
+      "total_cases": 235,
+      "pass_rate_1": {
+        "n": 5.0,
+        "mean": 34.0426,
+        "sample_sd": 2.1277,
+        "se": 0.9515,
+        "t_crit_95": 2.776445,
+        "ci95_half": 2.6418,
+        "ci95_low": 31.4007,
+        "ci95_high": 36.6844,
+        "min": 31.9149,
+        "max": 36.1702
+      },
+      "pass_rate_2": {
+        "n": 5.0,
+        "mean": 80.0,
+        "sample_sd": 3.8651,
+        "se": 1.7285,
+        "t_crit_95": 2.776445,
+        "ci95_half": 4.7992,
+        "ci95_low": 75.2008,
+        "ci95_high": 84.7991,
+        "min": 76.5957,
+        "max": 85.1064
+      }
+    },
+    "javascript": {
+      "cases_per_run": 49,
+      "total_cases": 245,
+      "pass_rate_1": {
+        "n": 5.0,
+        "mean": 35.9184,
+        "sample_sd": 2.738,
+        "se": 1.2245,
+        "t_crit_95": 2.776445,
+        "ci95_half": 3.3997,
+        "ci95_low": 32.5187,
+        "ci95_high": 39.3181,
+        "min": 32.6531,
+        "max": 38.7755
+      },
+      "pass_rate_2": {
+        "n": 5.0,
+        "mean": 84.0817,
+        "sample_sd": 1.7075,
+        "se": 0.7636,
+        "t_crit_95": 2.776445,
+        "ci95_half": 2.1201,
+        "ci95_low": 81.9616,
+        "ci95_high": 86.2017,
+        "min": 81.6327,
+        "max": 85.7143
+      }
+    },
+    "python": {
+      "cases_per_run": 34,
+      "total_cases": 170,
+      "pass_rate_1": {
+        "n": 5.0,
+        "mean": 50.0,
+        "sample_sd": 2.0797,
+        "se": 0.9301,
+        "t_crit_95": 2.776445,
+        "ci95_half": 2.5823,
+        "ci95_low": 47.4177,
+        "ci95_high": 52.5823,
+        "min": 47.0588,
+        "max": 52.9412
+      },
+      "pass_rate_2": {
+        "n": 5.0,
+        "mean": 89.4118,
+        "sample_sd": 3.946,
+        "se": 1.7647,
+        "t_crit_95": 2.776445,
+        "ci95_half": 4.8996,
+        "ci95_low": 84.5121,
+        "ci95_high": 94.3114,
+        "min": 85.2941,
+        "max": 94.1176
+      }
+    },
+    "rust": {
+      "cases_per_run": 30,
+      "total_cases": 150,
+      "pass_rate_1": {
+        "n": 5.0,
+        "mean": 63.3333,
+        "sample_sd": 4.714,
+        "se": 2.1082,
+        "t_crit_95": 2.776445,
+        "ci95_half": 5.8532,
+        "ci95_low": 57.4801,
+        "ci95_high": 69.1866,
+        "min": 56.6667,
+        "max": 70.0
+      },
+      "pass_rate_2": {
+        "n": 5.0,
+        "mean": 92.6667,
+        "sample_sd": 2.7889,
+        "se": 1.2472,
+        "t_crit_95": 2.776445,
+        "ci95_half": 3.4628,
+        "ci95_low": 89.2038,
+        "ci95_high": 96.1295,
+        "min": 90.0,
+        "max": 96.6667
+      }
+    }
+  },
+  "runs": [
+    {
+      "run_id": "run_1",
+      "total_cases": 225,
+      "pass_rate_1": 44.8889,
+      "pass_rate_2": 84.8889,
+      "languages": {
+        "cpp": {
+          "total_cases": 26.0,
+          "pass_rate_1": 38.4615,
+          "pass_rate_2": 88.4615
+        },
+        "go": {
+          "total_cases": 39.0,
+          "pass_rate_1": 53.8462,
+          "pass_rate_2": 79.4872
+        },
+        "java": {
+          "total_cases": 47.0,
+          "pass_rate_1": 36.1702,
+          "pass_rate_2": 78.7234
+        },
+        "javascript": {
+          "total_cases": 49.0,
+          "pass_rate_1": 34.6939,
+          "pass_rate_2": 83.6735
+        },
+        "python": {
+          "total_cases": 34.0,
+          "pass_rate_1": 50.0,
+          "pass_rate_2": 94.1176
+        },
+        "rust": {
+          "total_cases": 30.0,
+          "pass_rate_1": 63.3333,
+          "pass_rate_2": 90.0
+        }
+      }
+    },
+    {
+      "run_id": "run_2",
+      "total_cases": 225,
+      "pass_rate_1": 45.7778,
+      "pass_rate_2": 84.4444,
+      "languages": {
+        "cpp": {
+          "total_cases": 26.0,
+          "pass_rate_1": 34.6154,
+          "pass_rate_2": 80.7692
+        },
+        "go": {
+          "total_cases": 39.0,
+          "pass_rate_1": 64.1026,
+          "pass_rate_2": 79.4872
+        },
+        "java": {
+          "total_cases": 47.0,
+          "pass_rate_1": 31.9149,
+          "pass_rate_2": 82.9787
+        },
+        "javascript": {
+          "total_cases": 49.0,
+          "pass_rate_1": 38.7755,
+          "pass_rate_2": 85.7143
+        },
+        "python": {
+          "total_cases": 34.0,
+          "pass_rate_1": 47.0588,
+          "pass_rate_2": 85.2941
+        },
+        "rust": {
+          "total_cases": 30.0,
+          "pass_rate_1": 63.3333,
+          "pass_rate_2": 93.3333
+        }
+      }
+    },
+    {
+      "run_id": "run_3",
+      "total_cases": 225,
+      "pass_rate_1": 42.2222,
+      "pass_rate_2": 84.4444,
+      "languages": {
+        "cpp": {
+          "total_cases": 26.0,
+          "pass_rate_1": 23.0769,
+          "pass_rate_2": 80.7692
+        },
+        "go": {
+          "total_cases": 39.0,
+          "pass_rate_1": 61.5385,
+          "pass_rate_2": 79.4872
+        },
+        "java": {
+          "total_cases": 47.0,
+          "pass_rate_1": 31.9149,
+          "pass_rate_2": 85.1064
+        },
+        "javascript": {
+          "total_cases": 49.0,
+          "pass_rate_1": 32.6531,
+          "pass_rate_2": 85.7143
+        },
+        "python": {
+          "total_cases": 34.0,
+          "pass_rate_1": 50.0,
+          "pass_rate_2": 85.2941
+        },
+        "rust": {
+          "total_cases": 30.0,
+          "pass_rate_1": 56.6667,
+          "pass_rate_2": 90.0
+        }
+      }
+    },
+    {
+      "run_id": "run_4",
+      "total_cases": 225,
+      "pass_rate_1": 46.6667,
+      "pass_rate_2": 85.3333,
+      "languages": {
+        "cpp": {
+          "total_cases": 26.0,
+          "pass_rate_1": 26.9231,
+          "pass_rate_2": 84.6154
+        },
+        "go": {
+          "total_cases": 39.0,
+          "pass_rate_1": 61.5385,
+          "pass_rate_2": 84.6154
+        },
+        "java": {
+          "total_cases": 47.0,
+          "pass_rate_1": 36.1702,
+          "pass_rate_2": 76.5957
+        },
+        "javascript": {
+          "total_cases": 49.0,
+          "pass_rate_1": 38.7755,
+          "pass_rate_2": 83.6735
+        },
+        "python": {
+          "total_cases": 34.0,
+          "pass_rate_1": 50.0,
+          "pass_rate_2": 91.1765
+        },
+        "rust": {
+          "total_cases": 30.0,
+          "pass_rate_1": 70.0,
+          "pass_rate_2": 96.6667
+        }
+      }
+    },
+    {
+      "run_id": "run_5",
+      "total_cases": 225,
+      "pass_rate_1": 45.3333,
+      "pass_rate_2": 84.8889,
+      "languages": {
+        "cpp": {
+          "total_cases": 26.0,
+          "pass_rate_1": 34.6154,
+          "pass_rate_2": 92.3077
+        },
+        "go": {
+          "total_cases": 39.0,
+          "pass_rate_1": 58.9744,
+          "pass_rate_2": 82.0513
+        },
+        "java": {
+          "total_cases": 47.0,
+          "pass_rate_1": 34.0426,
+          "pass_rate_2": 76.5957
+        },
+        "javascript": {
+          "total_cases": 49.0,
+          "pass_rate_1": 34.6939,
+          "pass_rate_2": 81.6327
+        },
+        "python": {
+          "total_cases": 34.0,
+          "pass_rate_1": 52.9412,
+          "pass_rate_2": 91.1765
+        },
+        "rust": {
+          "total_cases": 30.0,
+          "pass_rate_1": 63.3333,
+          "pass_rate_2": 93.3333
+        }
+      }
+    }
+  ]
+}
