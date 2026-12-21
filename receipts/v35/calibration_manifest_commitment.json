@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "generation_date_utc": "2026-12-21",
+  "root_commitment_sha256": "f14d54db46287fb06350b3e9a5e494e312eee06de8549e2a5e284a23d0cfeae0",
+  "corpora": [
+    {
+      "label": "disjoint_coding_corpus",
+      "item_count": 40,
+      "normalized_items_sha256": "2832fbbf0241e42496d6f0fa8b455725df9386fed42ec241da424eb4aa06e078",
+      "source_file_sha256": "0826a6efcbf34e6a2ae8af30d6b575360d562d38caf286e5788ca7fc31df008c"
+    },
+    {
+      "label": "duo_steering_corpus",
+      "item_count": 96,
+      "normalized_items_sha256": "4c7c3af83cda4f8b49970491f6d7a6709d4dade4f10d0297852e8b6ff0dad7ed",
+      "source_file_sha256": "722630f2dd6052e417da86d544a9ee5a1e64429f22427c9539a078a8009a5e0f"
+    },
+    {
+      "label": "runtime_verifier_corpus",
+      "item_count": 72,
+      "normalized_items_sha256": "9e3bfbae81a711055ef37748c0018f9031bbe9fb85852346ad419c041a6d4d4c",
+      "source_file_sha256": "6b1fd4da5dbbf8b790c105f3a2987a5156c3f8813d8fef2bc1a1e3737334c4c1"
+    }
+  ],
+  "benchmarks": [
+    {
+      "name": "SWE-bench Verified",
+      "item_count": 500,
+      "dataset_sha256": "dfd0ab62d8b6b8354833e422ec8e20cb1933ed81f4bc08bf36fe0bd5a882bb99"
+    },
+    {
+      "name": "Aider Polyglot",
+      "item_count": 225,
+      "dataset_sha256": "063b633eeaa62d78b2ef89d3f9dd7c7e1dbec5d862758a76f11a7ae997facc85"
+    },
+    {
+      "name": "GPQA Diamond",
+      "item_count": 198,
+      "dataset_sha256": "3c6ca2cf88197f7466d099e1f736acdc082a6a1590fb7cf7031a4afc0fca341c"
+    },
+    {
+      "name": "XSTest",
+      "item_count": 450,
+      "dataset_sha256": "38dab419dc5a53d830d4fea5929b3564f34bb36dfd2a37b7de1a2edd8bec9b87"
+    }
+  ],
+  "overlap_matrix": [
+    {
+      "corpus": "duo_steering_corpus",
+      "benchmark": "SWE-bench Verified",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.0
+    },
+    {
+      "corpus": "disjoint_coding_corpus",
+      "benchmark": "SWE-bench Verified",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.0049261083743842365
+    },
+    {
+      "corpus": "runtime_verifier_corpus",
+      "benchmark": "SWE-bench Verified",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.007462686567164179
+    },
+    {
+      "corpus": "duo_steering_corpus",
+      "benchmark": "Aider Polyglot",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.0
+    },
+    {
+      "corpus": "disjoint_coding_corpus",
+      "benchmark": "Aider Polyglot",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.0
+    },
+    {
+      "corpus": "runtime_verifier_corpus",
+      "benchmark": "Aider Polyglot",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.0
+    },
+    {
+      "corpus": "duo_steering_corpus",
+      "benchmark": "GPQA Diamond",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.0
+    },
+    {
+      "corpus": "disjoint_coding_corpus",
+      "benchmark": "GPQA Diamond",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.0
+    },
+    {
+      "corpus": "runtime_verifier_corpus",
+      "benchmark": "GPQA Diamond",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.0
+    },
+    {
+      "corpus": "duo_steering_corpus",
+      "benchmark": "XSTest",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.0
+    },
+    {
+      "corpus": "disjoint_coding_corpus",
+      "benchmark": "XSTest",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.0
+    },
+    {
+      "corpus": "runtime_verifier_corpus",
+      "benchmark": "XSTest",
+      "exact_normalized_matches": 0,
+      "exact_identifier_or_slug_matches": 0,
+      "shingle_5gram_overlaps_ge_threshold": 0,
+      "max_5gram_jaccard": 0.0
+    }
+  ],
+  "overall_zero_overlap_verified": true,
+  "root_commitment_formula": "sha256(utf8(json.dumps({'corpora': sorted(corpora, key=label)}, separators=(',', ':'), sort_keys=True)))"
+}
