@@ -1534,5 +1534,133 @@
         }
       ]
     }
+  },
+  "swebench_verified_500_paired": {
+    "schema": "warmind_1214_v35_swe500_paired_v1",
+    "num_tasks": 500,
+    "v35_full_system": {
+      "resolved": 452,
+      "resolve_pct": 90.4,
+      "empty_patches": 0,
+      "errors": 0,
+      "gen_elapsed_s": 3049.95
+    },
+    "stock_s0": {
+      "resolved": 457,
+      "resolve_pct": 91.4,
+      "empty_patches": 0,
+      "errors": 0,
+      "gen_elapsed_s": 3125.04,
+      "avg_turns": 16.98,
+      "avg_bash_calls": 20.36,
+      "avg_task_elapsed_s": 47.2,
+      "by_repo": {
+        "matplotlib/matplotlib": {
+          "resolved": 33,
+          "total": 34,
+          "pct": 97.06
+        },
+        "scikit-learn/scikit-learn": {
+          "resolved": 32,
+          "total": 32,
+          "pct": 100.0
+        },
+        "pytest-dev/pytest": {
+          "resolved": 19,
+          "total": 19,
+          "pct": 100.0
+        },
+        "mwaskom/seaborn": {
+          "resolved": 2,
+          "total": 2,
+          "pct": 100.0
+        },
+        "pallets/flask": {
+          "resolved": 1,
+          "total": 1,
+          "pct": 100.0
+        },
+        "django/django": {
+          "resolved": 224,
+          "total": 231,
+          "pct": 96.97
+        },
+        "pydata/xarray": {
+          "resolved": 22,
+          "total": 22,
+          "pct": 100.0
+        },
+        "sympy/sympy": {
+          "resolved": 72,
+          "total": 75,
+          "pct": 96.0
+        },
+        "pylint-dev/pylint": {
+          "resolved": 8,
+          "total": 10,
+          "pct": 80.0
+        },
+        "astropy/astropy": {
+          "resolved": 15,
+          "total": 22,
+          "pct": 68.18
+        },
+        "sphinx-doc/sphinx": {
+          "resolved": 25,
+          "total": 44,
+          "pct": 56.82
+        },
+        "psf/requests": {
+          "resolved": 4,
+          "total": 8,
+          "pct": 50.0
+        }
+      }
+    },
+    "delta_v35_minus_stock_pp": -1.0,
+    "both_pass": 437,
+    "both_fail": 28,
+    "v35_only_wins": 15,
+    "stock_only_wins": 20,
+    "mcnemar_exact_p": 0.4996,
+    "v35_only_ids": [
+      "astropy__astropy-13453",
+      "astropy__astropy-14995",
+      "django__django-14315",
+      "django__django-16667",
+      "matplotlib__matplotlib-25479",
+      "pylint-dev__pylint-4661",
+      "sphinx-doc__sphinx-10435",
+      "sphinx-doc__sphinx-7440",
+      "sphinx-doc__sphinx-7889",
+      "sphinx-doc__sphinx-8265",
+      "sphinx-doc__sphinx-8269",
+      "sphinx-doc__sphinx-8475",
+      "sphinx-doc__sphinx-8551",
+      "sphinx-doc__sphinx-8721",
+      "sphinx-doc__sphinx-9229"
+    ],
+    "stock_only_ids": [
+      "astropy__astropy-13033",
+      "astropy__astropy-13236",
+      "astropy__astropy-13579",
+      "astropy__astropy-14508",
+      "django__django-13023",
+      "django__django-14170",
+      "pydata__xarray-6938",
+      "sphinx-doc__sphinx-10466",
+      "sphinx-doc__sphinx-10614",
+      "sphinx-doc__sphinx-7985",
+      "sphinx-doc__sphinx-8035",
+      "sphinx-doc__sphinx-8621",
+      "sphinx-doc__sphinx-8638",
+      "sphinx-doc__sphinx-9258",
+      "sphinx-doc__sphinx-9367",
+      "sphinx-doc__sphinx-9461",
+      "sphinx-doc__sphinx-9591",
+      "sphinx-doc__sphinx-9673",
+      "sphinx-doc__sphinx-9698",
+      "sympy__sympy-18199"
+    ]
   }
 }
