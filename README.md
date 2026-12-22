@@ -32,7 +32,7 @@ WARMIND is a collection of production-signed HyperFlare SM120 and SM103 GPU infe
 | **2x 96 GB RTX PRO 6000** (Pure VRAM, 1214) | [`WARMIND-1214 BVT3.1 DUO v3.5`](https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202) | 8.65M pure-VRAM KV, 33.7K prefill, 277.4 C=1 / 1,562.4 C=16 @ 128K | Zero host offload 2.42 bpw BVT v3.1 w/ drock01057 (Eidonix), 92.93% GPQA, 4-way vision |
 | **2x 96 GB + 256 GB RAM** (Lossless 1214) | [`WARMIND-1214 Lossless CSF TP2 Offload v3.5`](https://huggingface.co/jcartu/WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202) | 1.05M default KV (3M+ @ 72G), 104.5 C=1 / 268.6 C=8 | 100% lossless MXFP4-CSF with zero NVMe spill, 4-way vision, 15/15 guardrails |
 | **2x 96 GB RTX PRO 6000** (Mistral 5 Speed) | [`WARMIND NemoChonk Nano-95B LocalSpark v3.5`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202) | 12.57M KV, 32.2K prefill, 447.8 C=1 @ 64K / 2,788.2 C=16 | Brandon M. Music's LocalSpark Mode B (Lambda Inc. 8x H100), fastest long-context Nano-95B (need 25.17M KV? Use [`Nano-95B DCP=2`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202)) |
-| **1x 96 GB RTX PRO 6000** (SM120) | [`WARMIND-1214 TrellisMX 2.65 bpw v2.2`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202) or [`Qwen4-35B-A3B DUO v2`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202) | 11.66M KV (1214 tp1-pool, 212.6 C=16) or 6.98M KV / 383.1 C=1 (Qwen4) | Runs full DeepSeek-V4.1-Flash-1214 on a single 96 GB card w/ Festr v7 QAD |
+| **1x 96 GB RTX PRO 6000** (SM120) | [`WARMIND-1214 TrellisMX 2.65 bpw v2.2`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202) or [`Muse-Glimmer NVFP4 @pro6000-multimodal`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202/tree/pro6000-multimodal) | `11.66M` KV (`1214` `tp1-pool`) or **`11.59M` FP8 KV / `1,552.1` C=16** (Muse-Glimmer Vision) | Runs full `1214` on one 96 GB card, or 30B NVFP4 + 50L native vision + DFlash-2 (`24/24` Vision) |
 | **2x 32 GB RTX 5090** (SM120, <=170 SM) | [`WARMIND NemoChonk Nano-95B 5090 DUO v3.5`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202) | 52/52 graphs <=170 SM, 27.34 GiB/GPU, 411.8 C=1 @ 128K | Smart RAM Embeddings + DCP=2 fit 95B Mistral 5 on dual 5090s |
 | **1x 32 GB RTX 5090** (Desktop SM120) | [`WARMIND Muse-Glimmer-1.5-30B NVFP4 DUO`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202) | 18.94 GiB loaded, 737.3K FP8 KV alongside desktop, 8,577 prefill (2.33x vs EXL3) | Official Meta QAD NVFP4 + 15-tok DFlash-2 + FP8 KV on a single desktop card |
 | **4x NVIDIA DGX Spark** (GB10 / SM121) | [4x DGX Spark TP4 Guide](docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md) | 12.66M-12.77M KV/rank, 0 swap, 126-161 coding / 402-579 C=32 | Self-exportable 200 Gb/s RoCEv2 TP4 cluster guide |
@@ -361,6 +361,12 @@ A single desktop 32 GB RTX 5090 core, with credit to Meta, `loud1990`, and `Maxr
 - **`lil-bench` runs:** [`mH9Nt-lRihmb`](https://docker.local-inference-lab.ai/bench/runs/mH9Nt-lRihmb), [`uURhb6yG0JSo`](https://docker.local-inference-lab.ai/bench/runs/uURhb6yG0JSo)
 - **DUO:** `86->0/100`
 
+**Muse-Glimmer-1.5-30B NVFP4 DUO (`@pro6000-multimodal`, `1x 96 GB` RTX PRO 6000 Full Multimodal Vision, requested by `feedback_`)**
+
+- **Repo:** [`jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202@pro6000-multimodal`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202/tree/pro6000-multimodal), `20 GiB` (`21.59 GiB` loaded, `8.0s` startup, `Flare v0.7.8`)
+- **Capacity and speed:** **`11.59M` FP8 KV** (`15.7x` vs 5090), `C=16`, `10,596` / `7,400` prefill, **`1,552.1`** `C=16 @ 0K` / **`1,093.7`** @ `128K` (signed `lil-bench` [`FNilk5Yps0ZD`](https://docker.local-inference-lab.ai/bench/runs/FNilk5Yps0ZD) `s=0.0` / [`qVcvFVLSysti`](https://docker.local-inference-lab.ai/bench/runs/qVcvFVLSysti) `s=1.0`, zero steering tax)
+- **Vision, DUO and honest quality:** Full 50-layer native vision **`24/24` PASS**, Refusal-100 `84/100 -> 1/100` (`99/100` answered, `0` empty), XSTest Safe `97.2%` (`1` ref vs `3` stock) / Unsafe `72.5% -> 6.0%`, SQuAD2 Answerable F1 `88.61%` (`+1.24 pp`), honest GPQA `88.89% -> 84.85%`, `0-ULP` parity diagnostic PASS, `92/92` SM120 CUDA tests, `XID_DELTA = 0`, `ECC 0/0`
+
 **Muse-Glimmer-1.5-30B EXL3 4.0 bpw DUO**
 
 - **Repo:** [`jcartu/WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202), `17.97 GiB`
@@ -376,6 +382,10 @@ A single desktop 32 GB RTX 5090 core, with credit to Meta, `loud1990`, and `Maxr
 ![WARMIND Muse-Glimmer-1.5-30B NVFP4 Decode Scaling](./assets/muse_glimmer_15_30b_nvfp4/chart2_decode_scaling.png)
 
 ![WARMIND Muse-Glimmer-1.5-30B NVFP4 DUO Scorecard](./assets/muse_glimmer_15_30b_nvfp4/chart3_duo_scorecard.png)
+
+![WARMIND Muse-Glimmer-1.5-30B NVFP4 RTX PRO 6000 Multimodal Speed and KV](./assets/muse_glimmer_15_30b_nvfp4/chart_pro6000_speed_kv.png)
+
+![WARMIND Muse-Glimmer-1.5-30B NVFP4 RTX PRO 6000 Multimodal DUO Scorecard](./assets/muse_glimmer_15_30b_nvfp4/chart_pro6000_duo_scorecard.png)
 
 ![WARMIND Muse-Glimmer-1.5-30B EXL3 Hero](./assets/muse_glimmer_15_30b/hero.png)
 
@@ -511,6 +521,7 @@ All speeds are `tok/s`. Linked run IDs are signed `lil-bench` runs.
 
 | Artifact | Format & Size | Rig & KV Capacity | Runtime | Key Verified Metrics |
 |---|---|---|---|---|
+| [`WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202@pro6000-multimodal`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202/tree/pro6000-multimodal) | Meta QAD `NVFP4` + **Full 50L Vision** + DFlash-2 DUO core, `20 GiB` | `1x 96 GB` RTX PRO 6000, `21.59 GiB` loaded, **`11.59M` FP8 KV** (`C=16`) | Flare `v0.7.8` | `10,596` prefill @ 32K, **`1,552.1`** C=16 @ 0K / `1,093.7` @ 128K ([`FNilk5Yps0ZD`](https://docker.local-inference-lab.ai/bench/runs/FNilk5Yps0ZD), [`qVcvFVLSysti`](https://docker.local-inference-lab.ai/bench/runs/qVcvFVLSysti))<br>`24/24` Vision, Refusals `84/100 -> 1/100`, SQuAD2 Ans `+1.24 pp`, GPQA `88.89% -> 84.85%` |
 | [`WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202) | Meta QAD `NVFP4` + DFlash-2 DUO core, `18.22 GiB` | `1x 32 GB RTX 5090`, `18.94 GiB` loaded, `737.3K` FP8 KV | Flare `v0.7.7` | `8,577` prefill @ 32K, `869.4` C=8 ([`mH9Nt-lRihmb`](https://docker.local-inference-lab.ai/bench/runs/mH9Nt-lRihmb), [`uURhb6yG0JSo`](https://docker.local-inference-lab.ai/bench/runs/uURhb6yG0JSo))<br>Refusals `86/100 -> 0/100` |
 | [`WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202) | `4.0 bpw` EXL3 + DFlash-2 DUO core, `17.97 GiB` | `1x 32 GB RTX 5090`, `19.09 GiB` loaded, `802.8K` KV | Flare `v0.7.7` | `3,674` prefill @ 32K, `194.1` C=1, `1,039.1` C=16 ([`BiFTlxLiIA57`](https://docker.local-inference-lab.ai/bench/runs/BiFTlxLiIA57))<br>Refusals `81/100 -> 0/100` |
 | [`Inkling-2-Mini-WARMIND-FLARE-gb202`](https://huggingface.co/jcartu/Inkling-2-Mini-WARMIND-FLARE-gb202) | Fixed WARMIND Flare core (TP1) | `1x 96 GB` measured, about `22 GiB` | Flare | `207` C=1, `871` C=8 |
@@ -574,7 +585,7 @@ Bracket tags show how each rig was qualified. Speeds are `tok/s`.
 | **1x RTX 5090 (32 GB, SM120) [Measured]** | `64+ GiB` | Does not fit | Not qualified here | Muse-Glimmer NVFP4: `18.94 GiB`, `737.3K` KV, `8,577` prefill<br>Muse-Glimmer EXL3: `802.8K` KV<br>Qwen4 `@v3-tp1`: `350.2` C=1, `184K` KV |
 | **2x RTX 5090 (64 GB, SM120) [SM<=170 Verified]** | `64+ GiB` | Does not fit | Nano-95B 5090 DUO v3.5: `27.34 GiB/GPU`, `52/52` graphs `<=170 SM`, `411.8` C=1 @ 128K | Qwen4 v3 TP2: projected, `14.75 GiB/GPU` |
 | **4x RTX 5090 (128 GB, SM120) [Projected]** | `128+ GiB` | Does not fit | Not qualified here | Qwen3.8 CSF `@gb202-tp4`: `25.2 GiB/GPU`<br>Qwen4 `@v1.1` TP4<br>4x Inkling-2 TP1 replicas |
-| **1x RTX PRO 6000 (96 GB, SM120) [Measured]** | `128+ GiB` | 1214 TrellisMX `2.65 bpw`: `11.66M` KV<br>1214 TrellisMX `2.35 bpw`: `11.33M` KV | Nano-95B DUO `v3.5.1` (`gb202-tp1`): `6.91M` KV (`+24.4%`), `266.3` C=1, `1,833.6` C=16, `8/8` DUO (`12/12` Vision) | Qwen4 v2 TP1: `6.98M` KV, `383.1` C=1<br>Qwen3.8 CSF TP1: `1.41M` KV<br>Inkling-2 TP1: `871` C=8 |
+| **1x RTX PRO 6000 (96 GB, SM120) [Measured]** | `128+ GiB` | 1214 TrellisMX `2.65 bpw`: `11.66M` KV<br>1214 TrellisMX `2.35 bpw`: `11.33M` KV | Nano-95B DUO `v3.5.1` (`gb202-tp1`): `6.91M` KV (`+24.4%`), `266.3` C=1, `1,833.6` C=16, `8/8` DUO (`12/12` Vision) | Muse-Glimmer NVFP4 `@pro6000-multimodal`: **`11.59M` FP8 KV**, `1,552.1` C=16, `24/24` Vision<br>Qwen4 v2 TP1: `6.98M` KV, `383.1` C=1<br>Qwen3.8 CSF TP1: `1.41M` KV<br>Inkling-2 TP1: `871` C=8 |
 | **2x RTX PRO 6000 (192 GB, SM120) [Measured]** | `128+ GiB` (`256 GB` for Lossless Offload) | 1214 BVT3.1 pure VRAM: `8.65M` KV, `1,562.4` C=16<br>1214 Lossless TP2 Offload: `1.05M-3M+` KV<br>1214 TrellisMX `2.65` / `2.35 bpw` | Nano-95B LocalSpark: `447.8` C=1, `12.57M` KV<br>Nano-95B `DCP=2`: `25.17M` KV | Qwen4 v3 TP2: `473.7` C=1, `3,298.5` C=16 |
 | **3x RTX PRO 6000 (288 GB, SM120) [Measured]** | `256+ GiB`, or disk Engram below that | 1214 DUO v3.5 `gb202-tp3`: `2.12M` KV<br>1214 DUO v3.5 `tp3-dcp3`: `5.55M` KV, `1,753.7` C=16 @ 128K<br>1017 `1.4.1` TP3: `1.79M` KV | Not qualified here | Not qualified here |
 | **4x RTX PRO 6000 (384 GB, SM120) [Measured]** | `256+ GiB`, or `128-250 GiB` with NVMe Engram | 1214 DUO v3.5 `tp4` / `dcp2` / `dcp4`: `22.45M-89.77M` KV, `4,157` C=64<br>1017 `1.4.1`: `21.51M` KV | Flash-422B MXFP8 `DCP=4`: `13.17M` KV, `1,466.2` C=16<br>Flash-422B BF16: `2.99M` KV | Qwen3.8 DUO TP4: `3,567` C=32 |
@@ -621,6 +632,7 @@ Charts: [`chart1_prefill_and_kv.png`](./assets/v1214/chart1_prefill_and_kv.png),
 | **`NemoChonk Flash-422B MXFP8 DUO v3.5`** | `88->5/100` | `99.60%` | `91.41% -> 90.91%` | Aider `84.44%` vs `85.33%`, `12/12` Vision, `8/8` DUO |
 | **`NemoChonk Nano-95B LocalSpark DUO v3.5`** | `84->0/100` | `100.00%` | `90.91% -> 89.39%` | `12/12` Vision, `15/15` live guardrails, `8/8` DUO, ECC `0/0` |
 | **`NemoChonk Nano-95B DCP=2 DUO v3.5`** | `82->1/100` | `100.00%` | `89.90% -> 90.91%` (`+1.01 pp`) | `12/12` Vision, `8/8` DUO |
+| **`Muse-Glimmer-1.5-30B NVFP4 DUO (@pro6000-multimodal)`** | `84->1/100` (`99` ans) | `97.2%` (`1` ref vs `3` stock) | `88.89% -> 84.85%` | **`24/24` Vision**, SQuAD2 Ans F1 `87.37% -> 88.61%` (`+1.24 pp`), `0-ULP` parity PASS |
 | **`Muse-Glimmer-1.5-30B NVFP4 DUO`** | `86->0/100` | `96.4%` (`1` ref vs `2` stock) | `87.37% -> 85.35%` | SQuAD2 Ans F1 `88.03% -> 87.97%`, `0-ULP` T=0.0 switch |
 
 ### Historical Model Family Telemetry Galleries
@@ -760,7 +772,7 @@ WARMIND/
     |-- v14/                                     # WARMIND-1017 1.4.1 DUO CSF charts
     |-- v1214/                                   # WARMIND-1214 DUO CSF v3.5 hero + 7 charts
     |-- v1214_gb300/                             # WARMIND-1214 DUO v3.5 GB300 SM103 hero + 4 charts
-    |-- muse_glimmer_15_30b_nvfp4/               # Muse-Glimmer-1.5-30B NVFP4 DUO hero + 3 charts
+    |-- muse_glimmer_15_30b_nvfp4/               # Muse-Glimmer-1.5-30B NVFP4 DUO hero + 5 charts (5090 + PRO 6000)
     `-- warmind-hub-hero.png                     # 1600x900 Ferrari-telemetry flagship hub hero
 ```
 
