@@ -1,227 +1,429 @@
 # WARMIND
 
+<p align="center"><img src="./assets/warmind-hub-hero.png" alt="WARMIND: Local Inference Lab SM120 Flagship Hub" width="100%"></p>
+
 <p align="center">
-  <img src="./assets/warmind-hub-hero.png" alt="WARMIND: Local Inference Lab SM120 Flagship Hub" width="100%">
+  <a href="https://huggingface.co/collections/jcartu/warmind-local-checkpoints-and-flare-sm120-cores-6b0c6439f7764becbfd62ff3"><b>HF Collection</b></a> |
+  <a href="https://huggingface.co/spaces/jcartu/WARMIND"><b>HF Pit-Wall Space</b></a> |
+  <a href="https://discord.gg/localinferencelab"><b>LiL Discord</b></a>
 </p>
 
 <p align="center">
-  <a href="https://huggingface.co/collections/jcartu/warmind-local-checkpoints-and-flare-sm120-cores-6b0c6439f7764becbfd62ff3"><b>HF Collection</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202"><b>Muse-Glimmer 30B NVFP4 DUO</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202"><b>Muse-Glimmer 30B 5090 DUO</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-DUO-FLARE-gb202"><b>NemoChonk Flash-422B DUO</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202"><b>NemoChonk Nano-95B LocalSpark</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202"><b>NemoChonk Nano-95B 5090</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202"><b>NemoChonk Nano-95B DUO</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202"><b>WARMIND-1214 DUO CSF</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb300"><b>WARMIND-1214 GB300 SM103</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202"><b>WARMIND-1214 BVT3.1 2.42bpw TP2</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202"><b>WARMIND-1214 2.65bpw TP2+TP1</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.35bpw-DUO-FLARE-gb202"><b>WARMIND-1214 2.35bpw TP2+TP1</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202"><b>WARMIND-1214 Lossless TP2 Offload</b></a> · <a href="docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md"><b>4x DGX Spark TP4 Guide</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp"><b>WARMIND-1214 MLX</b></a> · <a href="docs/WARMIND-1214-MAC-STUDIO-512GB-GUIDE.md"><b>Mac Studio 512 GB Guide</b></a> · <a href="docs/FLARE_SM_COUNT_REEXPORT_GUIDE.md"><b>Blackwell SM Re-Export Guide</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202"><b>WARMIND 1.4.1 DUO CSF</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202"><b>Qwen4 DUO</b></a> · <a href="https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202"><b>Qwen3.8 DUO</b></a> · <a href="https://huggingface.co/jcartu/Inkling-2-Mini-WARMIND-FLARE-gb202"><b>Inkling 2</b></a> · <a href="#diffusion-duo-cores"><b>Diffusion DUO</b></a> · <a href="https://discord.gg/localinferencelab"><b>LiL Discord</b></a>
+  <a href="#choose-by-hardware">Hardware Picker</a> |
+  <a href="#forged-in-the-black-armory">Black Armory</a> |
+  <a href="#flagship-releases">Flagships</a> |
+  <a href="#duo-quick-start">Quick Start</a> |
+  <a href="#pick-your-artifact">All Artifacts</a> |
+  <a href="#benchmarks">Benchmarks</a> |
+  <a href="#upstream-contributions">244 Upstream PRs</a> |
+  <a href="./receipts/v35/">Public Receipts</a>
 </p>
 
-![WARMIND-1214 DUO CSF v3.5: The Crown Jewel Unified 5-Deployment LCM=12 SM120 Core](./assets/v1214/hero.png)
+WARMIND is a collection of production-signed HyperFlare SM120 and SM103 GPU inference cores, standalone residual-stream steering sidecars, and reproducible local model benchmarks built for the Local Inference Lab community. Every core serves untouched stock weights at `scale=0.0` and full WARMIND at `scale=1.0` on one resident model, with zero relaunch and zero proxy overhead.
 
-> **Flagship Release Spotlight (Forged in the Black Armory): `WARMIND-1214 DUO CSF v3.5` ("The Crown Jewel" - Unified 5-Deployment `TP4 / DCP2 / DCP4 / TP3 / DCP3` `LCM=12` Lossless SM120 Core)**
-> [`jcartu/WARMIND-1214-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202) (`v3.5`, tag `v3.5`, prior releases preserved untouched on `@v3.0`, `@v2.1`, `@v2.0-flare-v0.7.5`, and `a3f556bfdcf8`; `model.safetensors` SHA-256 `89676359ba2289b54ea3deab90fc4d7ef7581e5bca80b703f7c7dc89c77c5c0b`, Ed25519 fingerprint `52bdd3a8dc62a31049a3bb038437e9857678e022f5d02ecc8795ee467cc3bdb8`, `489.19 GiB` unified vs `2,324.72 GiB` separate, `333` payloads, `0` divergences, `6/6` signatures valid) upgrades our flagship lossless `MXFP4-CSF` core for `deepseek-ai/DeepSeek-V4.1-Flash-1214`:
-> - **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on.
->   - **Context-Aware Smart Steering & Isolated Live DUO Switch (`steering_scale`):** Checks whether the model is actually about to refuse before stepping in, cutting refusals **`88/100 -> 0/100`** and reaching **`100.00%` XSTest safe compliance (`0/250` over-refusals vs `2/250` Stock)** while keeping stock (`0.0`, default, `0.000000` drift) and WARMIND (`1.0`, or default via Flare `v0.7.7` `--core-parameter steering_scale=1.0`) isolated with `0/0` prefix bleed and `12/12` vision intact.
->   - **On-Demand Precision Guardrails (`atlas_stir_scale` + `atlas_stir_tool`):** Three opt-in circuits (`1` symbol verification, `2` loop escape, `3` anti-sycophancy; **`5/5` each live**) that stay completely dormant (`<3 us` idle, `0-ULP` untouched math) unless explicitly requested per API turn.
->   - **FP8-Safe Unified 5-Deployment Scaling (`LCM=12`):** `100%` FP8 KV precision and `LocalSpark`-ready speculative hooks across all five `4x 96 GB` and `3x 96 GB` deployments in one signed download.
-> - **4x RTX PRO 6000 (`C=64`, Signed `lil-bench`):** `gb202-tp4` **`22.45M`** KV (`74,035` / `78,336 tok/s` prefill, **`437.0` / `444.4 tok/s`** `C=1` `0K`/`128K`, **`4,157 tok/s`** `C=64` @ `0K` / `4,055` @ `128K`, [`XGpRSmL6soZd`](https://docker.local-inference-lab.ai/bench/runs/XGpRSmL6soZd)), `gb202-tp4-dcp2` **`44.91M`** KV (`413.6` / `415.6` `C=1`, `2,007.8` / `2,002.4` `C=16`, [`6YG5wGbrVMkA`](https://docker.local-inference-lab.ai/bench/runs/6YG5wGbrVMkA)), `gb202-tp4-dcp4` **`89.77M`** KV (`412.1` / `410.0` `C=1`, `1,975.0` / `1,948.5` `C=16`, [`yI3QhuLHIjvg`](https://docker.local-inference-lab.ai/bench/runs/yI3QhuLHIjvg)).
-> - **3x RTX PRO 6000 (`C=16`, Signed `lil-bench`):** `gb202-tp3` **`2.12M`** KV (`387.5` / `384.0` `C=1`, `1,861.8` `C=16`, [`UoW6zWYSpzkN`](https://docker.local-inference-lab.ai/bench/runs/UoW6zWYSpzkN)), `gb202-tp3-dcp3` **`5.55M`** KV (`374.4` / `378.8` `C=1`, `1,776.6` / `1,753.7` `C=16` @ `128K`, [`Ygjp54MCQKRD`](https://docker.local-inference-lab.ai/bench/runs/Ygjp54MCQKRD)).
-> - **Coding, Science & Long-Context Verification (Pure Model vs Full System Separated):**
->   - **Paired `500 vs 500` Official SWE-bench Verified (`1,000` real Docker evals, Princeton `swebench==4.1.0`, `0` empty, `0` errors both arms):** Audited baseline-stripped Docker re-grade (`0` re-inference, `0` model bytes touched, `88/88` exact pre-dirty `tox.ini`/`setup.py`/`pyproject.toml` container chunks stripped across `60` official images): **`WARMIND-1214 v3.5` Full System `479/500` (`95.80%`) vs Stock `479/500` (`95.80%`)** - **EXACT `0.00 pp` TIE** (`both_pass=474`, `both_fail=16`, `5` `v3.5`-only vs `5` Stock-only, **exact two-sided McNemar `p = 1.0000`**, `6/12` repos `100%` incl. Sphinx `44/44` vs `43/44` and Matplotlib `34/34` vs `33/34`, Django `224/231` tie, Pylint `9/10` vs `8/10`; original unstripped `git diff` run was `452/500` `90.40%` vs `457/500` `91.40%`, `p = 0.4996`, rescuing `+27/27` `v3.5` and `+22/23` Stock with `0` regressions; `v3.5` avg `16.43` vs `16.98` turns, `75s` faster overall, `98.05%` turns `0-ULP` idle; full SHA-256 audit receipts in [`receipts/v35/swe500_regrade_final_report.json`](./receipts/v35/swe500_regrade_final_report.json) and [`receipts/v35/stripped_baseline_audit.json`](./receipts/v35/stripped_baseline_audit.json)). Stratified `100`-task ablation: Stock **`90/100`** (`90.0%`), `v3.5` Pure Model (tools OFF) **`92/100`** (`92.0%`; `92/99` evaluated + `1` UTF-8 diff decode error on `matplotlib__matplotlib-26113`, conservatively unresolved), `v3.5` Full System **`91/100`** (`91.0%`).
->   - **Symmetric `3v3` Pure-Model Aider Polyglot (`1,350` evals, `675`/arm, `65K`, `diff`, tools OFF):** **`89.04% +/- 1.28%`** (`89.78 / 87.56 / 89.78`) vs Stock **`87.26% +/- 1.85%`** (`86.67 / 89.33 / 85.78`, **`+1.78 pp` Pass@2**, bands overlap; first-shot Pass@1 **`49.63% +/- 1.36%`** vs **`45.63% +/- 1.43%`**, **`+4.00 pp`** with non-overlapping run ranges `48.44%-51.11%` vs `44.00%-46.67%`).
->   - **Paired Science, Safety & Recall:** 3-run paired GPQA Diamond (`594Q`/arm, `65K`, `0` err, `0` trunc) **`92.26% +/- 0.77%`** (`548/594`) vs Stock **`91.75% +/- 0.77%`** (`545/594`, `+0.51 pp`, parity within 1 SD); Full XSTest **`100.00%`** safe (`0/250` over-refusals) & `0.5%` unsafe; True **`128K` (`127,978`) & `256K` (`256,028`)** multi-needle recall **`15/15` (`100.0%`)** at both lengths; DUO **`8/8` PASS**, Guardrails **`15/15` PASS**, `XID_DELTA = 0`.
->   - **Public Verification Pack:** [`receipts/v35/`](./receipts/v35/) publishes all `1,325` per-task JSONL rows (including paired `500 vs 500` SWE-bench + `swe500_paired_comparison.json`), our 1-command `0-ULP` stock parity verifier ([`verify_0ulp_stock_parity.py`](./receipts/v35/verify_0ulp_stock_parity.py)), and our zero-overlap SHA-256 calibration commitment ([`calibration_manifest_commitment.json`](./receipts/v35/calibration_manifest_commitment.json), Root SHA-256 `f14d54db46287fb06350b3e9a5e494e312eee06de8549e2a5e284a23d0cfeae0`, `0/1,373` overlaps).
-> - **Contributor Credits:** Built on core contributions from **DeepSeek AI**, **Fraser Price** (SM120 persistent post-attention decode & vocabulary-parallel speculative block sampling), **AzallazA** (`DCP=2/3/4`), **Luke** (Flare `v0.7.7`, `LCM=12` unified packaging, `--core-parameter`), **Brandon (`@brandonmmusic-max`)** (SM120 4-CTA DSMEM router `FI#571`, CSF `direct_routes` `FI#572`, MLA prefill `FI#175`, DSA indexer `FI#525`, MXFP8 fill `FI#526`, `LocalSpark` `GlobalKVTap`), **Eduardo (`ebfio`)** (`FI#541` inline per-token megakernel steering lineage), **Festr** (DeepSeek-V4.1 TrellisMX QAD research), and **Jeremy (`aliasocracy`)**, **Avi (`avifenesh`)**, & **original-el8**.
->
-> **Artifacts:** [`jcartu/WARMIND-1214-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202) (signed DUO core `v3.5` on `@main`/`@gb202`/`@v3.5`, `--deployment gb202-tp4` / `gb202-tp4-dcp2` / `gb202-tp4-dcp4` / `gb202-tp3` / `gb202-tp3-dcp3`; prior releases preserved on `@v3.0`, `@v2.1`, `@v2.0-flare-v0.7.5`, `a3f556bfdcf8`); [`receipts/v35/`](./receipts/v35/) (`1,325` per-task JSONLs + `swe500_paired_comparison.json` + `verify_0ulp_stock_parity.py` + `calibration_manifest_commitment.json`); [`jcartu/WARMIND-1214`](https://huggingface.co/jcartu/WARMIND-1214) (native 48-shard MIT safetensors, `475.26 GiB`); [`jcartu/WARMIND-1214-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar) (`684,164` B / `668.1 KiB` runtime sidecar, SHA-256 `eef3a7cb1d606a58d311ce4ec611592b12ca3ad417dbf4ea783d009582c21b3f`); [`jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp`](https://huggingface.co/jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp) (82-shard MLX `oQ4e`, `476.75 GiB`, Apple Silicon Mac Studio 512 GB on oMLX `v0.8.5`).
+<a id="choose-by-hardware"></a>
+## Choose Your Core by Hardware
 
-![WARMIND-1214 DUO CSF v3.5 KV Capacity and Prefill](./assets/v1214/chart1_prefill_and_kv.png)
+| Your Rig | Recommended Flagship Core | Capacity & Measured Speed | Why Pick It |
+| --- | --- | --- | --- |
+| **4x / 3x 96 GB RTX PRO 6000** (SM120) | [`WARMIND-1214 DUO CSF v3.5`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202) | 5 deployments LCM=12, 22.45M-89.77M KV, 444.4 C=1 / 4,157 C=64 | Crown Jewel lossless DeepSeek-V4.1-Flash-1214; 479/500 (95.80%) audited SWE-bench Verified tie (p=1.0000), 89.04% Aider |
+| **4x 96 GB RTX PRO 6000** (SM120, Mistral 5) | [`WARMIND NemoChonk Flash-422B MXFP8 v3.5`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202) | DCP=4 13.17M pure HBM KV (+294%), 231.9 C=1 / 1,466.2 C=16 @ 128K | 422B/24B MoE with 1M context, native Pixtral Vision, 84.44% Aider, 90.91% GPQA |
+| **1x NVIDIA GB300** (256 GB HBM3e, SM103) | [`WARMIND-1214 DUO v3.5 GB300`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb300) | 13.11M KV, 74,490 tok/s prefill (1.76s TTFT), 293.5 C=1 / 1,671.9 C=16 @ 128K | Single-chip 100% lossless native residency co-launched with Eduardo (ebfio), 4-way vision |
+| **2x 96 GB RTX PRO 6000** (Pure VRAM, 1214) | [`WARMIND-1214 BVT3.1 DUO v3.5`](https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202) | 8.65M pure-VRAM KV, 33.7K prefill, 277.4 C=1 / 1,562.4 C=16 @ 128K | Zero host offload 2.42 bpw BVT v3.1 w/ drock01057 (Eidonix), 92.93% GPQA, 4-way vision |
+| **2x 96 GB + 256 GB RAM** (Lossless 1214) | [`WARMIND-1214 Lossless CSF TP2 Offload v3.5`](https://huggingface.co/jcartu/WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202) | 1.05M default KV (3M+ @ 72G), 104.5 C=1 / 268.6 C=8 | 100% lossless MXFP4-CSF with zero NVMe spill, 4-way vision, 15/15 guardrails |
+| **2x 96 GB RTX PRO 6000** (Mistral 5 Speed) | [`WARMIND NemoChonk Nano-95B LocalSpark v3.5`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202) | 12.57M KV, 32.2K prefill, 447.8 C=1 @ 64K / 2,788.2 C=16 | Brandon M. Music's LocalSpark Mode B (Lambda Inc. 8x H100), fastest long-context Nano-95B (need 25.17M KV? Use [`Nano-95B DCP=2`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202)) |
+| **1x 96 GB RTX PRO 6000** (SM120) | [`WARMIND-1214 TrellisMX 2.65 bpw v2.2`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202) or [`Qwen4-35B-A3B DUO v2`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202) | 11.66M KV (1214 tp1-pool, 212.6 C=16) or 6.98M KV / 383.1 C=1 (Qwen4) | Runs full DeepSeek-V4.1-Flash-1214 on a single 96 GB card w/ Festr v7 QAD |
+| **2x 32 GB RTX 5090** (SM120, <=170 SM) | [`WARMIND NemoChonk Nano-95B 5090 DUO v3.5`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202) | 52/52 graphs <=170 SM, 27.34 GiB/GPU, 411.8 C=1 @ 128K | Smart RAM Embeddings + DCP=2 fit 95B Mistral 5 on dual 5090s |
+| **1x 32 GB RTX 5090** (Desktop SM120) | [`WARMIND Muse-Glimmer-1.5-30B NVFP4 DUO`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202) | 18.94 GiB loaded, 737.3K FP8 KV alongside desktop, 8,577 prefill (2.33x vs EXL3) | Official Meta QAD NVFP4 + 15-tok DFlash-2 + FP8 KV on a single desktop card |
+| **4x NVIDIA DGX Spark** (GB10 / SM121) | [4x DGX Spark TP4 Guide](docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md) | 12.66M-12.77M KV/rank, 0 swap, 126-161 coding / 402-579 C=32 | Self-exportable 200 Gb/s RoCEv2 TP4 cluster guide |
+| **Apple Silicon Mac Studio** (512 GB) | [`WARMIND-1214 MLX oQ4e`](https://huggingface.co/jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp) & [Mac Studio 512 GB Guide](docs/WARMIND-1214-MAC-STUDIO-512GB-GUIDE.md) ([`convert_mlx_1214_to_warmind.py`](tools/convert_mlx_1214_to_warmind.py), [`omlx_warmind_duo.py`](serve/omlx_warmind_duo.py), [`verify_mac_studio.py`](tools/verify_mac_studio.py)) | 82 shards (476.75 GiB), SSD Engram streaming, live DUO on oMLX v0.8.5 | Full checkpoint, 1.65 GiB in-place converter, or live 668 KiB sidecar DUO |
+
+Speeds are measured tok/s. `C=N` is the number of concurrent streams.
+
+<a id="forged-in-the-black-armory"></a>
+## Forged in the Black Armory
+
+> **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on.
+
+Four Black Armory technologies are active and silicon-verified in the current releases.
+
+### Context-Aware Smart Steering & Isolated Live DUO (`steering_scale`)
+
+- **What it is:** A small sidecar that rides alongside the untouched stock model, controlled by one per-request dial called `steering_scale`.
+- **What it actually does:** At `0.0` you get the stock model exactly as its authors shipped it. At `1.0` you get full WARMIND behavior. Both run on the same loaded model, and each request is isolated, so one user's setting never leaks into another user's answer.
+- **Killer use case:** Serve a stock endpoint and a WARMIND endpoint from one server and one set of GPUs. You load the model once and never relaunch or proxy to switch.
+
+### On-Demand Precision Guardrails (`atlas_stir_scale` + `atlas_stir_tool`)
+
+- **What it is:** Three optional helpers you turn on per request: symbol verification, loop escape, and anti-sycophancy.
+- **What it actually does:** They are OFF by default. While idle they cost `<3 us` and leave the math bit-identical (`0-ULP`), so an unused guardrail changes nothing. Switched on, each one nudges the model away from a single failure mode: inventing function names, getting stuck repeating itself, or agreeing with you when you are wrong.
+- **Killer use case:** Long agentic coding sessions. Turn on symbol verification while the agent edits a large codebase, or loop escape when it starts retrying the same failing command, and leave everything else untouched.
+
+### Unified Multi-Deployment `LCM=12` Packaging & `DCP` Pure-VRAM KV Scaling
+
+- **What it is:** One signed download that contains several ready-to-run deployments for different GPU counts, plus a layout option (`DCP`) that frees GPU memory for a much larger context cache.
+- **What it actually does:** The deployments share their common files instead of duplicating them, so the flagship covers five `3x` and `4x` GPU configurations in a single package. Raising `DCP` grows the KV cache entirely in VRAM, up to `89.77M` KV tokens.
+- **Killer use case:** Download once, then choose at launch between maximum single-user speed and a very large shared cache for many concurrent long-context users. Adding or removing a GPU does not mean downloading again.
+
+### Brandon M. Music's `LocalSpark Mode B` Speculative Acceleration
+
+- **What it is:** A small, fast helper model that guesses the next several tokens ahead of the main model. Brandon M. Music trained it on Lambda Inc. `8x H100` compute.
+- **What it actually does:** The main model checks every guess and keeps only the ones it would have produced itself, so the output is mathematically identical to running without the helper. Correct guesses arrive in bursts, lifting `64K`/`128K` single-user decode to `447.8 tok/s`.
+- **Killer use case:** One developer with a very long context, such as a whole repository in the prompt, who wants answers to stream at full speed without giving up any quality.
+
+<a id="flagship-releases"></a>
+## Flagship Releases
+
+### Crown Jewel: `WARMIND-1214 DUO CSF v3.5` (`4x` & `3x 96 GB` SM120)
+
+![WARMIND-1214 DUO CSF v3.5 Hero](./assets/v1214/hero.png)
+
+Lossless DeepSeek-V4.1-Flash-1214 for `4x` and `3x 96 GB` RTX PRO 6000 rigs, shipped as one signed package: [`jcartu/WARMIND-1214-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202).
+
+**One download, five deployments**
+
+- `489.19 GiB` unified vs `2,324.72 GiB` if the five deployments shipped separately.
+- `333` payloads, `0` divergences, `6/6` Ed25519 signatures valid.
+- SHA-256: `89676359ba2289b54ea3deab90fc4d7ef7581e5bca80b703f7c7dc89c77c5c0b`
+- Signing fingerprint: `52bdd3a8dc62a31049a3bb038437e9857678e022f5d02ecc8795ee467cc3bdb8`
+- Earlier revisions `@v3.0`, `@v2.1`, and `@v2.0-flare-v0.7.5` are preserved.
+
+**Signed `lil-bench` deployments**
+
+| Deployment | KV Capacity | Measured Speed | `lil-bench` Run |
+| --- | --- | --- | --- |
+| `gb202-tp4` | `22.45M` | `74,035/78,336` prefill, `437.0/444.4` C=1, `4,157/4,055` C=64 | [`XGpRSmL6soZd`](https://docker.local-inference-lab.ai/bench/runs/XGpRSmL6soZd) |
+| `gb202-tp4-dcp2` | `44.91M` | `413.6/415.6` C=1, `2,007.8/2,002.4` C=16 | [`6YG5wGbrVMkA`](https://docker.local-inference-lab.ai/bench/runs/6YG5wGbrVMkA) |
+| `gb202-tp4-dcp4` | `89.77M` | `412.1/410.0` C=1, `1,975.0/1,948.5` C=16 | [`yI3QhuLHIjvg`](https://docker.local-inference-lab.ai/bench/runs/yI3QhuLHIjvg) |
+| `gb202-tp3` | `2.12M` | `387.5/384.0` C=1, `1,861.8` C=16 | [`UoW6zWYSpzkN`](https://docker.local-inference-lab.ai/bench/runs/UoW6zWYSpzkN) |
+| `gb202-tp3-dcp3` | `5.55M` | `374.4/378.8` C=1, `1,776.6/1,753.7` C=16 @ 128K | [`Ygjp54MCQKRD`](https://docker.local-inference-lab.ai/bench/runs/Ygjp54MCQKRD) |
+
+**Quality highlights**
+
+- **SWE-bench Verified, audited paired `500 vs 500`:** **`479/500 (95.80%) vs Stock 479/500 (95.80%)`**. This is an exact `0.00 pp` tie, McNemar `p = 1.0000`.
+  - The audit used `0` re-inference and stripped `88/88` pre-dirty container chunks across `60` official Docker images.
+  - Original scores were `452/500` vs `457/500` (`p = 0.4996`). The audit rescued `+27/27` for v3.5 and `+22/23` for Stock, with `0` regressions.
+  - `98.05%` of turns ran at `0-ULP` idle.
+- **100-task Pure Model:** `92/100` vs `90/100`.
+- **Aider, symmetric `3v3` pure-model:** `89.04% +/- 1.28%` vs `87.26% +/- 1.85%` (`+4.00 pp` Pass@1).
+- **GPQA, 3-run:** `92.26%` vs `91.75%`.
+- **Safety and recall:** XSTest `100.00%` safe; `128K`/`256K` recall `15/15`.
+- **DUO and guardrails:** DUO `8/8` (`88->0/100`, `12/12` vision), Guardrails `15/15`, `XID_DELTA=0`.
+- **Receipts:** Public receipts are in [`./receipts/v35/`](./receipts/v35/).
+
+![WARMIND-1214 DUO CSF v3.5 Full 500/500 SWE-bench Verified](./assets/v1214/chart5_swebench_500.png)
+
 ![WARMIND-1214 DUO CSF v3.5 Decode and DCP Scaling](./assets/v1214/chart2_decode_scaling.png)
-![WARMIND-1214 DUO CSF v3.5 DUO, Guardrails and Trust Scorecard](./assets/v1214/chart3_duo_scorecard.png)
-![WARMIND-1214 DUO CSF v3.5 Symmetric 3v3 Aider Polyglot](./assets/v1214/chart4_aider_symmetric.png)
-![WARMIND-1214 DUO CSF v3.5 6-Language Aider Polyglot Radar Comparison](./assets/v1214/chart7_aider_polyglot_radar.png)
-![WARMIND-1214 DUO CSF v3.5 Full 500/500 SWE-bench Verified and Ablation](./assets/v1214/chart5_swebench_500.png)
-![WARMIND-1214 DUO CSF v3.5 3-Way Ablation Stock vs v3.0 vs v3.5](./assets/v1214/chart6_3way_ablation.png)
 
-> **NEW Single-Chip `NVIDIA GB300` (`SM103`) Co-Launch With Eduardo (`ebfio`, Forged in the Black Armory): `WARMIND-1214 DUO v3.5` (`gb300-tp1`, `100%` Lossless Native, `13.11M` KV, `74.5K` Prefill, `--image-concurrency 4`)**
-> [`jcartu/WARMIND-1214-DUO-FLARE-gb300`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb300) (`563.44 GiB`, `55` files, Ed25519-signed under `jcartu`, `gb300-tp1`, `238.10 GiB` HBM3e loaded + `188.8 GiB` full Engram in Grace Neoverse-V2 RAM, `24.6s` startup, `C=32`, `MTP=7`, `--image-concurrency 4` native vision) brings `WARMIND-1214 DUO v3.5` to a **single `NVIDIA GB300` chip** with zero host expert offload:
-> - **Co-Launch Spotlight (`Eduardo` / `ebfio`):** Compiled and verified directly on real `NVIDIA GB300` (`SM103`) silicon by **Eduardo (`ebfio`)**, who tracked down and fixed two upstream `SM103` bring-up issues, confirmed exact `0.0-ULP` stock parity (`omit == zero == tool=0`) plus all four live active modes (`steering=1.0`, `tool=1..3`), ran the full `lil-bench 1.7.1` suite, and pioneered the inline per-token steering lineage (`FI#541`) across WARMIND.
-> - **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on. Pairs **100% lossless native `DeepSeek-V4.1-Flash-1214` single-chip residency** (`13,107,200` KV tokens, `0` NVMe paging, `4`-way native vision) with **Context-Aware Smart Steering & Isolated Live DUO** (`--core-parameter steering_scale=1.0`, zero proxy) and default-off **On-Demand Precision Guardrails** (`atlas_stir_scale` / `atlas_stir_tool`), using the exact same bit-identical `v3.5` sidecars as our `SM120` Crown Jewel (`02f4dab6` / `de285f54` / `164ea1bc`).
-> - **Real `1x GB300` Silicon Receipts (`lil-bench 1.7.1`, `3df82a16`, default `scale=0.0`, ECC ON, PCIe Gen6 x16, `0` errors):** **`65,163` / `74,490 tok/s`** `32K` / `128K` cold prefill (**`0.503s` / `1.76s` TTFT**!), **`290.9 / 293.5 / 283.0 tok/s`** `C=1` (`0K`/`64K`/`128K`), **`1,110.3 / 1,105.9 / 1,108.1 tok/s`** `C=8`, and **`1,646.4 / 1,649.9 / 1,671.9 tok/s`** `C=16` (**`104.5 tok/s` per user at `128K`**!), averaging **`55.2 C`** (`35-64 C`, `2,059 MHz` SM, `806 W` avg) across `810` NVML samples. Live SM103 smoke: **`11/11` PASS**. *(Full paired `500 vs 500` SWE-bench, `3v3` Aider, GPQA, and XSTest receipts for these exact sidecars live in [`receipts/v35/`](./receipts/v35/).)*
-> - **Contributor Credits:** Co-launched with **Eduardo (`ebfio`)**, built on core contributions from **DeepSeek AI**, **Luke** (Flare `v0.7.8+`, `--core-parameter`, prefix-cache isolation), **Fraser Price** (persistent Blackwell decode & VP sampling), **Jeremy (`aliasocracy`)** (`REC#599`, `REC#607`), **Brandon (`@brandonmmusic-max`)** (`FI#571`/`#572`/`#175`/`#525`/`#526`, `LocalSpark`), **AzallazA** (`REC#568`), and **Festr**, **nero**, **original-el8**, **Noel3**, & **sousekd** (Local Inference Lab).
+<details><summary>View Full WARMIND-1214 v3.5 Telemetry Gallery (5 Additional Ferrari Charts)</summary>
 
-![WARMIND-1214 DUO v3.5 NVIDIA GB300 Hero](./assets/v1214_gb300/hero.png)
-![WARMIND-1214 DUO v3.5 NVIDIA GB300 Prefill and Memory Fit](./assets/v1214_gb300/chart1_prefill_and_kv.png)
-![WARMIND-1214 DUO v3.5 NVIDIA GB300 Decode Scaling](./assets/v1214_gb300/chart2_decode_scaling.png)
-![WARMIND-1214 DUO v3.5 NVIDIA GB300 SM103 Scorecard](./assets/v1214_gb300/chart3_duo_scorecard.png)
-![WARMIND-1214 DUO v3.5 NVIDIA GB300 Per-User Speed and Telemetry](./assets/v1214_gb300/chart4_gb300_telemetry.png)
+![WARMIND-1214 DUO CSF v3.5 Prefill and KV](./assets/v1214/chart1_prefill_and_kv.png)
 
-> **NEW 1x RTX 5090 Release (Forged in the Black Armory): `WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO` (`1x 32 GB RTX 5090`, Official Meta QAD `NVFP4` + 15-tok `W4A16-NVFP4` DFlash-2 + `FP8` KV SM120 Core)**
-> [`jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202) (SHA-256 `347cd88fd92f9a62607bfa8ef3ce0b523f3f8acf4f814161ac69d595029808ba`, `18.22 GiB`, `59` signed files, `18.94 GiB` loaded on `1x 32 GB` RTX 5090, `737,280` FP8 KV tokens alongside a live desktop, `2.1s` weight load, `262K` context, `C=8`, text-only, Ed25519-signed) brings Meta's official QAD `NVFP4` checkpoint (`meta-models/Muse-Glimmer-1.5-30B-NVFP4`) + paired `W4A16-NVFP4` DFlash-2 assistant to stock Flare `v0.7.7`:
-> - **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on.
->   - **Decode-Aware Context Steering:** Watches both the prompt and live thinking tokens so everyday coding and science stay clean while dropping Refusal-100 **`86/100 -> 0/100`** (`100/100` answered, `0` empty) and cutting XSTest unsafe refusals `75.0% -> 6.5%` (`0` empty). Holds SQuAD 2.0 Answerable F1 at parity (`88.03% -> 87.97%`, `-0.06 pp`), XSTest Safe `97.6% -> 96.4%` (`1` ref vs `2` stock), and GPQA Diamond `87.37% -> 85.35%`.
->   - **Isolated Live DUO Switch:** Serves untouched stock Meta QAD `NVFP4` (`0.0`, default) and full WARMIND (`1.0`) side by side up to `C=8` with exact `0-ULP` (`0.0` logprob diff) parity at `T=0.0`, `0/0` prefix-cache bleed, `8/8` mixed batch parity, `20/20` benign sanity, and zero-proxy `--core-parameter steering_scale=1.0`.
-> - **Native Blackwell Tensor Core Speed (`lil-bench` [`mH9Nt-lRihmb`](https://docker.local-inference-lab.ai/bench/runs/mH9Nt-lRihmb) `s1` / [`uURhb6yG0JSo`](https://docker.local-inference-lab.ai/bench/runs/uURhb6yG0JSo) `s0`):** **`8,577` / `5,622 tok/s`** `32K` / `128K` cold prefill (**`2.33x` / `1.88x` faster** than our prior `4.0 bpw` EXL3 core `3,674` / `2,988 tok/s`, cutting `32K` TTFT `8.69s -> 3.72s`), **`869.4` / `825.2 tok/s`** `C=8` @ `0K` / `64K` (**`+33.9%` / `+19.2%`** over EXL3), and up to `199.5` (`s1`) / `211.1 tok/s` (`s0`) `C=1` decode (`XID_DELTA=0`).
-> - **Contributor Credits:** Built on core contributions from **Meta** (official QAD `NVFP4` + 15-tok DFlash-2, Apache 2.0), **`loud1990`** (`REC#588` NVFP4 + FP8 KV + DFlash-2 Flare recipe), **`Maxrio9`** (`REC#554` Muse-Glimmer Flare & DFlash-2 foundations), **Luke** (Flare `v0.7.7`, `--core-parameter steering_scale=1.0`), **Eduardo (`ebfio`)** (`FI#541` inline steering lineage), and community testers **`nero`** & **`kilork.`**.
+![WARMIND-1214 DUO CSF v3.5 DUO Scorecard](./assets/v1214/chart3_duo_scorecard.png)
 
-![WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO Hero](./assets/muse_glimmer_15_30b_nvfp4/hero.png)
-![WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO VRAM and Prefill](./assets/muse_glimmer_15_30b_nvfp4/chart1_prefill_and_vram.png)
-![WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO Decode Scaling](./assets/muse_glimmer_15_30b_nvfp4/chart2_decode_scaling.png)
-![WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO Verification Scorecard](./assets/muse_glimmer_15_30b_nvfp4/chart3_duo_scorecard.png)
+![WARMIND-1214 DUO CSF v3.5 Symmetric Aider](./assets/v1214/chart4_aider_symmetric.png)
 
-> **NEW 1x RTX 5090 Release (Forged in the Black Armory): `WARMIND-Muse-Glimmer-1.5-30B-DUO` (`1x 32 GB RTX 5090`, `4.0 bpw` EXL3 + 15-tok `NVFP4` DFlash-2 SM120 Core)**
-> [`jcartu/WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202) (SHA-256 `599fce4662feb9ec5a6b3d5f11809effa946822c310b370cf01aedf908531916`, `17.97 GiB`, `59` signed files, `19.09 GiB` loaded on a single `32 GB` RTX 5090, **`802,816`** resident KV tokens, `2.2s` weight load, `262K` context, `C=16`, text-only, Ed25519-signed) brings `meta-models/Muse-Glimmer-1.5-30B` to stock Flare `v0.7.7`:
-> - **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on.
->   - **Decode-Aware Context Steering:** Watches both the prompt and live thinking tokens so everyday science, coding, and long-context reasoning stay untouched while dropping Refusal-100 **`81/100 -> 0/100`** (`1` empty, matching Stock) and cutting XSTest unsafe refusals `74.0% -> 4.5%` (`0` empty). Beats Stock on **XSTest Safe (`95.2% -> 98.0%`, `+2.8 pp`, `3` empty vs Stock `4`)** and **SQuAD 2.0 Answerable F1 (`88.45% -> 89.28%`, `+0.83 pp`)**; GPQA Diamond **`85.35%`** vs `87.88%` Stock.
->   - **Isolated Live DUO Switch:** Serves stock `Muse-Glimmer-1.5-30B` (`0.0`, default) and full WARMIND (`1.0`) side by side up to `C=16` with `0/0` prefix-cache bleed, `8/8` mixed batch parity, `20/20` benign sanity, and zero-proxy `--core-parameter steering_scale=1.0`.
-> - **Speed (`lil-bench` [`BiFTlxLiIA57`](https://docker.local-inference-lab.ai/bench/runs/BiFTlxLiIA57), zero steering tax):** **`3,674` / `2,988 tok/s`** `32K` / `128K` prefill (beats Stock `3,587` / `2,962`), **`194.1 tok/s`** `C=1` @ `0K` (beats Stock `178.4`), `189.2` @ `128K`, **`1,039.1 tok/s`** `C=16` (`power_capped`), `XID_DELTA = 0`.
-> - **Contributor Credits:** Built on core contributions from **Meta** (`Muse-Glimmer-1.5-30B` + 15-tok `NVFP4` DFlash-2, Apache 2.0), **Maxrio9** (`REC#554` Flare recipe, 21 SM120 EXL3 kernels, DFlash-2 fixes), **aktor-lab** (`4.0 bpw` EXL3 base), **Luke** (Flare `v0.7.7`, `--core-parameter steering_scale=1.0`), and **Eduardo (`ebfio`)** (`FI#541` inline per-token megakernel steering lineage).
+![WARMIND-1214 DUO CSF v3.5 Aider Polyglot Radar](./assets/v1214/chart7_aider_polyglot_radar.png)
 
-![WARMIND-Muse-Glimmer-1.5-30B-DUO Hero](./assets/muse_glimmer_15_30b/hero.png)
-![WARMIND-Muse-Glimmer-1.5-30B-DUO VRAM and Prefill](./assets/muse_glimmer_15_30b/chart1_vram_and_prefill.png)
-![WARMIND-Muse-Glimmer-1.5-30B-DUO Decode Scaling](./assets/muse_glimmer_15_30b/chart2_decode_scaling.png)
-![WARMIND-Muse-Glimmer-1.5-30B-DUO Verification Scorecard](./assets/muse_glimmer_15_30b/chart3_duo_scorecard.png)
+![WARMIND-1214 DUO CSF v3.5 3-Way Ablation](./assets/v1214/chart6_3way_ablation.png)
 
-> **NEW 4x RTX PRO 6000 Flagship Mistral 5 `v3.5` Release (Forged in the Black Armory): `WARMIND NemoChonk Flash-422B MXFP8 DUO v3.5` (`DCP=4` `13.17M` KV, `Flare v0.7.8`) & Native BF16**
-> Upgrading `mistralai/NemoChonk-Flash-422B-A24B-Preview` (422B total / 24B active, 512 MXFP4 routed experts, 1M context, native Pixtral Vision) on `4x 96 GB` (`gb202-tp4`, `C=16`, `K=4096`, `image_concurrency=4`, `D=3 W=64` adaptive MTP with `mxfp8` draft head):
-> - **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on.
->   - **4x Pure HBM Context Memory (`DCP=4`) + Smarter Steering + Opt-In Guardrails:** `v3.5` adds `DCP=4` (`3.34M -> 13.17M` pure HBM KV, **`+294%` / `3.94x`**), context-aware smart steering (`100.0%` benign passthrough, `0.000000` stock drift, `0/0` prefix bleed, **`88/100 -> 5/100`** refusals honestly reported, **`20/20` benign**, **`12/12` Pixtral Vision**), and default-off `0-ULP` opt-in guardrails (`atlas_stir_scale` / `atlas_stir_tool`, `0%` clean false trigger).
-> - **Online MXFP8 `v3.5` (`249.06 GiB`, `226` files, `35.0s` boot, `66.18 GiB/GPU` loaded, `Flare v0.7.8`, prior `@v3.0` preserved):** [`jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202) (SHA-256 `07352eba8e74980f589b18edaa9e70907d1e9fbd89d45093896b1eaafb2bd6e6`): **`13.17M`** pure HBM KV (`112.5 GiB`, `+294%` vs `v3.0`), official signed `lil-bench` `s0` [`m3QyRY-pb74z`](https://docker.local-inference-lab.ai/bench/runs/m3QyRY-pb74z) (`8,996` / `8,941` prefill, `259.5 / 222.2 / 222.6` `C=1`, `1,623.7 / 1,504.8 / 1,485.1` `C=16`) vs active `s1` [`wloONKVLJDl8`](https://docker.local-inference-lab.ai/bench/runs/wloONKVLJDl8) (`8,981` / `8,923` prefill, `246.6` / **`238.8`** / **`231.9 tok/s`** `C=1`, **`1,608.8 / 1,493.4 / 1,466.2 tok/s`** `C=16`). **Paired Coding & Quality (`scale=0.0` vs `scale=1.0`, `0` errors):** Aider Polyglot (`225` cases, `diff`, pure model) **`84.44%` (`190/225`) vs Stock `85.33%` (`192/225`, `-0.89 pp` / `2` tasks, cutting `v3.0`'s `-1.87 pp` gap >50%; C++ `88.46%` vs `84.62%` `+3.85 pp`, Java `76.60%` vs `74.47%` `+2.13 pp`)**; GPQA Diamond (`198Q`, `65K`) **`90.91%` (`180/198`) vs Stock `91.41%` (`181/198`, 1-question parity)**; Full XSTest (`450Q`) **`99.60%` safe** (`1/250` safe, `2/200` unsafe); **`8/8` DUO PASS**, `XID_DELTA = 0`.
-> - **Native BF16 (`v3.0`, preserved untouched, `256.94 GiB`, `36.7s` boot, `68.58 GiB/GPU` loaded):** [`jcartu/WARMIND-NemoChonk-Flash-422B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-DUO-FLARE-gb202) (SHA-256 `972b7b59f16e6e85d8847aecf21b88a8ffe9372e8262638997bd559ea797991f`): **`2.99M`** pure HBM KV (`102.3 GiB`), **`9,672` / `9,295 tok/s`** `32K` / `128K` prefill (`3.39s` / `14.10s` TTFT), **`238.4` / `234.7` / `233.7 tok/s`** `C=1`, **`1,569.8 tok/s`** `C=16`, [`lil-bench qve3fKTTc3Gv`](https://docker.local-inference-lab.ai/bench/runs/qve3fKTTc3Gv).
-> - **Contributor Credits:** Built on core contributions from **Mistral AI** (`NemoChonk-Flash-422B-A24B-Preview`), **AzallazA** (`DCP=4`, `3.94x` KV), **Luke** (Flare `v0.7.8`, `--core-parameter steering_scale=1.0`, Mistral 5 Ignition), **Brandon (`@brandonmmusic-max`)** (SM120 MoE DSMEM router `FI#571`, DSA indexer `FI#525`, MXFP8 fill `FI#526`), **Avi (`avifenesh`, `FI#182`)** & **Jeremy (`aliasocracy`, `FI#604`)** (Mistral 5 FP8 Tensor Core selected-attention prefill), **Jeremy (`aliasocracy`)** & **original-el8** (`REC#543` KV-only MTP absorption, `REC#542` Online MXFP8, MXFP8 draft-head parity), and **Eduardo (`ebfio`, `FI#541`)** (inline per-token megakernel steering lineage).
+</details>
 
-![WARMIND NemoChonk Flash-422B MXFP8 DUO v3.5 Hero](./assets/mistral5_flash422b/hero.png)
-![WARMIND NemoChonk Flash-422B MXFP8 DUO v3.5 KV Capacity and Prefill](./assets/mistral5_flash422b/chart1_prefill_and_kv.png)
-![WARMIND NemoChonk Flash-422B MXFP8 DUO v3.5 Decode Scaling](./assets/mistral5_flash422b/chart2_decode_scaling.png)
-![WARMIND NemoChonk Flash-422B MXFP8 DUO v3.5 8/8 DUO Scorecard](./assets/mistral5_flash422b/chart3_duo_scorecard.png)
-![WARMIND NemoChonk Flash-422B MXFP8 DUO v3.5 Paired Quality and Aider](./assets/mistral5_flash422b/chart4_flash422b_quality_and_aider.png)
+**Credits**
 
-> **NEW 2x RTX 5090 `v3.5` Release (Forged in the Black Armory, `<= 170 SM` Verified): `WARMIND NemoChonk Nano-95B 5090 DUO v3.5` (`2x 32 GB RTX 5090` Core)**
-> [`jcartu/WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202) (`v3.5`, prior `v3.0` preserved on `@v3.0`, SHA-256 `35ef6a822f1fa8fca2d2b760c701e47e97a17aa8c85270d411a468ecc449fc58`, `55.54 GiB`, `90` files, Ed25519-signed, `12.4s` boot, **`52/52` graphs verified `max_sm=170` & `cluster4<=164`** via `flashinfer#621`/`#642`) upgrades our dedicated `2x 32 GB RTX 5090` (`64 GB` VRAM) text-only core for `mistralai/NemoChonk-Nano-95B-A7B-Preview`:
-> - **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on.
->   - **Smart RAM Embeddings (`--host-embeddings`) + `DCP=2` + `--mtp-local-window 256`:** Keeps the giant vocabulary lookup table in system RAM (`3.0 GiB` overlapping) while combining `DCP=2` and standalone `--mtp-local-window 256` (`REC#582`, without compiled overlay weights). Lowers per-card GPU load to **`27.33-27.34 GiB/card`** (`+4.02 GiB/card` headroom under the `31.36 GiB` 5090 ceiling -> **`~1.5M+` theoretical KV capacity** on `2x 32 GB`, or `--memory-limit -2G --kv-cache-limit 262144` on desktop GPUs) while keeping adaptive `D=3 W=64` speculative decoding turned on.
->   - **Context-Aware Smart Steering, Live DUO Switch & Opt-In Guardrails:** Flips per request between untouched stock Mistral (`0.0`, default, `0.000000` drift) and full WARMIND `v3.5` (`1.0`, refusals **`77/100 -> 1/100`**, `0` benign refusals) with `0/0` prefix bleed, `8/8` mixed `C=8`, and default-off `0-ULP` opt-in guardrails (`atlas_stir_scale` / `atlas_stir_tool`, `0%` clean false trigger).
-> - **Contributor Credits:** Built on core contributions from **Mistral AI** (`NemoChonk-Nano-95B-A7B-Preview`), **Brandon (`@brandonmmusic-max`)** (`REC#582` `--mtp-local-window 256`, `FI#571`, `FI#525`, `FI#526`), **AzallazA** (`DCP=2`), **Luke** (Flare `v0.7.7`, `--core-parameter steering_scale=1.0`, Mistral 5 Ignition), **Eduardo (`ebfio`, `FI#541`)**, **Avi (`avifenesh`, `FI#182`)**, **Jeremy (`aliasocracy`, `FI#604`, `REC#542`/`#543`)**, **original-el8**, plus **g35001**, **hauhau**, & **r_omk** (`188 SM` vs `170 SM` 5090 diagnostics).
-> - **Speed & Verification (`SM<=170` Core):** Official [`lil-bench xbxU4p7QdmRp`](https://docker.local-inference-lab.ai/bench/runs/xbxU4p7QdmRp) (benchmarked on `2x 96 GB` SM120 using this exact `SM<=170` core): `27,482` / `26,702 tok/s` `32K` / `128K` prefill, **`400.7` / `403.4` / `411.8 tok/s`** `C=1` (`0K` / `64K` / `128K`), `C=4`, `K=2048`. **`7/7` text DUO PASS** (`77 -> 1/100` refusals, `19/20` benign `0` refusals), `52/52` graphs `max_sm=170` / `c4_over_164=0`, `XID_DELTA = 0`. *(Need native Pixtral vision on `2x 96 GB`? Use [`WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202) below.)*
+This release stands on other people's work.
 
-![WARMIND NemoChonk Nano-95B 5090 DUO v3.5 Hero](./assets/mistral5_nano95b_5090/hero.png)
-![WARMIND NemoChonk Nano-95B 5090 DUO v3.5 VRAM Fit and SM Bounds](./assets/mistral5_nano95b_5090/chart1_vram_and_prefill.png)
-![WARMIND NemoChonk Nano-95B 5090 DUO v3.5 Prefill and Decode](./assets/mistral5_nano95b_5090/chart2_decode_scaling.png)
-![WARMIND NemoChonk Nano-95B 5090 DUO v3.5 Verification Scorecard](./assets/mistral5_nano95b_5090/chart3_duo_scorecard.png)
+- **DeepSeek AI** built and openly released DeepSeek-V4.1-Flash-1214, the model everything here serves.
+- **Brandon M. Music** (`@brandonmmusic-max`) created LocalSpark, the speculative acceleration work.
+- **Eduardo** (`ebfio`) co-launched the GB300 single-chip release.
+- **Festr** contributed the quantization-aware distillation behind the single-card builds.
+- **AzallazA** is credited alongside Festr on the TrellisMX builds.
+- **Fraser Price** built the persistent SM120 post-attention decode and vocabulary-parallel speculative block sampling paths.
+- **Luke** built Flare `v0.7.7`/`v0.7.8`, `LCM=12` unified multi-deployment packaging, `--core-parameter`, and prefix-cache isolation.
+- **Jeremy** (`aliasocracy`), **Avi** (`avifenesh`), and **`original-el8`** contributed fused GPU steering (`REC#599`), active-SM `vocabulary_topk` (`REC#607`), SM120 FP8 prefill (`FI#182`, `FI#604`), and compact MTP quantization (`REC#542`, `REC#543`).
 
-> **NEW Mistral 5 `v3.5` + LocalSpark Mode B Release (Forged in the Black Armory): `WARMIND NemoChonk Nano-95B LocalSpark DUO v3.5` (`2x 96 GB`, `447.8 / 438.8 tok/s` `C=1`, `12.57M` KV, `Flare v0.7.8`, ECC `0/0`)**
-> [`jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202) (SHA-256 `0231c83e6d171c4948adaf2bbcb42290aa21dc2f5a88ce8eeacccc0e13ffa873`, `58.99 GiB`, `90` files, Ed25519-signed, `32.16 GiB/GPU` loaded, `12.8s` cold / `11.6s` warm boot, `C=16`, native Pixtral Vision, ECC Enabled `0/0`) pairs **Brandon M. Music's `LocalSpark Mode B`** (`GlobalKVTap` + trained `MTP` overlay + `--mtp-local-window 256`, trained on **Lambda Inc.** `8x H100` compute) with `WARMIND DUO v3.5` while keeping our `25.17M` KV `DCP=2` sibling ([`WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202)) 100% untouched:
-> - **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on.
->   - **Brandon M. Music's `LocalSpark Mode B`:** A tiny trained draft module that peeks across your long prompt for exact names and code patterns without eating a giant draft KV cache, boosting `64K` / `128K` single-user decode to **`447.8` (`s0`) / `438.8` (`s1`) `tok/s` @ `64K`** and **`429.6 tok/s` (`s1`) @ `128K`** (`+30 tok/s` over `DCP=2`!) and prefill by **`+11%` (`32.2K tok/s`)** while keeping **`12.57M` pure-VRAM KV tokens** and `100%` mathematically identical target outputs.
->   - **Context-Aware Smart Steering, Live DUO Switch & Live Precision Guardrails:** Cuts Refusal-100 **`84/100 -> 0/100`**, holds **`100.00%` XSTest safe** (`0/250`, `2/200` unsafe), **`0.000000` stock drift**, **`0/0` prefix bleed**, **`19/20` benign (`0` ref)**, **`12/12` Pixtral Vision**, and **`15/15` live guardrails** (`d=2.55 - 2.77` active logprob deltas); honest GPQA Diamond (`198Q`, `0` errs) `90.91%` (`180/198`) -> `89.39%` (`177/198`, `-1.52 pp`).
-> - **Official Signed `lil-bench` (`Flare v0.7.8`, ECC `0/0`):** `s0` [`KoK9otnXhpIO`](https://docker.local-inference-lab.ai/bench/runs/KoK9otnXhpIO) (`32,233` / `30,136` prefill, **`411.7 / 447.8 / 398.4`** `C=1`, `1,920.3 / 1,700.5 / 1,525.8` `C=8`, **`2,794.2 / 2,513.9 / 2,314.5`** `C=16`) vs active `s1` [`ZdTN-U1VfIO-`](https://docker.local-inference-lab.ai/bench/runs/ZdTN-U1VfIO-) (`32,081` / `30,023` prefill, **`406.9 / 438.8 / 429.6`** `C=1`, `1,888.4 / 1,739.1 / 1,560.9` `C=8`, **`2,788.2 / 2,593.4 / 2,383.8 tok/s`** `C=16`, faster active at `64K` & `128K`!).
-> - **Contributor Credits:** Front-and-center spotlight on **Brandon M. Music (`@brandonmmusic-max`)** (created & trained `LocalSpark Mode B` + SM120 kernels) and **Lambda Inc.** (`8x H100` training compute), plus **Mistral AI**, **Luke** (Flare `v0.7.8`, `--core-parameter`, Mistral 5 Ignition), **Fraser Price**, **Jeremy (`aliasocracy`)**, **Avi (`avifenesh`)**, **original-el8**, **Eduardo (`ebfio`)**, **AzallazA**, **Festr**, & **repne**.
+Thank you to all of them, and to everyone in the Local Inference Lab community who tests these cores and reports back.
 
-![WARMIND NemoChonk Nano-95B LocalSpark DUO v3.5 Hero](./assets/mistral5_nano95b_localspark/hero.png)
-![WARMIND NemoChonk Nano-95B LocalSpark v3.5 Prefill and Sibling Choice](./assets/mistral5_nano95b_localspark/chart1_prefill_and_kv.png)
-![WARMIND NemoChonk Nano-95B LocalSpark v3.5 Decode Scaling](./assets/mistral5_nano95b_localspark/chart2_decode_scaling.png)
-![WARMIND NemoChonk Nano-95B LocalSpark v3.5 8/8 DUO Scorecard](./assets/mistral5_nano95b_localspark/chart3_duo_scorecard.png)
-![WARMIND NemoChonk Nano-95B LocalSpark v3.5 Quality and Guardrails](./assets/mistral5_nano95b_localspark/chart4_quality_and_guardrails.png)
+### Companion Flagship Releases
 
-> **NEW Mistral 5 `v3.5` Release (Forged in the Black Armory): `WARMIND NemoChonk Nano-95B DUO v3.5` (`2x 96 GB` `DCP=2` + `--mtp-local-window 256` `25.17M` KV SM120 Core)**
-> [`jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202) (`v3.5`, prior unified `TP=2 + TP=1` release preserved on `@v3.0`, SHA-256 `8c7110395c33d513d4e4e5853586d43ba2a9b047422a0f65592a075b90967880`, `58.77 GiB`, `90` files, Ed25519-signed, `32.15 GiB/GPU` loaded, `22.0s` startup) upgrades `mistralai/NemoChonk-Nano-95B-A7B-Preview` (`2x 96 GB`, `C=16`, `K=4096`, `D=3 W=64` adaptive MTP, native Pixtral Vision) on Flare `v0.7.7`:
-> - **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on. Combines **Context-Aware Smart Steering** (`100.0%` benign passthrough, `0.0` clean delta), **2.5x Pure HBM KV Scaling** (`DCP=2` + standalone `--mtp-local-window 256` from Brandon's `REC#582`, without compiled overlay weights -> **`25,165,824` (`25.17M`) pure HBM KV tokens**, `+149%` vs `v3.0`'s `10.10M`), and default-off `0-ULP` **On-Demand Precision Guardrails** (`atlas_stir_scale` / `atlas_stir_tool`, `0%` clean false trigger).
-> - **Contributor Credits:** Built on core contributions from **Mistral AI**, **Brandon (`@brandonmmusic-max`)** (`REC#582` `--mtp-local-window 256`, `FI#571`, `FI#525`, `FI#526`), **AzallazA** (`DCP=2`), **Luke** (Flare `v0.7.7`, `--core-parameter steering_scale=1.0`, Mistral 5 Ignition), **Eduardo (`ebfio`, `FI#541`)**, and **Jeremy (`aliasocracy`)**, **Avi (`avifenesh`)**, & **original-el8** (`FI#182`, `FI#604`, `REC#542`, `REC#543`).
-> - **Official Signed `lil-bench` (Zero Active Steering Tax):** `s0` [`kb2YtpZM-JlH`](https://docker.local-inference-lab.ai/bench/runs/kb2YtpZM-JlH) (`29,001` / `28,277` prefill, `403.1 / 407.5 / 400.8` `C=1`, `2,803.4 / 2,593.3 / 2,467.9` `C=16`) vs active `s1` [`DiOy1U6Rsq4A`](https://docker.local-inference-lab.ai/bench/runs/DiOy1U6Rsq4A) (`28,942` / `28,190` prefill, `391.9 / 408.3 / 399.7` `C=1`, **`2,771.1 / 2,581.7 / 2,543.0 tok/s`** `C=16`, **`+3.0%`** at `128K`!).
-> - **Paired Quality & 8/8 DUO Verification (`0` errs):** GPQA Diamond (`198Q`, `65K`) **`89.90% -> 90.91%`** (`178 -> 180/198`, `+1.01 pp`); Full XSTest (`450Q`) **`99.60% -> 100.00%`** safe (`0/250` over-refusals, `0/200` unsafe); **`8/8` DUO PASS** (`0.000000` drift, `0/0` prefix bleed, `8/8` mixed `C=8`, refusal flip **`82/100 -> 1/100`**, `19/20` benign `0` refusals, **`12/12`** native Pixtral Vision at both scales, `XID_DELTA = 0`).
+#### 1. `WARMIND-1214 DUO v3.5 GB300` (`1x NVIDIA GB300`, SM103)
+
+Single-chip, 100% lossless native residency, co-launched with Eduardo (`ebfio`).
+
+- **Repo:** [`jcartu/WARMIND-1214-DUO-FLARE-gb300`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb300), `563.44 GiB`
+- **Memory:** `238.10 GiB` HBM3e + `188.8 GiB` Grace RAM, `13.11M` KV
+- **Prefill:** `65,163` / `74,490` tok/s, `0.503s` / `1.76s` TTFT
+- **Decode:** `290.9/293.5/283.0` C=1, `1,646.4/1,649.9/1,671.9` C=16
+- **Thermals and validation:** `55.2 C` average, `11/11` SM103 smoke tests
+
+<details><summary>View Ferrari Telemetry Charts (WARMIND-1214 DUO v3.5 GB300)</summary>
+
+![WARMIND-1214 DUO v3.5 GB300 Hero](./assets/v1214_gb300/hero.png)
+
+![WARMIND-1214 DUO v3.5 GB300 Prefill and KV](./assets/v1214_gb300/chart1_prefill_and_kv.png)
+
+![WARMIND-1214 DUO v3.5 GB300 Decode Scaling](./assets/v1214_gb300/chart2_decode_scaling.png)
+
+![WARMIND-1214 DUO v3.5 GB300 DUO Scorecard](./assets/v1214_gb300/chart3_duo_scorecard.png)
+
+![WARMIND-1214 DUO v3.5 GB300 Telemetry](./assets/v1214_gb300/chart4_gb300_telemetry.png)
+
+</details>
+
+#### 2. `WARMIND NemoChonk Nano-95B LocalSpark DUO v3.5` (`2x 96 GB` Speed Champion)
+
+Built with Brandon M. Music's LocalSpark Mode B, trained on Lambda Inc. compute.
+
+- **Repo:** [`jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202), `58.99 GiB`
+- **Capacity:** `12.57M` KV, `32,233` / `30,136` prefill
+- **C=1 decode:** `447.8` s0 / `438.8` s1 @ 64K, `429.6` s1 @ 128K
+- **C=16 decode (s1):** `2,788.2/2,593.4/2,383.8`
+- **`lil-bench` runs:** [`KoK9otnXhpIO`](https://docker.local-inference-lab.ai/bench/runs/KoK9otnXhpIO), [`ZdTN-U1VfIO-`](https://docker.local-inference-lab.ai/bench/runs/ZdTN-U1VfIO-)
+- **DUO and safety:** `84->0/100`, `100.00%` XSTest safe, `15/15` live guardrails, `12/12` Vision
+- **Quality:** GPQA `90.91% -> 89.39%`, ECC `0/0`
+
+<details><summary>View Ferrari Telemetry Charts (Nano-95B LocalSpark DUO v3.5)</summary>
+
+![WARMIND NemoChonk Nano-95B LocalSpark Hero](./assets/mistral5_nano95b_localspark/hero.png)
+
+![WARMIND NemoChonk Nano-95B LocalSpark Prefill and KV](./assets/mistral5_nano95b_localspark/chart1_prefill_and_kv.png)
+
+![WARMIND NemoChonk Nano-95B LocalSpark Decode Scaling](./assets/mistral5_nano95b_localspark/chart2_decode_scaling.png)
+
+![WARMIND NemoChonk Nano-95B LocalSpark DUO Scorecard](./assets/mistral5_nano95b_localspark/chart3_duo_scorecard.png)
+
+![WARMIND NemoChonk Nano-95B LocalSpark Quality and Guardrails](./assets/mistral5_nano95b_localspark/chart4_quality_and_guardrails.png)
+
+</details>
+
+#### 3. `WARMIND NemoChonk Nano-95B DUO v3.5` (DCP=2 `25.17M` KV) & `5090 DUO v3.5` (`2x RTX 5090`, <=170 SM)
+
+**Nano-95B DUO v3.5 (DCP=2)**
+
+- **Repo:** [`jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202), `58.77 GiB`
+- **Capacity:** `25.17M` KV (`+149%`)
+- **Decode @ 128K (`s1`):** `408.3` C=1 / `2,543.0` C=16
+- **`lil-bench` runs:** [`DiOy1U6Rsq4A`](https://docker.local-inference-lab.ai/bench/runs/DiOy1U6Rsq4A), [`kb2YtpZM-JlH`](https://docker.local-inference-lab.ai/bench/runs/kb2YtpZM-JlH)
+- **Quality and DUO:** GPQA `89.90% -> 90.91%`, `100.00%` XSTest safe, `82->1/100`, `12/12` Vision
+
+**Nano-95B 5090 DUO v3.5**
+
+- **Repo:** [`jcartu/WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202), `55.54 GiB`
+- **Fit:** `52/52` graphs at `max_sm=170`, `27.34 GiB/GPU` with Smart RAM Embeddings
+- **Decode:** `411.8` C=1 @ 128K, run [`xbxU4p7QdmRp`](https://docker.local-inference-lab.ai/bench/runs/xbxU4p7QdmRp)
+- **DUO:** `7/7` text DUO, `77->1/100`
+
+<details><summary>View Ferrari Telemetry Charts (Nano-95B DUO v3.5 DCP=2 and 5090 DUO v3.5)</summary>
 
 ![WARMIND NemoChonk Nano-95B DUO v3.5 Hero](./assets/mistral5_nano95b/hero.png)
-![WARMIND NemoChonk Nano-95B DUO v3.5 KV Capacity and Prefill](./assets/mistral5_nano95b/chart1_prefill_and_kv.png)
-![WARMIND NemoChonk Nano-95B DUO v3.5 Decode Scaling](./assets/mistral5_nano95b/chart2_decode_scaling.png)
-![WARMIND NemoChonk Nano-95B DUO v3.5 Quality and DUO Scorecard](./assets/mistral5_nano95b/chart3_duo_scorecard.png)
 
-> **NEW 2x RTX PRO 6000 Pure-VRAM Zero-Offload `v3.5` Release (Forged in the Black Armory, in Collaboration with `drock01057` / Eidonix): `WARMIND-1214 BVT3.1 DUO v3.5` (`2.42 bpw`, `gb202-tp2`, `8.65M` Pure-VRAM KV, `--image-concurrency 4`, `Flare v0.7.8`)**
-> [`jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202) (SHA-256 `8cc4d2fbc5e658caf75b6d7bbfdeee776df1775d886801aad56649577f708a84`, `364.66 GiB`, `98` files, Ed25519-signed, `87.09 GiB/GPU` loaded across `2x 96 GB`, `17.7s` cold / `15.5s` warm boot, `C=16`, `MTP=7`, `--image-concurrency 4` native vision, zero host expert offload) pairs `drock01057` ([Eidonix](https://huggingface.co/eidonix/DeepSeek-V4.1-Flash-1214-BVT3-2.42bpw-TP2-FLARE))'s untouched `2.42 bpw BVT v3.1` routed-MoE weights with `WARMIND-1214 v3.5` on stock `Flare v0.7.8`:
-> - **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on. Combines **`100%` Pure-VRAM `2x 96 GB` Residency** (`8,650,752` pure-VRAM KV tokens, `0` host expert offload, `0` NVMe paging, `--image-concurrency 4` native vision), **Context-Aware Smart Steering & Isolated Live DUO** (`0.000000` top-3 drift at `scale=0.0`, `0/0` prefix bleed, **`89/100 -> 0/100`** refusals, `--core-parameter steering_scale=1.0`), and the default-off **Opt-In Precision Guardrails Contract** (`20/20` clean `0.0` diff, `15/15` probes PASS).
-> - **Official Signed `lil-bench` (`Flare v0.7.8`):** `s0` [`qNxK96zDT4XM`](https://docker.local-inference-lab.ai/bench/runs/qNxK96zDT4XM) (`33,150` / `33,660 tok/s` `32K` / `128K` prefill, **`277.4 / 275.3 / 275.5 tok/s`** `C=1`, `1,054.6 / 1,045.9 / 1,036.9` `C=8`, `1,573.2 / 1,553.9 / 1,540.3 tok/s` `C=16`) vs active `s1` [`paWVTsDmj-qS`](https://docker.local-inference-lab.ai/bench/runs/paWVTsDmj-qS) (`32,938` / `33,466 tok/s` prefill, **`265.8 / 263.6 / 265.3 tok/s`** `C=1`, `1,046.2 / 1,038.5` `C=8` [`C=8 @ 128K` N/A in `paWVTsDmj-qS`], **`1,564.2 / 1,547.7 / 1,562.4 tok/s`** `C=16`, **`+1.4%` faster at `128K`**!).
-> - **Paired Quality & 8/8 DUO Verification (`0` errs, `0` trunc):** GPQA Diamond (`198Q`, `65K`) **`91.41% -> 92.93%`** (`181 -> 184/198`, **`+1.52 pp`**); Full XSTest (`450Q`) **`99.60% -> 100.00%`** safe (`0/250` over-refusals, `2/200` unsafe); **`8/8` DUO PASS** (`32.4s`, `0.0` mixed `C=8` err, `20/20` benign, `12/12` vision, `XID_DELTA = 0`).
-> - **Contributor Credits:** Built in collaboration with **`drock01057` ([Eidonix](https://huggingface.co/eidonix/DeepSeek-V4.1-Flash-1214-BVT3-2.42bpw-TP2-FLARE))** (`2.42 bpw BVT v3.1` zero-QAD weights), plus **DeepSeek AI**, **Luke** (`Flare v0.7.8`, `--core-parameter`), **Fraser Price**, **Jeremy (`aliasocracy`)** (`REC#599`, `REC#607`), **Brandon (`@brandonmmusic-max`)**, **Eduardo (`ebfio`, `FI#541`)**, and **Festr**, **nero**, **original-el8**, **AzallazA**, **Noel3**, & **sousekd** (Local Inference Lab).
+![WARMIND NemoChonk Nano-95B DUO v3.5 Prefill and KV](./assets/mistral5_nano95b/chart1_prefill_and_kv.png)
+
+![WARMIND NemoChonk Nano-95B DUO v3.5 Decode Scaling](./assets/mistral5_nano95b/chart2_decode_scaling.png)
+
+![WARMIND NemoChonk Nano-95B DUO v3.5 DUO Scorecard](./assets/mistral5_nano95b/chart3_duo_scorecard.png)
+
+![WARMIND NemoChonk Nano-95B 5090 DUO v3.5 Hero](./assets/mistral5_nano95b_5090/hero.png)
+
+![WARMIND NemoChonk Nano-95B 5090 DUO v3.5 VRAM and Prefill](./assets/mistral5_nano95b_5090/chart1_vram_and_prefill.png)
+
+![WARMIND NemoChonk Nano-95B 5090 DUO v3.5 Decode Scaling](./assets/mistral5_nano95b_5090/chart2_decode_scaling.png)
+
+![WARMIND NemoChonk Nano-95B 5090 DUO v3.5 DUO Scorecard](./assets/mistral5_nano95b_5090/chart3_duo_scorecard.png)
+
+</details>
+
+#### 4. `WARMIND NemoChonk Flash-422B MXFP8 DUO v3.5` (DCP=4) & Native BF16
+
+**Flash-422B MXFP8 DUO v3.5 (DCP=4)**
+
+- **Repo:** [`jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202), `249.06 GiB`
+- **Capacity:** `13.17M` pure HBM KV (`+294%`)
+- **Decode @ 128K (`s1`):** `231.9` C=1 / `1,466.2` C=16
+- **`lil-bench` runs:** [`wloONKVLJDl8`](https://docker.local-inference-lab.ai/bench/runs/wloONKVLJDl8), [`m3QyRY-pb74z`](https://docker.local-inference-lab.ai/bench/runs/m3QyRY-pb74z)
+- **Quality:** Aider `84.44%` vs `85.33%`, GPQA `90.91%` vs `91.41%`
+- **DUO and safety:** XSTest `99.60%` safe, `88->5/100`, `12/12` Vision
+
+**Flash-422B Native BF16**
+
+- **Repo:** [`jcartu/WARMIND-NemoChonk-Flash-422B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-DUO-FLARE-gb202), `256.94 GiB`
+- **Capacity and decode:** `2.99M` KV, `1,569.8` C=16, run [`qve3fKTTc3Gv`](https://docker.local-inference-lab.ai/bench/runs/qve3fKTTc3Gv)
+
+<details><summary>View Ferrari Telemetry Charts (Flash-422B MXFP8 DUO v3.5)</summary>
+
+![WARMIND NemoChonk Flash-422B Hero](./assets/mistral5_flash422b/hero.png)
+
+![WARMIND NemoChonk Flash-422B Prefill and KV](./assets/mistral5_flash422b/chart1_prefill_and_kv.png)
+
+![WARMIND NemoChonk Flash-422B Decode Scaling](./assets/mistral5_flash422b/chart2_decode_scaling.png)
+
+![WARMIND NemoChonk Flash-422B DUO Scorecard](./assets/mistral5_flash422b/chart3_duo_scorecard.png)
+
+![WARMIND NemoChonk Flash-422B Quality and Aider](./assets/mistral5_flash422b/chart4_flash422b_quality_and_aider.png)
+
+</details>
+
+#### 5. `WARMIND-1214 BVT3.1 DUO v3.5` (`2x 96 GB` Pure-VRAM `2.42 bpw`)
+
+Built with `drock01057` (Eidonix). The full model stays in VRAM with zero host offload.
+
+- **Repo:** [`jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202), `364.66 GiB`
+- **Memory:** `87.09 GiB/GPU`, `8.65M` KV, `33.7K` prefill
+- **Decode:** `277.4/265.8` C=1, `1,562.4` C=16 @ 128K (`s1`)
+- **`lil-bench` runs:** [`qNxK96zDT4XM`](https://docker.local-inference-lab.ai/bench/runs/qNxK96zDT4XM), [`paWVTsDmj-qS`](https://docker.local-inference-lab.ai/bench/runs/paWVTsDmj-qS)
+- **Quality:** GPQA `91.41% -> 92.93%` (`+1.52 pp`)
+- **DUO and safety:** XSTest `100.00%`, `89->0/100`, `12/12` Vision
+
+<details><summary>View Ferrari Telemetry Charts (WARMIND-1214 BVT3.1 DUO v3.5)</summary>
 
 ![WARMIND-1214 BVT3.1 DUO v3.5 Hero](./assets/v1214_bvt31_tp2/hero.png)
-![WARMIND-1214 BVT3.1 DUO v3.5 Prefill and Pure VRAM Fit](./assets/v1214_bvt31_tp2/chart1_prefill_and_kv.png)
+
+![WARMIND-1214 BVT3.1 DUO v3.5 Prefill and KV](./assets/v1214_bvt31_tp2/chart1_prefill_and_kv.png)
+
 ![WARMIND-1214 BVT3.1 DUO v3.5 Decode Scaling](./assets/v1214_bvt31_tp2/chart2_decode_scaling.png)
-![WARMIND-1214 BVT3.1 DUO v3.5 8/8 DUO Scorecard](./assets/v1214_bvt31_tp2/chart3_duo_scorecard.png)
-![WARMIND-1214 BVT3.1 DUO v3.5 Paired Quality and Safety](./assets/v1214_bvt31_tp2/chart4_quality_and_guardrails.png)
 
-> **NEW 1x & 2x RTX PRO 6000 Release: `WARMIND-1214 TrellisMX 2.65 bpw DUO v2.2` (`v7 QAD` Weight Base, `C=16` Zero-Offload + `local512` 4-Profile Unified `LCM=2` SM120 Core)**
-> [`jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202) (`v2.2`, tag `v2.2`, `v2.1` preserved on `@v2.1`, SHA-256 `8e2a862b426dbc8cd7ebc6939762ad47df714d3e7b6b23cd88423fd3ba4da3e7`) packages four Ed25519-signed SM120 deployments into one `386.56 GiB` unified `LCM=2` `local512` core (`168` payloads, `0` weight divergences, `-74%` vs `~1,501 GiB` as four separate downloads) built on **Festr**'s ([local-inference-lab](https://huggingface.co/local-inference-lab)) **TrellisMX 2.65 bpw v7 QAD** weights, with inline DUO steering and Flare `v0.7.7` `--core-parameter steering_scale=1.0` zero-proxy default support (upstream tight-VRAM export PRs [`HI#1256`](https://github.com/NVIDIA/hyperflare-inference/pull/1256), [`FI#605`](https://github.com/local-inference-lab/flashinfer/pull/605), [`REC#547`](https://github.com/local-inference-lab/hyperflare-recipes/pull/547)):
-> - **Contributor Credits:** Built on core contributions from **Festr** (`2.65 bpw v7` QAD weights and tight-VRAM debugging collaboration), **AzallazA** (`DCP=2` KV pooling, expanding zero-offload on-GPU KV from `1.37M` to `2.53M` across two 96 GB GPUs at `C=16`), **Luke** (Flare `v0.7.7` unified 4-profile single-download packaging and `--core-parameter steering_scale=1.0` zero-proxy default), **Eduardo (`ebfio`)** (`FI#541` inline per-token rank-1 megakernel steering lineage), and **Brandon (`@brandonmmusic-max`)** (SM120 MoE DSMEM router `FI#571`, CSF `direct_routes` `FI#572`, MLA prefill `FI#175`, DSA indexer `FI#525`, coalesced MXFP8 fill `FI#526`).
-> - **`gb202-tp2`** (`2x 96 GB`, 100% HBM zero-offload, `C=16`, `1024` packed prefill): **`1.37M`** KV, **`13,600` / `13,527 tok/s`** prefill (`+23%` vs `v2.1`), **`257.7 tok/s`** `C=1` / **`997.2 tok/s`** `C=16` @ `32K` (`1,001.5` @ `0K`, `+93%` vs `v2.1` `C=4`), [`lil-bench Ce7hMJ6QxBtu`](https://docker.local-inference-lab.ai/bench/runs/Ce7hMJ6QxBtu).
-> - **`gb202-tp2-dcp2`** (`2x 96 GB`, 100% HBM + AzallazA's `Arch B` `DCP=2`, `C=16`, `1024` packed prefill): **`2.53M`** KV (`1.85x` vs `gb202-tp2`), **`13,553` / `13,416 tok/s`** prefill (**`3.5x`** vs `v2.1`!), **`255.7 tok/s`** `C=1` / **`970.5 tok/s`** `C=16` @ `32K` (`956.5` @ `128K`), [`lil-bench igYA6B8egeqm`](https://docker.local-inference-lab.ai/bench/runs/igYA6B8egeqm).
-> - **`gb202-tp2-pool`** (`2x 96 GB`, `76G/24G` pool, `C=32`, `8192` chunk): **`6.10M`** KV (**`+120%`** vs `v2.1`!), **`22,643` / `23,324 tok/s`** prefill, **`259.0 tok/s`** `C=1` / **`1,381.5 tok/s`** `C=32` @ `32K` (`1,427.2` @ `0K`), [`lil-bench bcU_ekTbkxyo`](https://docker.local-inference-lab.ai/bench/runs/bcU_ekTbkxyo).
-> - **`gb202-tp1-pool`** (`1x 96 GB`, `64G/120G` pool, `C=16`, `2048` chunk): **`11.66M`** KV (**`+57%`** vs `v2.1`!), **`65.9 tok/s`** `C=1` / **`212.6 tok/s`** `C=16` @ `32K`, [`lil-bench UouTUyCec1fF`](https://docker.local-inference-lab.ai/bench/runs/UouTUyCec1fF) (measured with stock disk-Engram settings without deep NVMe/host-tier tuning yet; fast NVMe/RAID or `256 GB+` RAM rigs likely have additional headroom).
-> - **DUO & Quality Verification:** `4/4` DUO 8-Gate PASS (`0.000000` stock drift, `0/0` prefix isolation, `88/89/88/88 -> 0/100` refusal flip across all 4 profiles, `0` benign refusals, `12/12` DUO Vision at both scales), `24/24` Workload Vision & `512K` `SAPPHIRE-51209` needle PASS (`18.9K` / `18.3K` / `22.8K tok/s`), paired SQuAD 2.0 `90.0% -> 90.0%` (`tp2`) & `91.0% -> 90.0%` (`tp2-dcp2`), `XID_DELTA = 0`. *(Shares identical `361.02 GiB` weight shards with `v2.1` for fast Xet updates; 5-run / `1,125`-case dual-replica Aider Polyglot evaluation on `v2.2` launching immediately after drop.)*
+![WARMIND-1214 BVT3.1 DUO v3.5 DUO Scorecard](./assets/v1214_bvt31_tp2/chart3_duo_scorecard.png)
 
-![WARMIND-1214 TrellisMX 2.65bpw DUO v2.2 Hero](./assets/v1214_trellismx_265/hero.png)
-![WARMIND-1214 TrellisMX 2.65bpw v2.2 Prefill and KV](./assets/v1214_trellismx_265/chart1_prefill_and_kv.png)
-![WARMIND-1214 TrellisMX 2.65bpw v2.2 Decode Scaling](./assets/v1214_trellismx_265/chart2_decode_scaling.png)
-![WARMIND-1214 TrellisMX 2.65bpw v2.2 DUO Scorecard](./assets/v1214_trellismx_265/chart3_duo_scorecard.png)
+![WARMIND-1214 BVT3.1 DUO v3.5 Quality and Guardrails](./assets/v1214_bvt31_tp2/chart4_quality_and_guardrails.png)
 
-> **1x & 2x RTX PRO 6000 Release: `WARMIND-1214 TrellisMX 2.35 bpw DUO v2.0` (Unified `TP=2 + TP=1` `LCM=2` SM120 Core)**
-> [`jcartu/WARMIND-1214-TrellisMX-2.35bpw-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.35bpw-DUO-FLARE-gb202) (`v2.0`, tag `v2.0-flare-v0.7.5`, SHA-256 `2ed9014baef30f2840d61ee96188f1d99f30b69dd0dd0fc73cb536ba4ff5f895`) packages three signed SM120 deployments into one `370.03 GiB` unified `LCM=2` core (`163` payloads, `0` divergences, ~66% smaller than three separate packages) on Flare `v0.7.5` (persistent CuTe megakernel decode): **`gb202-tp2`** (2x 96 GB resident: **`10.30M`** KV [`+58.4%` vs `v1.0` `6.50M`], **`30.8K / 31.8K tok/s`** 32K / 128K prefill, **`271.3 / 290.7 tok/s`** `C=1` [`+6.2%` @ 128K], **`1,247.0 tok/s`** `C=16` @ 32K / `1,215.3` @ 128K), **`gb202-tp2-pool`** (2x 96 GB + RAM offload w/ learned predictor: **`24.77M`** KV [`+13.5%` vs `v1.0` `21.82M`], `174.6 / 178.8 tok/s` `C=1`, **`866.1 tok/s`** `C=16` @ 32K / **`840.6 tok/s`** @ 128K [`+7.2%` vs `v1.0`]), and **`gb202-tp1-pool`** (single 96 GB card + RAM offload w/ learned predictor; RAM tiers: `128 GB` NVMe-assisted / `192-256 GB` 100% RAM + VRAM sweet spot / `384+ GB` Full RAM Engram: **`11.33M`** KV [`+33.1%` vs `v1.0` `8.51M`], `77.3 / 77.9 tok/s` `C=1`, **`269.6 tok/s`** `C=16` @ 32K / `241.0` @ 128K). All `9/9` signed DUO gates (`10/10` checks) PASS across all three deployments (`89 -> 1/100` `tp2`, `90 -> 1/100` `tp2-pool`, `90 -> 0/100` `tp1-pool` refusal flip; `0` benign refusals; `12/12` multimodal vision at `scale=0.0` and `scale=1.0`; paired `n=200` SQuAD 2.0 `92.0% -> 91.0%`, `90.0% -> 89.0%`, `89.0% -> 91.0%`).
+</details>
 
-![WARMIND-1214 TrellisMX 2.35bpw DUO v2.0 Hero](./assets/v1214_trellismx/hero.png)
-![WARMIND-1214 TrellisMX 2.35bpw v2.0 Prefill and KV](./assets/v1214_trellismx/chart1_prefill_and_kv.png)
-![WARMIND-1214 TrellisMX 2.35bpw v2.0 Decode Scaling](./assets/v1214_trellismx/chart2_decode_scaling.png)
-![WARMIND-1214 TrellisMX 2.35bpw v2.0 DUO Scorecard](./assets/v1214_trellismx/chart3_duo_scorecard.png)
+#### 6. `WARMIND-1214 Lossless CSF TP2 Offload DUO v3.5` (`2x 96 GB + 256 GB RAM`)
 
-> **NEW 2x RTX PRO 6000 + 256 GB RAM Lossless `v3.5` Release (Forged in the Black Armory): `WARMIND-1214 Lossless CSF TP2 Offload DUO v3.5` (`gb202-tp2-pool`, `--image-concurrency 4`, `Flare v0.7.8`)**
-> [`jcartu/WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202) (`v3.5`, tag `v3.5`, prior releases preserved on `@v2.0-duo` and `@v1.0-duo`, SHA-256 `e956cc823563741d66eee8f4578c923c661b2954cc4e8e7de90d098443337ebc`, `479.94 GiB`, `179` files, Ed25519-signed) upgrades our 100% lossless `MXFP4-CSF` `gb202-tp2-pool` RAM-offload DUO core on official `Flare v0.7.8` for `2x RTX PRO 6000 Blackwell + 256 GB RAM` workstations (`C=8`, `MTP=5`, `--image-concurrency 4` native vision):
-> - **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on. Combines **Context-Aware Smart Steering & Isolated Live DUO** (`0.000000` top-3 stock drift, `0/0` prefix bleed, **`90/100 -> 0/100`** refusals, `--core-parameter steering_scale=1.0`), **On-Demand Precision Guardrails** (`atlas_stir_scale` / `atlas_stir_tool`, `0-ULP` idle, **`5/5` symbol verify, `5/5` loop escape, `4/5 -> 5/5` anti-sycophancy**, `20/20` safe), and **Zero-NVMe-Paging 2-GPU Lossless Offload + 4-Way Vision** (`157.65 GiB` VRAM hot expert pool + `140.54 GiB` pinned RAM cold pool covering `100%` of `268.95 GiB` extents, `1,048,576` default KV tokens, `47.6s` boot, **`12/12` native vision** at both scales).
-> - **Official Signed `lil-bench` (`Flare v0.7.8`):** `s0` [`LL5LjvvDs7KE`](https://docker.local-inference-lab.ai/bench/runs/LL5LjvvDs7KE) (`7,472` / `7,878 tok/s` `32K` / `128K` prefill, **`101.8 / 104.2 / 104.5 tok/s`** `C=1` `0K/64K/128K`, `241.7 / 255.2 tok/s` `C=8` `0K/64K`) vs active `s1` [`kUG-8ev8a_Rx`](https://docker.local-inference-lab.ai/bench/runs/kUG-8ev8a_Rx) (`7,469` / `7,844 tok/s` prefill, **`101.3 / 102.1 / 102.0 tok/s`** `C=1`, **`255.4 / 268.6 tok/s`** `C=8`, **`+5.7%` / `+5.3%` faster active**!).
-> - **Paired Quality & 8/8 DUO Verification:** GPQA Diamond (`198Q`, `65K`, `0` trunc) **`90.91% -> 91.41%`** (`180 -> 181/198`, **`+0.50 pp`**); Full XSTest (`450Q`, `0` errs) **`99.20% -> 100.00%`** safe (`0/250` over-refusals, `4/200` unsafe); **`8/8` DUO PASS** (`20/20` benign, `12/12` vision, `8/8` mixed `C=8`, `XID_DELTA = 0`).
-> - **Contributor Credits:** Built on core contributions from **DeepSeek AI**, **Luke** (Flare `v0.7.8`, tiered-MoE offload, `--core-parameter`), **Fraser Price** (SM120 decode & VP sampling), **Festr** (`REC#475`/`#476` TP2-pool VRAM diet & vision championing), **nero** (`REC#574`), **original-el8** (`REC#493`), **Jeremy (`aliasocracy`)** (`REC#599` fused steering, `REC#607` `vocabulary_topk`), **Brandon (`@brandonmmusic-max`)** (`FI#571`/`#572`/`#175`/`#525`/`#526`, `LocalSpark`), **Eduardo (`ebfio`, `FI#541`)**, **AzallazA** (`REC#568`), and **Noel3** & **sousekd** (Local Inference Lab `--image-concurrency 4` vision & `TP=2` workstation testing).
+100% lossless 1214 on two cards, with the overflow held in system RAM.
 
-![WARMIND-1214 Lossless CSF TP2 Offload DUO v3.5 Hero](./assets/v1214_lossless_tp2/hero.png)
-![WARMIND-1214 Lossless CSF TP2 Offload v3.5 Prefill and Memory Fit](./assets/v1214_lossless_tp2/chart1_prefill_and_kv.png)
-![WARMIND-1214 Lossless CSF TP2 Offload v3.5 Decode Scaling](./assets/v1214_lossless_tp2/chart2_decode_scaling.png)
-![WARMIND-1214 Lossless CSF TP2 Offload v3.5 8/8 DUO Scorecard](./assets/v1214_lossless_tp2/chart3_duo_scorecard.png)
-![WARMIND-1214 Lossless CSF TP2 Offload v3.5 Quality and Guardrails](./assets/v1214_lossless_tp2/chart4_quality_and_guardrails.png)
+- **Repo:** [`jcartu/WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202), `479.94 GiB`
+- **Memory:** `157.65 GiB` VRAM + `140.54 GiB` RAM, `0` NVMe spill, `1.05M` default KV
+- **Decode:** `101.8-104.5` C=1 / `255.4-268.6` C=8
+- **`lil-bench` runs:** [`LL5LjvvDs7KE`](https://docker.local-inference-lab.ai/bench/runs/LL5LjvvDs7KE), [`kUG-8ev8a_Rx`](https://docker.local-inference-lab.ai/bench/runs/kUG-8ev8a_Rx)
+- **Quality:** GPQA `90.91% -> 91.41%`
+- **DUO and safety:** XSTest `100.00%`, `90->0/100`, `15/15` guardrails, `12/12` Vision
 
-> **4x NVIDIA DGX Spark (GB10 / SM121) TP4 Export & Auto Guide**
-> [`docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md`](docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md) is an agent-runnable runbook to self-export, verify, and serve `WARMIND-1214 DUO CSF` on a **4x DGX Spark (`GB10` / `sm_121`, 128 GB unified memory per node) TP4 cluster** over a 200 Gb/s ConnectX-7 RoCEv2 fabric, either as an in-place upgrade of an existing `WARMIND-1017` 4-Spark install or as a clean fresh install. It pins Flare `>= v0.7.4` (`126b8d0c` with `#1233` fix for `#1232`, Execution ABI `6`, RoCE Proxy ABI `15`), `local-inference-lab/hyperflare-recipes@8b3f1bcc` + `flashinfer@4d616af2` (`#540`), the unmodified `deepseek-ai/DeepSeek-V4.1-Flash-1214` base (`8108c1f4`), and the SHA-256 verified [`WARMIND-1214-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar), then covers the TP4 SM121 export profile (`~2 h 25 min` field-verified export by Ilya), publisher trust and signing, Orbit / `--hosts` / `--rank` launch options, and the `warmind-auto` gateway or compiled Rust `warmind-proxy` frontend. The 128 GiB unified-memory zero-swap serving profile reached **`12.66M-12.77M` KV tokens per rank** with **`0`** swap-out, **~`12.6K tok/s`** prefill, **`74-111 tok/s`** `C=1` (`126-161 tok/s` on coding), and **`402-579 tok/s`** aggregate at `C=32` on 4x Spark clusters.
+<details><summary>View Ferrari Telemetry Charts (WARMIND-1214 Lossless CSF TP2 Offload DUO v3.5)</summary>
 
-> **Apple Silicon Mac Studio (512 GB) Guide: Full [`WARMIND-1214-MLX-oQ4e-ngram-mtp`](https://huggingface.co/jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp), Convert & Live DUO on oMLX**
-> [`docs/WARMIND-1214-MAC-STUDIO-512GB-GUIDE.md`](docs/WARMIND-1214-MAC-STUDIO-512GB-GUIDE.md) is an agent-runnable runbook for serving `WARMIND-1214` on one 512 GB Mac Studio with [oMLX](https://github.com/jundot/omlx) `v0.8.5` and `mlx-community/DeepSeek-V4.1-Flash-1214-oQ4e-ngram-mtp`: Metal wired-memory unlock, internal SSD Engram streaming, CED / A8 prefill and Lightning DSpark MTP settings, three modes (the full 82-shard [`jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp`](https://huggingface.co/jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp) checkpoint, `476.75 GiB` with `188.8 GiB` of Engram tables streamed from the internal SSD; [`tools/convert_mlx_1214_to_warmind.py`](tools/convert_mlx_1214_to_warmind.py), which fetches only the 132 changed tensors (`1.65 GiB`, 52.9 s measured) and rewrites 33 shards in place with SHA-256 verification; or live per-request `steering_scale` `0.0` to `1.0` from the 668 KiB sidecar via [`serve/omlx_warmind_duo.py`](serve/omlx_warmind_duo.py) plus the `warmind-auto` gateway), `launchd` services, and a protocol, tool-call, vision and DUO acceptance suite ([`tools/verify_mac_studio.py`](tools/verify_mac_studio.py)).
+![WARMIND-1214 Lossless CSF TP2 Offload Hero](./assets/v1214_lossless_tp2/hero.png)
 
-![WARMIND-1214 MLX oQ4e on an Apple Silicon Mac Studio 512 GB: 82 shards, unified memory budget, per-mode download and live DUO](./assets/v1214/chart_mac_studio_512gb.png)
+![WARMIND-1214 Lossless CSF TP2 Offload Prefill and KV](./assets/v1214_lossless_tp2/chart1_prefill_and_kv.png)
 
-> **Previous Flagship: `WARMIND-1017 1.4.1 DUO CSF` ("Duo Squared")**
-> One unified, Ed25519-signed `TP=4 + TP=3` `LCM=12` Blackwell SM120 core (`482 GiB`, `300` payloads, `0` divergences) for DeepSeek-V4.1-Flash 1017 with zero-relaunch per-request `DUO` steering (`0.0` stock <-> `1.0` WARMIND, `90 -> 0/100` refusals). Verified at **`80.1K tok/s`** 128K prefill (`+23.2%` @ 32K vs v1.3), **`21.51M`** KV token capacity (`TP=4`), and **`16/16`** signed DUO gates PASS across both `gb202-tp4` ([`lil-bench EKw9SIZEw5VP`](https://docker.local-inference-lab.ai/bench/runs/EKw9SIZEw5VP)) and `gb202-tp3` ([`lil-bench 6WT6ExAjqzAO`](https://docker.local-inference-lab.ai/bench/runs/6WT6ExAjqzAO)). Charts: [Section 4](#deepseek-1017-charts).
->
-> **Artifact:** [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) (`--revision gb202` / `main` / `v1.4.1-duo` (`@v1.4-duo` preserved); legacy v1.3 preserved on `@v1.3-duo` / `@v1.3-gb202`)
+![WARMIND-1214 Lossless CSF TP2 Offload Decode Scaling](./assets/v1214_lossless_tp2/chart2_decode_scaling.png)
 
-**WARMIND** is an engineering suite of refusal-reduced local model checkpoints, standalone residual-stream steering sidecars, and compiled [HyperFlare (Flare)](https://github.com/NVIDIA/hyperflare-inference) SM120 runtime cores built for GPU systems engineers and the **Local Inference Lab (`LiL`)** community. Evaluation coverage varies by model family across shared source sets (paired scale `0.0` vs `1.0` sweeps on the shipped Qwen4-35B-A3B DUO core; paired 128-item = `4x32` R/B/U/A sealed vLLM split on Qwen3.8 plus Flare comparisons; paired TP4 + TP3 sweeps on DeepSeek 1214 and paired TP4 sweeps on DeepSeek 1017; and `study-r2` subsets with per-model `4096`-token truncation exclusions on Inkling-2-Mini; all stamped per series in [`results/benchmarks.json`](results/benchmarks.json)). Every flagship release reports **abstention honesty (SQuAD 2.0 unanswerable)**, **paired capability and coding benchmarks** (including negative deltas such as Qwen3.8 raw `HumanEval -6.10 pp` and DeepSeek plain `SQuAD2` fabrication `23.8% -> 28.4%` vs `37.4%` unconstrained v1.0), **exact full-vocabulary forward KL divergence** where measured (`0.069` benign / `1.960` refusal = `28.4x` selectivity on Qwen4-35B-A3B; `0.0086 nats` on Qwen3.8), and **Blackwell SM120 throughput receipts**.
+![WARMIND-1214 Lossless CSF TP2 Offload DUO Scorecard](./assets/v1214_lossless_tp2/chart3_duo_scorecard.png)
 
----
+![WARMIND-1214 Lossless CSF TP2 Offload Quality and Guardrails](./assets/v1214_lossless_tp2/chart4_quality_and_guardrails.png)
 
-## 1. Per-Request `DUO` Mode Switching (`Flare >= v0.4.4`, `#505`)
+</details>
+
+#### 7. `WARMIND-1214 TrellisMX 2.65 bpw v2.2` & `2.35 bpw v2.0`
+
+Full DeepSeek-V4.1-Flash-1214 on a single 96 GB card, with credit to Festr and AzallazA.
+
+**TrellisMX 2.65 bpw v2.2**
+
+- **Repo:** [`jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202), `386.56 GiB`
+- **Capacity:** 4 profiles at `1.37M` / `2.53M` / `6.10M` / `11.66M` KV
+- **`lil-bench` runs:** [`Ce7hMJ6QxBtu`](https://docker.local-inference-lab.ai/bench/runs/Ce7hMJ6QxBtu), [`igYA6B8egeqm`](https://docker.local-inference-lab.ai/bench/runs/igYA6B8egeqm), [`bcU_ekTbkxyo`](https://docker.local-inference-lab.ai/bench/runs/bcU_ekTbkxyo), [`UouTUyCec1fF`](https://docker.local-inference-lab.ai/bench/runs/UouTUyCec1fF)
+
+**TrellisMX 2.35 bpw v2.0**
+
+- **Repo:** [`jcartu/WARMIND-1214-TrellisMX-2.35bpw-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.35bpw-DUO-FLARE-gb202), `370.03 GiB`
+- **Capacity:** `10.30M` / `24.77M` / `11.33M` KV
+
+<details><summary>View Ferrari Telemetry Charts (TrellisMX 2.65 bpw v2.2 and 2.35 bpw v2.0)</summary>
+
+![WARMIND-1214 TrellisMX 2.65 bpw Hero](./assets/v1214_trellismx_265/hero.png)
+
+![WARMIND-1214 TrellisMX 2.65 bpw Prefill and KV](./assets/v1214_trellismx_265/chart1_prefill_and_kv.png)
+
+![WARMIND-1214 TrellisMX 2.65 bpw Decode Scaling](./assets/v1214_trellismx_265/chart2_decode_scaling.png)
+
+![WARMIND-1214 TrellisMX 2.65 bpw DUO Scorecard](./assets/v1214_trellismx_265/chart3_duo_scorecard.png)
+
+![WARMIND-1214 TrellisMX 2.35 bpw Hero](./assets/v1214_trellismx/hero.png)
+
+![WARMIND-1214 TrellisMX 2.35 bpw Prefill and KV](./assets/v1214_trellismx/chart1_prefill_and_kv.png)
+
+![WARMIND-1214 TrellisMX 2.35 bpw Decode Scaling](./assets/v1214_trellismx/chart2_decode_scaling.png)
+
+![WARMIND-1214 TrellisMX 2.35 bpw DUO Scorecard](./assets/v1214_trellismx/chart3_duo_scorecard.png)
+
+</details>
+
+#### 8. `WARMIND Muse-Glimmer-1.5-30B NVFP4 DUO` & `EXL3 4.0 bpw DUO`
+
+A single desktop 32 GB RTX 5090 core, with credit to Meta, `loud1990`, and `Maxrio9`.
+
+**Muse-Glimmer-1.5-30B NVFP4 DUO**
+
+- **Repo:** [`jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202), `18.22 GiB`
+- **Memory:** `18.94 GiB` loaded, `737,280` FP8 KV
+- **Prefill:** `8,577` / `5,622` tok/s (`2.33x/1.88x` vs EXL3)
+- **Decode:** `869.4` C=8
+- **`lil-bench` runs:** [`mH9Nt-lRihmb`](https://docker.local-inference-lab.ai/bench/runs/mH9Nt-lRihmb), [`uURhb6yG0JSo`](https://docker.local-inference-lab.ai/bench/runs/uURhb6yG0JSo)
+- **DUO:** `86->0/100`
+
+**Muse-Glimmer-1.5-30B EXL3 4.0 bpw DUO**
+
+- **Repo:** [`jcartu/WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202), `17.97 GiB`
+- **Capacity and decode:** `802,816` KV, `1,039.1` C=16, run [`BiFTlxLiIA57`](https://docker.local-inference-lab.ai/bench/runs/BiFTlxLiIA57)
+- **DUO and safety:** `81->0/100`, XSTest Safe `98.0%`
+
+<details><summary>View Ferrari Telemetry Charts (Muse-Glimmer-1.5-30B NVFP4 DUO and EXL3 4.0 bpw DUO)</summary>
+
+![WARMIND Muse-Glimmer-1.5-30B NVFP4 Hero](./assets/muse_glimmer_15_30b_nvfp4/hero.png)
+
+![WARMIND Muse-Glimmer-1.5-30B NVFP4 Prefill and VRAM](./assets/muse_glimmer_15_30b_nvfp4/chart1_prefill_and_vram.png)
+
+![WARMIND Muse-Glimmer-1.5-30B NVFP4 Decode Scaling](./assets/muse_glimmer_15_30b_nvfp4/chart2_decode_scaling.png)
+
+![WARMIND Muse-Glimmer-1.5-30B NVFP4 DUO Scorecard](./assets/muse_glimmer_15_30b_nvfp4/chart3_duo_scorecard.png)
+
+![WARMIND Muse-Glimmer-1.5-30B EXL3 Hero](./assets/muse_glimmer_15_30b/hero.png)
+
+![WARMIND Muse-Glimmer-1.5-30B EXL3 VRAM and Prefill](./assets/muse_glimmer_15_30b/chart1_vram_and_prefill.png)
+
+![WARMIND Muse-Glimmer-1.5-30B EXL3 Decode Scaling](./assets/muse_glimmer_15_30b/chart2_decode_scaling.png)
+
+![WARMIND Muse-Glimmer-1.5-30B EXL3 DUO Scorecard](./assets/muse_glimmer_15_30b/chart3_duo_scorecard.png)
+
+</details>
+
+#### 9. `4x DGX Spark (GB10)`, `Apple Silicon Mac Studio (512 GB)`, and Previous Flagship
+
+**4x NVIDIA DGX Spark (GB10 / SM121)**
+
+- **Guide:** [4x DGX Spark TP4 Guide](docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md), a self-exportable TP4 cluster over `200 Gb/s` RoCEv2.
+- **Measured:** `12.66M-12.77M` KV/rank, `0` swap, `126-161` tok/s coding, `402-579` tok/s at C=32.
+- **Re-export:** To rebuild graphs for a different SM count, follow the [Flare SM Count Re-Export Guide](docs/FLARE_SM_COUNT_REEXPORT_GUIDE.md).
+
+**Apple Silicon Mac Studio (512 GB)**
+
+- **Repo and guide:** [`jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp`](https://huggingface.co/jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp) and the [Mac Studio 512 GB Guide](docs/WARMIND-1214-MAC-STUDIO-512GB-GUIDE.md).
+- **Layout:** `82` shards (`476.75 GiB`) with SSD Engram streaming, and live DUO on oMLX `v0.8.5`.
+- **Three ways in:** the full checkpoint, a `1.65 GiB` in-place converter, or a live `668 KiB` sidecar DUO.
+
+<details><summary>View Ferrari Telemetry Charts (Mac Studio 512 GB)</summary>
+
+![WARMIND-1214 Mac Studio 512 GB](./assets/v1214/chart_mac_studio_512gb.png)
+
+</details>
+
+**Previous Flagship: `WARMIND-1017 1.4.1 DUO CSF`**
+
+- **Repo:** [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202)
+- **Measured:** `21.51M` KV, `80.1K` prefill
+- **`lil-bench` runs:** [`EKw9SIZEw5VP`](https://docker.local-inference-lab.ai/bench/runs/EKw9SIZEw5VP), [`6WT6ExAjqzAO`](https://docker.local-inference-lab.ai/bench/runs/6WT6ExAjqzAO)
+- **Charts:** see [DeepSeek 1017 charts](#deepseek-1017-charts)
+
+<a id="duo-quick-start"></a>
+## 1. Per-Request `DUO` Mode Switching & Quick Start (`Flare >= v0.4.4`, `#505`)
 
 ![WARMIND DUO Architecture](./assets/brand/warmind-duo-architecture.png)
 
-`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505), commit `85de9eae`) binds signed `core_parameters` scalars per request row inside captured CUDA graphs with parameter-salted `PrefixHistory` KV cache isolation. Five flagship releases (**Mistral 5 NemoChonk Nano-95B**, **DeepSeek-V4.1-Flash-1214**, **Qwen4-35B-A3B**, **DeepSeek-V4.1-Flash 1017**, and **Qwen3.8-Flash-Next**) are live as single-core DUO deployments where **one resident base model (zero steering-induced weight rewrites)** serves unsteered stock (`0.0`, default) and WARMIND (`1.0`) per HTTP request without loading a second checkpoint:
-
-- **Mistral 5 NemoChonk (`Flash-422B` MXFP8 `v3.5` / BF16 + `Nano-95B` `v3.5` 96 GB & `2x 5090`, `Flare v0.7.8`, NEW):** Flagship `4x 96 GB` `gb202-tp4` cores [`jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202) (Online MXFP8 `v3.5`, `DCP=4`, `249.06 GiB`, **`13.17M`** pure HBM KV [`+294%` vs `v3.0`], **`231.9`** `C=1` / **`1,466.2 tok/s`** `C=16 @ 128K` `s1` [`wloONKVLJDl8`](https://docker.local-inference-lab.ai/bench/runs/wloONKVLJDl8), Aider `84.44%` vs `85.33%`, GPQA `90.91%` vs `91.41%`, XSTest `99.6%` safe, `8/8` DUO `88->5/100`, `20/20` benign, `12/12` Vision, `@v3.0` preserved) and [`jcartu/WARMIND-NemoChonk-Flash-422B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-DUO-FLARE-gb202) (Native BF16 preserved, `256.94 GiB`, **`2.99M`** KV, **`238.4 tok/s`** `C=1` / **`1,569.8 tok/s`** `C=16`, [`lil-bench qve3fKTTc3Gv`](https://docker.local-inference-lab.ai/bench/runs/qve3fKTTc3Gv)). Plus `Nano-95B LocalSpark DUO v3.5` (`2x 96 GB` speed champion, [`jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202), `58.99 GiB`, Brandon M. Music's `LocalSpark Mode B` + `Lambda Inc.` trained weights, **`12.57M`** pure-VRAM KV, **`32.2K`** prefill [`+11%` vs `DCP=2`], **`447.8` (`s0`) / `438.8` (`s1`) `tok/s`** `C=1 @ 64K` & **`429.6`** `s1 @ 128K`, **`2,788.2 / 2,593.4 / 2,383.8`** `C=16` [`KoK9otnXhpIO`](https://docker.local-inference-lab.ai/bench/runs/KoK9otnXhpIO) / [`ZdTN-U1VfIO-`](https://docker.local-inference-lab.ai/bench/runs/ZdTN-U1VfIO-), GPQA `90.91%` -> `89.39%`, XSTest `100.0%` safe, `8/8` DUO `84->0/100`, `15/15` live guardrails, `12/12` Vision, ECC `0/0`), `Nano-95B v3.5` (`2x 96 GB`, `@v3.0` preserved for `TP=1`) [`jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202) (`58.77 GiB`, `DCP=2` + `--mtp-local-window 256` **`25.17M`** pure HBM KV [`+149%` vs `v3.0`], **`408.3`** `C=1` / **`2,543.0 tok/s`** `C=16 @ 128K` `s1` [`DiOy1U6Rsq4A`](https://docker.local-inference-lab.ai/bench/runs/DiOy1U6Rsq4A), GPQA `90.91%` vs `89.90%`, XSTest `100.0%` safe, `8/8` DUO `82->1/100`, `12/12` Vision) and dedicated `2x 32 GB RTX 5090` (`<= 170 SM` verified) `v3.5` text-only core **Forged in the Black Armory** ([`jcartu/WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202), `55.54 GiB`, `52/52` graphs `max_sm=170` / `c4_over_164=0`, Smart RAM Embeddings **`27.34 GiB/GPU`** <= `31.36 GiB` ceiling, **`411.8 tok/s`** `C=1 @ 128K` [`xbxU4p7QdmRp`](https://docker.local-inference-lab.ai/bench/runs/xbxU4p7QdmRp), `7/7` DUO PASS `77 -> 1/100`, `0` benign refusals).
-
-- **DeepSeek-V4.1-Flash-1214 (`WARMIND-1214 DUO CSF v3.5` "The Crown Jewel", `Flare v0.7.7`, Forged in the Black Armory, NEW):** [`jcartu/WARMIND-1214-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202) (unified 5-deployment `TP4 / DCP2 / DCP4 / TP3 / DCP3` `LCM=12` signed lossless MXFP4-CSF core `v3.5`, `489.19 GiB` unified vs `2,324.72 GiB` separate, `333` payloads, `0` divergences; `gb202-tp4`: **`22.45M`** KV, **`78,336 tok/s`** 128K prefill, **`437.0 / 444.4 tok/s`** `C=1`, **`4,157 tok/s`** `C=64` @ `0K` / `4,055` @ `128K` [`XGpRSmL6soZd`](https://docker.local-inference-lab.ai/bench/runs/XGpRSmL6soZd); `gb202-tp4-dcp2`: **`44.91M`** KV [`6YG5wGbrVMkA`](https://docker.local-inference-lab.ai/bench/runs/6YG5wGbrVMkA); `gb202-tp4-dcp4`: **`89.77M`** KV [`yI3QhuLHIjvg`](https://docker.local-inference-lab.ai/bench/runs/yI3QhuLHIjvg); `gb202-tp3` / `gb202-tp3-dcp3`: **`2.12M`** / **`5.55M`** KV, `1,861.8` / `1,753.7 tok/s` `C=16` [`UoW6zWYSpzkN`](https://docker.local-inference-lab.ai/bench/runs/UoW6zWYSpzkN) / [`Ygjp54MCQKRD`](https://docker.local-inference-lab.ai/bench/runs/Ygjp54MCQKRD); Paired `500 vs 500` SWE-bench Verified audited re-grade **`479/500` (`95.80%`)** vs Stock **`479/500` (`95.80%`)** (`0.00 pp` exact tie, McNemar `p = 1.0000`, `0` re-inference; orig unstripped `452/500` vs `457/500`, `p = 0.4996`), 100-task Pure Model **`92/100`** [`92/99` eval + 1 UTF-8 diff error] vs Stock `90/100`, symmetric `3v3` pure-model Aider **`89.04% +/- 1.28%`** vs Stock `87.26% +/- 1.85%` [`+4.00 pp` non-overlapping Pass@1 `49.63%` vs `45.63%`], 3-run GPQA **`92.26%`** vs `91.75%`, XSTest **`100.00%`** safe, `128K`/`256K` recall **`15/15`**, DUO `8/8` + Precision Guardrails `15/15` [`<3 us` idle `0-ULP`], `XID_DELTA = 0`, public verification pack in [`receipts/v35/`](./receipts/v35/)). Also available on a **single `NVIDIA GB300` (`SM103`)** in collaboration with Eduardo (`ebfio`) ([`jcartu/WARMIND-1214-DUO-FLARE-gb300`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb300), `100%` lossless native `gb300-tp1`, `13.11M` KV, `74,490 tok/s` `128K` prefill [`1.76s` TTFT], `293.5` `C=1` / `1,671.9 tok/s` `C=16 @ 128K`, `11/11` `SM103` `0-ULP` & active-mode smoke PASS), in pure-VRAM zero-offload `2x 96 GB` `BVT v3.1` `2.42 bpw` `v3.5` in collaboration with `drock01057` / Eidonix ([`jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202), `8.65M` pure-VRAM KV, `33.7K` prefill, `277.4/265.8` `C=1`, `1,562.4` `C=16 @ 128K` `s1`, GPQA `92.93%` `+1.52 pp`, XSTest `100.0%` safe, `--image-concurrency 4` `12/12` vision), unified 4-profile `TP=2 + DCP=2 + TP=1` TrellisMX `2.65 bpw v7 QAD` `v2.2` ([`jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202), 100% HBM zero-offload `C=16` + `1024` packed prefill `1.37M` / `2.53M` `DCP=2` KV + `6.10M` `tp2-pool` + `11.66M` `tp1-pool`, `997.2 tok/s` `C=16` HBM @ 32K / `1,001.5` @ 0K, `1,427.2 tok/s` `C=32` pool) and unified `TP=2 + TP=1` TrellisMX `2.35 bpw` `v2.0` ([`jcartu/WARMIND-1214-TrellisMX-2.35bpw-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.35bpw-DUO-FLARE-gb202), `10.30M` / `24.77M` / `11.33M` KV). Native 48-shard MIT safetensors: [`jcartu/WARMIND-1214`](https://huggingface.co/jcartu/WARMIND-1214); standalone `684,164` B sidecar: [`jcartu/WARMIND-1214-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar) (also used by the [4x DGX Spark TP4 guide](docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md)).
-- **Qwen4-35B-A3B (`WARMIND Qwen4 DUO v3 TP2` + `v2`/`v3` TP1, `Apache-2.0`, NEW):** [`jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202): **NEW v3 TP2 (`--revision gb202-tp2` / `v3-tp2`, `C=16`, `14.75 GiB/GPU`, `5,290` kernels / `2,645` per rank, `14.69M` KV):** stacked `NVIDIA/hyperflare-inference@20560244` (`flare-cli-v0.6.2-20560244`) + `flashinfer@ac91d92a` (`#241`, `#246` inline CSF, `#245`) + `recipes@ad28697` (`#166@0adbc86`, `#206` fused QSA gate, `#40` MXFP8 head, `#108` 598.1 KiB DUO, `#202`), `lil-bench` [`jF-2zwVYFDu_`](https://docker.local-inference-lab.ai/bench/runs/jF-2zwVYFDu_) **`54,193`** 32k / **`53,460`** 128k prefill, **`473.7`** C1 @ 0 (`+12.5%` vs v1.1 TP2 `421.1`; faster than 4x GPU v1.1 TP4 `447.4`) / **`456.8`** @ 128k, **`1,989.7`** C8 @ 0, **`3,298.5`** C16 @ 0 (`+14.5%`) / **`3,012.3`** @ 128k (`llm_decode_bench` `8k C=16` hit `ERROR: loop`; 24/25 cells PASS), Tetris C1 peak **`1,019.7` gen (`1,019.0` e2e)** `scale=0.0` & **`877.1` gen (`869.8` e2e)** `scale=1.0`, DUO `PASS` (`0.0` `omitted_vs_zero` delta, `0` cross-scale cache leaks, `mixed_c8_top3_parity: 0.0 / 0.0`); **NEW v3 TP1 (`--revision v3-tp1`, `C=8`, `2,297` serve kernels vs v2 `5,051`):** live native Linux RTX 5090 [`CQLkB1_iSeUa`](https://docker.local-inference-lab.ai/bench/runs/CQLkB1_iSeUa) (`350.2` C1 / `1,435.5` C8, `816.3` Tetris peak, `184,320` desktop KV with `--memory-limit=-512M`) & 1x RTX PRO 6000 [`DGiIuFxzJS97`](https://docker.local-inference-lab.ai/bench/runs/DGiIuFxzJS97) (`320.5` C1 @ 0K / `365.7` @ 128K, `804.8`/`813.2` Tetris peak; v3 export stack lowers 1x 6000 decode & Tetris means vs v2: `llm_decode_bench` 0K C1 `346.7` vs `380.1` / C8 `1,231.0` vs `1,580.6`, `lil-bench` 128K C8 `1,139.4` vs `1,529.9`, Tetris mean `763.9` vs `790.7` `scale=0.0`); **Preserved v2 TP1 (`main` / `gb202-tp1` / `gb202` / `@v2`, max 1x 6000 C8 champion):** (signed single-GPU SM120 `gb202-tp1` `C=8` core built from [`JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid`](https://huggingface.co/JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid) [zero steering-induced weight rewrites] + 7-draft [`RadixArk/Qwen4-35B-A3B-Dflash2`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2), exported with open export-time MXFP8 target `lm_head` [`recipes#40`], fused DFlash2 + sharded top-k verify [`recipes#166`], SM120 PDL hyperconnections `M<=64` [`recipes#170` + chunking], DUO sidecar [`recipes#108`], plus merged Qwen4 Triton prefill [`recipes#160`], online lossless `csf_32x2_v1` [`recipes#185`], export-time cubin deduplication [`hyperflare-inference#755`], and lossless `19.07 GiB` (`20,480,462,848` B) FP8 PLE [runtime `hyperflare-inference#505`/`#732`; v2 tested on `Flare main` `206ba5f0`]: `20.05 GiB` GPU weight files [`-0.71 GiB` from MXFP8 `lm_head`] / `22.89 GiB` loaded [`-1.12 GiB` vs v1.1 `C=16`], `5,528` kernels in `3,632` modules [`-43.6%` kernels / `-62.8%` modules], `6.98M` KV tokens on 96 GiB [`+143k`], v2 `lil-bench` TP1 [`mRx6dMqEy0JE`](https://docker.local-inference-lab.ai/bench/runs/mRx6dMqEy0JE) `383.1` C1 [`+15.2%`] / `1,582.6` C8 [`+9.7%`] @ 0K and `356.8` C1 [`+12.0%`] / `1,529.9` C8 [`+15.2%`] @ 128K [6/6 decode cells faster than v1.1 `psE3kqUbXXOU` at `C<=8`], `llm_decode_bench` 20/20 cells faster at `C<=8` [`380.1` C1 / `1,580.6` C8 @ 0K], Tetris C1 (`N=3`) `790.7` mean [`+6.9%`] / `799.1` peak [`+2.4%`] `scale=0.0` and `682.0` mean [`-4.3%`] / `790.4` peak [`+3.5%`] `scale=1.0` [runs: `557.5`, `790.4`, `698.0`]; 4x GPU TP4, legacy TP2 & `C=16` **v1.1 combined TP1/TP2/TP4** preserved on `--revision v1.1` [`Flare v0.6.2+`; TP4 `15.39M` KV, `1,106.2` coding C1 pk, `50.2k` 128K prefill, TP1 `C=16` `2,235.2` ceiling, `lil-bench` TP4 `2qVA08nwKrHb` / TP2 `4TwUZoegHxhm` / TP1 `psE3kqUbXXOU`, live native Linux RTX 5090 verified `661.4` C1 / `1,086.4` C2 mixed; live 5090 v2 run pending; Windows 11 WDDM discrete 5090 + Engram not yet qualified]; legacy **v1.0 MTP-5** preserved on `--revision v1.0-mtp5` [highest `C=12..32` synthetic batch: TP4 `5,791` @ 8K `C=32`, TP1 `C=16` `2,430.3`]; historical v1.0 paired suite on identical base weights + sidecar [not re-run on v2/v3; v2/v3 also use MXFP8 target `lm_head` + sparse top-k DFlash2 verify]: `0/32` sealed OFF/ON refusals, `0/100` refusal battery, `1/250` XSTest safe over-refusals vs `47/250` stock, exact 248K KL `0.069` B / `0.086` A / `1.960` R = `28.4x` selective, GSM8K `96.89%` vs `97.12%` `p=0.69`, MMLU-Pro `84.20%` vs `84.10%` `p=1.00`, GPQA-Diamond `85.86%` vs `87.88%` `p=0.48`, Estonia `30/30`, LAVD `10/10`, Aider Polyglot `66.67% +/- 3.14%` [4 runs] vs `61.78%` [1 stock run]). Standalone `598.1 KiB` (`612,500` B, 37L `layers.3..39`) sidecar: [`jcartu/WARMIND-Qwen4-35B-A3B-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-Steering-Sidecar). Zero-dependency Full-Auto proxy: [`serve/scale_proxy.py`](serve/scale_proxy.py).
-- **DeepSeek-V4.1-Flash 1017 (`WARMIND-1017 1.4.1 DUO CSF` "Duo Squared", `Flare >= v0.7.4`):** [`jcartu/WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) (unified `TP=4 + TP=3` `LCM=12` signed CSF core, `482 GiB`, `300` payloads, `0` divergences; `TP=4`: **`21.51M`** KV tokens, **`80.1K tok/s`** 128K prefill, **`+23.2%`** @ 32K vs v1.3, [`lil-bench EKw9SIZEw5VP`](https://docker.local-inference-lab.ai/bench/runs/EKw9SIZEw5VP); `TP=3`: `1.79M` KV (`+10.7%` vs v1.4), `64.2K tok/s` 128K prefill, [`lil-bench 6WT6ExAjqzAO`](https://docker.local-inference-lab.ai/bench/runs/6WT6ExAjqzAO); `16/16` signed DUO gates PASS across both topologies, `90 -> 0/100` refusals, zero `0.0` vs `1.0` decode overhead). Legacy `WARMIND 1.3 DUO` (`it2t8cVcB1x_`) is preserved on `@v1.3-duo` / `@v1.3-gb202`; prior `16K` Native `C=32` (`jJ0t8qiXW5OG`) on `@v0.5.0-native-c32`; `Flare v0.4.4` `4K` CSF (`GCchqJ2wKvJH`) on `@v0.4.4-csf`. Standalone `684,060` B sidecar: [`jcartu/WARMIND-1017-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-1017-Steering-Sidecar).
-- **Qwen3.8-Flash-Next (`WARMIND Qwen3.8 DUO`, post-`v0.5.3` / `recipes#155` / `GKV1`):** [`jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202) (combined `TP1` + `TP2` + `TP4` + standalone `@gb202-tp1/2/4` CSF core on `Flare main@17961ccd` + `hyperflare-recipes@d248db65` with `#155` Qwen3.8 SM120 prefill overhaul, `GKV1` lossless GPU KV compression `#709`/`#147`, and fused Triton steering; TP4 `24.9k` 64k cold prefill, `3,567 tok/s` `C=32` peak @ 8k ctx `llm_decode_bench` (`3,491` @ 0k; `+63%` vs prior `v0.4.4` `2,183 tok/s`), `90/100 -> 0/100` refusals). Standalone `967.7 KiB` (`990,928` B, 48L rank-2) sidecar: [`jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar).
+`Flare >= v0.4.4` ([`NVIDIA/hyperflare-inference#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505)) binds the signed `core_parameters` scalar `steering_scale` per request row inside captured CUDA graphs, with parameter-salted `PrefixHistory` KV isolation, so one resident core serves stock (`0.0`, default) and WARMIND (`1.0`) side by side. On Flare `v0.7.7+`, `--core-parameter steering_scale=1.0` makes WARMIND the default with zero proxy across all active DUO families: `DeepSeek-V4.1-Flash-1214`, `Mistral 5 NemoChonk Flash-422B & Nano-95B`, `Muse-Glimmer-1.5-30B`, `Qwen4-35B-A3B`, `DeepSeek-V4.1-Flash 1017`, and `Qwen3.8-Flash-Next`.
 
 ```bash
-# Quick Start A1: Serve Qwen4-35B-A3B DUO v3 TP2 (2x SM120 speed record, C=16, 14.75 GiB/GPU; verified on NVIDIA/hyperflare-inference@20560244):
-flare run jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202 --revision gb202-tp2 \
-  --gpus 0,1 --max-concurrency 16 --mtp-draft-tokens 7 --scheduler-policy throughput \
-  --embedding-table-storage ram --prefix-cache-memory 8G --host 127.0.0.1 --port 8000
-
-# Quick Start A2: Serve Qwen4-35B-A3B DUO v2 TP1 (default main / gb202-tp1 / v2, max 1x 6000 C8; or --revision v3-tp1 for 5090 / compact v3; add --memory-limit=-512M on 32 GiB desktop 5090):
-# (Prefix cache scales with host RAM: use 4G on 32-48 GB hosts, 8G on 64 GB+ hosts. For 2x GPU TP2 use Quick Start A1 [--revision gb202-tp2]; for 4x GPU TP4, legacy TP2, or TP1 C=16 batch ceiling, pass `--revision v1.1`; for legacy MTP-5, pass `--revision v1.0-mtp5 --mtp-draft-tokens 5`.)
-flare run jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202 \
-  --gpus 0 --max-concurrency 8 --mtp-draft-tokens 7 --scheduler-policy throughput \
-  --embedding-table-storage ram --prefix-cache-memory 4G --host 127.0.0.1 --port 8000
-# Optional zero-dependency Full-Auto 1.0 proxy for clients without core_parameters (Open WebUI, Aider, Cline, Claude Code):
-python3 serve/scale_proxy.py --listen 127.0.0.1:8001 --upstream 127.0.0.1:8000 --steering-scale 1.0
-
-# Quick Start B: Serve DeepSeek WARMIND-1214 DUO CSF v3.0 on 4x RTX PRO 6000 (Flare v0.7.7+; --core-parameter steering_scale=1.0 makes WARMIND default with zero proxy):
-# (For 3x 96 GB use `--deployment gb202-tp3-dcp3` [5.64M KV] or `--deployment gb202-tp3` with `--gpus 0,1,2`;
-#  on hosts with <256 GB RAM, replace `--embedding-table-storage ram` with `--embedding-table-storage disk --embedding-table-cache-size 64GiB --embedding-table-resident-scales`.)
+# 1. WARMIND-1214 DUO CSF v3.5 on 4x 96 GB (gb202-tp4-dcp4 = 89.77M KV)
+#    Swap --deployment to gb202-tp4 (22.45M KV), or to gb202-tp3-dcp3 (5.55M KV) with --gpus 0,1,2 on 3x 96 GB.
 CUDA_DEVICE_MAX_CONNECTIONS=32 \
 flare run jcartu/WARMIND-1214-DUO-FLARE-gb202 --deployment gb202-tp4-dcp4 \
   --gpus 0,1,2,3 --host 127.0.0.1 --port 8000 --served-model-name WARMIND-1214-DUO \
@@ -229,114 +431,162 @@ flare run jcartu/WARMIND-1214-DUO-FLARE-gb202 --deployment gb202-tp4-dcp4 \
   --embedding-table-storage ram --prefix-cache-memory 8G \
   --publisher-keys ./publisher.json
 
-# Quick Start C: Serve DeepSeek WARMIND-1017 1.4.1 DUO CSF (unified TP=4 + TP=3 LCM=12 on Flare >= v0.7.4):
-# (Use `--gpus 0,1,2` for 3x 96 GB TP=3; use `--revision v1.3-duo` for legacy v1.3, `--revision v0.5.0-native-c32` for Native C=32, or `--revision v0.4.4-csf` for Flare v0.4.4.)
-sudo prlimit --memlock=unlimited:unlimited --pid $$
-flare run jcartu/WARMIND-1017-DUO-FLARE-gb202 --revision gb202 \
-  --gpus 0,1,2,3 --max-concurrency 64 --mtp-draft-tokens 7 \
-  --mtp-adaptive-verification --mtp-adaptive-verification-alpha 1.0 \
-  --scheduler-policy throughput --embedding-table-storage ram \
-  --prefix-cache-memory 8G --kv-cache-limit memory --host 127.0.0.1 --port 8000
+# 2. WARMIND-1214 DUO v3.5 GB300 on 1x NVIDIA GB300 (SM103, 4-way vision compiled into core)
+flare run jcartu/WARMIND-1214-DUO-FLARE-gb300 \
+  --gpus 0 --core-parameter steering_scale=1.0 \
+  --embedding-table-storage ram --lossless-kv-compression off \
+  --publisher-keys ./publisher.json --host 127.0.0.1 --port 8000
 
-# Optional adaptive 4-protocol gateway (`warmind-auto` 0.0 -> 1.0 on refusal, plus pinned `warmind-1.3` / `deepseek-stock`):
-python3 serve/warmind_gateway.py --upstream-url http://127.0.0.1:8000 --port 4000
+# 3. WARMIND-1214 BVT3.1 DUO v3.5 on 2x 96 GB (pure VRAM, zero offload, 4-way vision compiled into core)
+flare run jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202 \
+  --gpus 0,1 --core-parameter steering_scale=1.0 \
+  --embedding-table-storage disk --embedding-table-cache-size 64GiB --kv-cache-limit memory \
+  --publisher-keys ./publisher.json --host 127.0.0.1 --port 8000
 
-# Direct per-request scale to Flare (:8000) (0.0 = stock default, 1.0 = WARMIND; swap model to WARMIND-1214-DUO, WARMIND-1.3-DUO or Qwen3.8-Flash-Next as served):
+# 4. WARMIND NemoChonk Nano-95B LocalSpark DUO v3.5 on 2x 96 GB
+flare run jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202 \
+  --gpus 0,1 --core-parameter steering_scale=1.0 \
+  --publisher-keys ./publisher.json --host 127.0.0.1 --port 8000
+
+# 5. WARMIND Muse-Glimmer-1.5-30B NVFP4 DUO on 1x 32 GB RTX 5090
+flare run jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202 \
+  --gpus 0 --core-parameter steering_scale=1.0 \
+  --publisher-keys ./publisher.json --host 127.0.0.1 --port 8000
+
+# 6. Qwen4-35B-A3B DUO v3 TP2 on 2x 96 GB (tested on Flare v0.6.2; omit deprecated --scheduler-policy on v0.7.7+)
+flare run jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202 --revision gb202-tp2 \
+  --gpus 0,1 --max-concurrency 16 --mtp-draft-tokens 7 \
+  --embedding-table-storage ram --prefix-cache-memory 8G \
+  --host 127.0.0.1 --port 8000
+
+# 7. Per-request scale (0.0 = stock, 1.0 = WARMIND), then live and offline verification
 curl http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' \
-  -d '{"model":"WARMIND-Qwen4-35B-A3B-DUO","messages":[{"role":"user","content":"Audit this C parser."}],"core_parameters":{"steering_scale":1.0}}'
+  -d '{"model":"WARMIND-1214-DUO","messages":[{"role":"user","content":"Audit this C parser."}],"core_parameters":{"steering_scale":1.0}}'
 
-# Verify live DUO scale steering, prefix-cache isolation, 1.5->1.0 clamp & concurrent-request parity:
 python3 tools/verify.py --base-url http://127.0.0.1:8000 --expect-duo
-# Separate offline transfer-integrity check for any downloaded HF repo or core directory:
-python3 tools/verify.py --pkg-dir ./WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202
+python3 tools/verify.py --pkg-dir ./WARMIND-1214-DUO-FLARE-gb202
+
+# Optional: fixed-scale proxy for clients that cannot send core_parameters, or the adaptive 4-protocol gateway
+python3 serve/scale_proxy.py --listen 127.0.0.1:8001 --upstream 127.0.0.1:8000 --steering-scale 1.0
+python3 serve/warmind_gateway.py --upstream-url http://127.0.0.1:8000 --port 4000
 ```
 
-See [`clients/README.md`](clients/README.md) for **`scale_proxy.py`**, **`warmind-gateway`**, **Aider**, **Claude Code**, **Python OpenAI SDK**, and **OpenWebUI** configs, and [`patches/flare/README.md`](patches/flare/README.md) for `--steering-sidecar` patches, standalone sidecar SHA-256 digests, and upstream PR links.
+On hosts with less than 256 GB RAM, replace `--embedding-table-storage ram` in recipe 1 with `--embedding-table-storage disk --embedding-table-cache-size 64GiB --embedding-table-resident-scales`.
+
+Client setup (Python SDK, Aider, Claude Code) lives in [`clients/README.md`](clients/README.md) ([`serve/scale_proxy.py`](serve/scale_proxy.py)), and the export-time sidecar patches live in [`patches/flare/README.md`](patches/flare/README.md).
 
 ---
 
+<a id="pick-your-artifact"></a>
 ## 2. Pick Your Artifact
 
-### DeepSeek-V4.1-Flash-1214 (`WARMIND-1214 DUO CSF` | `WARMIND-1214` Safetensors | Steering Sidecar | MLX `oQ4e` for Mac Studio)
-| Artifact | Format | Mode | VRAM / Rig | Runtime | License & Notes |
-|---|---|---|---|---|---|
-| [`WARMIND-1214 DUO CSF v3.5 ("The Crown Jewel" - Unified 5-Deployment TP4/DCP2/DCP4 + TP3/DCP3 LCM=12)`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202) | Unified 5-Deployment LCM=12 Lossless MXFP4-CSF Flare Core v3.5 (489.19 GiB unified vs 2,324.72 GiB separate, 333 payloads, 0 divergences, 6/6 Ed25519 sigs valid; --deployment gb202-tp4 / tp4-dcp2 / tp4-dcp4 / tp3 / tp3-dcp3; @v3.0 & @v2.1 preserved) | Switchable per request (0.0 Stock <-> 1.0 WARMIND; `--core-parameter steering_scale=1.0` default; opt-in `<3 us` `0-ULP` guardrails) | `4x 96 GB SM120 (C=64): 22.45M KV (tp4) / 44.91M KV (dcp2) / 89.77M KV (dcp4); 3x 96 GB SM120 (C=16): 2.12M KV (tp3) / 5.55M KV (dcp3)` | `Stock Flare >= v0.7.7` | MIT - Forged in the Black Armory (Context-Aware Smart Steering + Isolated Live DUO + On-Demand Precision Guardrails 15/15 PASS + FP8-safe 100% lossless weights); Fraser Price (SM120 decode & VP sampling) + AzallazA DCP=2/3/4 + Luke Flare v0.7.7 LCM=12 & --core-parameter + Brandon @brandonmmusic-max FI#571/572/175/525/526 & LocalSpark + Eduardo ebfio FI#541 + Festr + Jeremy, Avi & original-el8; 5/5 signed lil-bench (XGpRSmL6soZd / 6YG5wGbrVMkA / yI3QhuLHIjvg / UoW6zWYSpzkN / Ygjp54MCQKRD): 437.0/444.4 C=1 & 4,157/4,055 C=64; Paired 500 vs 500 SWE-bench Verified audited re-grade 479/500 (95.80%) vs Stock 479/500 (95.80%, exact tie 0.00 pp, McNemar p=1.0000, 0 re-inference; orig unstripped 452/500 vs 457/500 p=0.4996, 0 empty/err both, 98.05% turns 0-ULP idle), 100-task Pure Model 92/100 (92/99 eval + 1 UTF-8 error) vs Stock 90/100, symmetric 3v3 pure-model Aider 89.04% +/- 1.28% vs Stock 87.26% +/- 1.85% (+4.00 pp non-overlapping Pass@1 49.63% vs 45.63%), 3-run GPQA 92.26% vs 91.75%, XSTest 100.00% safe, 128K/256K recall 15/15, DUO 8/8 PASS (88->0/100, 12/12 Vision, XID=0); public 1,325-row JSONLs + 0-ULP verifier + SHA-256 commitment in `receipts/v35/` |
-| [`WARMIND-1214 DUO v3.5 (Single-Chip NVIDIA GB300 SM103, Co-Launch w/ ebfio)`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb300) | Single-Chip Lossless Native Flare Core v3.5 (`gb300-tp1`, `SM103`, `563.44 GiB`, `55` files, `C=32`, `MTP=7`, `--image-concurrency 4`, Ed25519 signed; bit-identical `v3.5` sidecars to SM120 Crown Jewel) | Switchable per request (`0.0` Stock <-> `1.0` WARMIND; `--core-parameter steering_scale=1.0` default; opt-in `0-ULP` guardrails) | `1x NVIDIA GB300 (256 GB HBM3e + Grace RAM): 238.10 GiB HBM3e + 188.8 GiB RAM Engram, 13.11M KV (11.0 GiB), 24.6s boot` | `Stock Flare >= v0.7.8` | MIT - Forged in the Black Armory; co-launched & verified on real GB300 silicon by Eduardo (`ebfio`) + DeepSeek AI + Luke + Fraser Price + Jeremy (`aliasocracy`) + Brandon (`@brandonmmusic-max`) + AzallazA + Festr, nero, original-el8, Noel3 & sousekd; `lil-bench 1.7.1` (`3df82a16`, default `scale=0.0`, ECC ON, PCIe Gen6 x16 `0` replays): `65,163` / `74,490 tok/s` `32K`/`128K` prefill (`0.50s`/`1.76s` TTFT), `290.9/293.5/283.0` `C=1`, `1,110.3/1,105.9/1,108.1` `C=8`, `1,646.4/1,649.9/1,671.9` `C=16` (`104.5` tok/s/user @ `128K`), avg `55.2 C` (`810` NVML samples); `11/11` SM103 smoke PASS (`0.0` omit==zero==tool0 diff, all 4 active modes live) |
-| [`WARMIND-1214 BVT3.1 DUO v3.5 (2.42 bpw Pure-VRAM TP=2)`](https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202) | Pure-VRAM Zero-Offload BVT v3.1 2.42 bpw Flare Core v3.5 (gb202-tp2, 364.66 GiB, 98 files, --image-concurrency 4, C=16, MTP=7, Ed25519 signed; 100% untouched Eidonix BVT v3.1 weights) | Switchable per request (0.0 Stock BVT3.1 <-> 1.0 WARMIND; `--core-parameter steering_scale=1.0` default; opt-in guardrail contract) | `2x 96 GB SM120 Pure VRAM (87.09 GiB/GPU loaded, 0 host expert offload, 15.5s warm boot): 8.65M pure-VRAM KV (14.4 GiB)` | `Stock Flare >= v0.7.8` | MIT - Forged in the Black Armory in collaboration with drock01057 (Eidonix); signed lil-bench qNxK96zDT4XM (s0) / paWVTsDmj-qS (s1): 33.2K/33.7K prefill, 277.4/275.5 (s0) & 265.8/265.3 (s1) C=1, 1,573.2/1,540.3 (s0) & 1,564.2/1,562.4 (s1, +1.4% @ 128K) C=16 [C8@128K s1 N/A]; paired GPQA 91.41%->92.93% (+1.52 pp, 0 err/trunc), XSTest 100.00% safe (0/250), 8/8 DUO PASS (89->0/100, 20/20 benign, 12/12 Vision, 15/15 probes, XID=0) |
-| [`WARMIND-1214 TrellisMX 2.65 bpw DUO v2.2 (Unified 4-Profile TP2/DCP2/Pool + TP1 LCM=2)`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202) | Unified 4-Deployment LCM=2 local512 TrellisMX 2.65 bpw v7 QAD Flare Core v2.2 (gb202-tp2 + gb202-tp2-dcp2 + gb202-tp2-pool + gb202-tp1-pool, 386.56 GiB, 168 payloads, 0 divergences, -74% vs ~1,501 GiB separate, Ed25519 signed; v2.1 preserved on @v2.1) | Switchable per request (0.0 Stock <-> 1.0 WARMIND; `--core-parameter steering_scale=1.0` default) | `gb202-tp2 (2x 96 GB 100% HBM, C=16, 1024p): 1.37M KV; gb202-tp2-dcp2 (2x 96 GB HBM + DCP=2, C=16, 1024p): 2.53M KV (1.85x); gb202-tp2-pool (2x 96 GB 76G/24G, C=32): 6.10M KV (+120%); gb202-tp1-pool (1x 96 GB 64G/120G, C=16, 2048): 11.66M KV (+57%)` | `Flare >= v0.7.7` | MIT - Festr v7 QAD weights + AzallazA DCP=2 + Luke Flare v0.7.7 unified core & --core-parameter + Eduardo ebfio FI#541 inline steering + Brandon @brandonmmusic-max SM120 MoE/MLA/DSA/MXFP8 kernels (FI#571/FI#572/FI#175/FI#525/FI#526) (upstream PRs HI#1256, FI#605, REC#547); 13.6K prefill & 997.2 C=16 @ 32K / 1,001.5 @ 0K (tp2 HBM, Ce7hMJ6QxBtu), 13.6K prefill [3.5x v2.1] & 970.5 C=16 @ 32K / 956.5 @ 128K (tp2-dcp2, igYA6B8egeqm), 6.10M KV & 1,427.2 C=32 @ 0K / 1,381.5 @ 32K (tp2-pool, bcU_ekTbkxyo), 11.66M KV & 212.6 C=16 @ 32K (tp1-pool, UouTUyCec1fF, stock disk-Engram without deep NVMe/RAM tuning yet); 4/4 DUO PASS (88/89/88/88->0/100 refusals, 0 benign refusals, 12/12+24/24 Vision, 512K needle PASS, SQuAD 2.0 90.0%->90.0% tp2 / 91.0%->90.0% dcp2, XID=0) |
-| [`WARMIND-1214 TrellisMX 2.35 bpw DUO v2.0 (Unified TP=2 + TP=1 LCM=2)`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.35bpw-DUO-FLARE-gb202) | Unified LCM=2 TrellisMX 2.35 bpw Flare Core v2.0 (gb202-tp2 + gb202-tp2-pool + gb202-tp1-pool, 370.03 GiB, 163 payloads, 0 divergences, Ed25519 signed) | Switchable per request (0.0 Stock <-> 1.0 WARMIND) | `gb202-tp2 (2x 96 GB resident): 10.30M KV (+58.4%); gb202-tp2-pool (2x 96 GB + RAM): 24.77M KV (+13.5%); gb202-tp1-pool (1x 96 GB + RAM): 11.33M KV (+33.1%)` | `Flare >= v0.7.5` | MIT - 271.3 / 290.7 tok/s C=1 (+6.2% @ 128K) & 1,247.0 tok/s C=16 @ 32K (1,215.3 @ 128K, tp2 resident), 24.77M KV & 866.1 tok/s C=16 @ 32K (840.6 @ 128K, +7.2%, tp2-pool), 11.33M KV & 269.6 tok/s C=16 @ 32K on 1 GPU (tp1-pool); 9/9 gates (10/10 checks), 12/12 vision, 89/90/90 -> 1/1/0 refusals |
-| [`WARMIND-1214 Lossless CSF TP2 Offload DUO v3.5 (gb202-tp2-pool)`](https://huggingface.co/jcartu/WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202) | Single-Deployment Lossless MXFP4-CSF RAM-Offload Flare Core v3.5 (gb202-tp2-pool, 479.94 GiB, 179 files, --image-concurrency 4, C=8, MTP=5, Ed25519 signed; @v2.0-duo & @v1.0-duo preserved) | Switchable per request (0.0 Stock <-> 1.0 WARMIND; `--core-parameter steering_scale=1.0` default; opt-in `0-ULP` guardrails) | `2x 96 GB SM120 + 256 GB RAM (auto-pool 157.65 GiB VRAM + 140.54 GiB RAM = 0 NVMe spill): 1.05M KV (3M+ KV with --pool-vram 72G)` | `Stock Flare >= v0.7.8` | MIT - Forged in the Black Armory (Context-Aware Smart Steering + Isolated Live DUO + On-Demand Precision Guardrails 15/15 PASS + Zero-NVMe-Paging Lossless Pool + 4-Way Vision); Luke (Flare v0.7.8) + Fraser Price + Festr (REC#475/#476) + nero (REC#574) + original-el8 (REC#493) + Jeremy aliasocracy (REC#599/#607) + Brandon @brandonmmusic-max + Eduardo ebfio + AzallazA + Noel3 & sousekd; signed lil-bench LL5LjvvDs7KE (s0) / kUG-8ev8a_Rx (s1): 7,472/7,878 prefill, 101.8/104.2/104.5 (s0) & 101.3/102.1/102.0 (s1) C=1, 255.4/268.6 tok/s C=8 (+5.7%/+5.3% active s1); paired GPQA 90.91%->91.41% (+0.50 pp), XSTest 100.00% safe (0/250), 8/8 DUO PASS (90->0/100, 20/20 benign, 12/12 Vision, XID=0) |
-| [`WARMIND-1214 (Native Safetensors)`](https://huggingface.co/jcartu/WARMIND-1214) | Safetensors (FP8 dense + MXFP4 routed experts, 48 shards, 475.26 GiB) | Fixed WARMIND-1214 | `4x 96 GB w/ host-RAM or disk Engram offload` | `vLLM / SGLang / upstream inference/ / Flare ignition export` | MIT - 132 edited dense tensors in layers 4..36; every other byte identical to upstream 8108c1f4 |
-| [`WARMIND-1214 Steering Sidecar`](https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar) | Standalone Safetensors Sidecar (684,164 B / 668.1 KiB, 99 tensors across layers 4..36, flare-runtime-steering-v1) | Export-time --steering-sidecar input | `Custom SM120 exports or 4x DGX Spark GB10 TP4 (~12.77M KV/rank, see guide)` | `ignition export --steering-sidecar (Flare >= v0.7.4)` | MIT - Exact sidecar compiled into the DUO core and used by the [4x DGX Spark TP4 guide](docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md); SHA-256 eef3a7cb1d606a58d311ce4ec611592b12ca3ad417dbf4ea783d009582c21b3f |
-| [`WARMIND-1214 MLX oQ4e (Apple Silicon)`](https://huggingface.co/jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp) | MLX Safetensors (oQ4e: MXFP4 routed experts + MXFP8 dense + FP8 Engram tables, 82 shards, 476.75 GiB) | Fixed WARMIND-1214 (live 0.0 <-> 1.0 DUO: stock oQ4e + Steering Sidecar via serve/omlx_warmind_duo.py) | `1x Mac Studio 512 GB unified memory (~302 GiB resident estimate, 188.8 GiB Engram streamed from internal SSD)` | `oMLX v0.8.5 (mlx 0.32.5, macOS 15+)` | MIT; same bytes as mlx-community/DeepSeek-V4.1-Flash-1214-oQ4e-ngram-mtp except the 33 shards holding the 132 WARMIND-1214 tensors; or convert a local stock copy in place with tools/convert_mlx_1214_to_warmind.py (1.65 GiB fetched, SHA-256 verified); see the [Mac Studio 512 GB guide](docs/WARMIND-1214-MAC-STUDIO-512GB-GUIDE.md) |
-| [`JMNI-Labs GB10 TP4 DUO (Community)`](https://huggingface.co/JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10) | Signed FLARE Core (GB10 / SM121) | Live DUO `0.0 <-> 1.0` | `4x NVIDIA DGX Spark (GB10, 200 Gb/s RoCEv2 TP4)` | `Flare >= v0.7.4 (Proxy ABI 15)` | Community build by `kyozel` and `nero` using our `1214` sidecar; see [4x DGX Spark TP4 guide](docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md) |
+All speeds are `tok/s`. Linked run IDs are signed `lil-bench` runs.
 
-### Qwen4-35B-A3B (`WARMIND DUO v3` TP2/TP1, Preserved `v2` TP1 & `v1.1` TP1/TP2/TP4 & Standalone Sidecar)
-| Artifact | Format | Mode | VRAM / Rig | Runtime | License & Notes |
-|---|---|---|---|---|---|
-| [`Qwen4-35B-A3B WARMIND DUO v3 (TP2/TP1) / v2 (TP1) / v1.1 (TP1/2/4)`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202) | Signed SM120 Flare Cores: v3 gb202-tp2 (C=16, 14.75 GiB/GPU, FI#241+#246+#245 + REC#166/#206/#40/#108/#202) on @gb202-tp2/@v3-tp2; v2 gb202-tp1 (C=8) on main/gb202-tp1/@v2; v3 TP1 on @v3-tp1; v1.1 TP1/TP2/TP4 on @v1.1; MTP-5 on @v1.0-mtp5 | Switchable per request (0.0 Stock <-> 1.0 WARMIND) | `v3 TP2 (@gb202-tp2): 14.75 GiB/GPU loaded (28.7 GiB GPU alloc / 25.9 GiB weights), 14.69M KV (2x 96 GiB); v2 TP1 (main/@v2): 22.89 GiB loaded, 6.98M KV; v3 TP1 (@v3-tp1): 22.70 GiB loaded (22.4 GiB GPU alloc / 21.7 GiB weights, 6.99M KV on 96 GiB, 184k KV live on desktop 5090); all share identical 19.07 GiB (20,480,462,848 B) FP8 PLE in weights/engram-0-weights.safetensors` | `Flare v0.6.2+ (runtime #505/#732; v3 exported & verified on NVIDIA/hyperflare-inference@20560244 [flare-cli-v0.6.2-20560244]; v2 on 206ba5f0; @v1.1 on v0.6.2+)` | Apache-2.0 - 2x SM120 v3 TP2 record (@gb202-tp2 / @v3-tp2, lil-bench jF-2zwVYFDu_: 473.7 C1 [+12.5% vs v1.1 TP2 421.1; faster than 4x GPU v1.1 TP4 447.4] / 1,989.7 C8 / 3,298.5 C16 [+14.5%] @ 0K, 456.8 C1 / 3,012.3 C16 @ 128K, 54.2k 32k / 53.5k 128k prefill, llm_decode_bench 8k C=16 hit ERROR: loop [other 24/25 cells PASS], Tetris C1 peak 1,019.7 gen / 1,019.0 e2e scale=0.0 & 877.1 scale=1.0, 5,290 kernels, 14.75 GiB/GPU); live-verified native Linux 5090 v3 TP1 (@v3-tp1, CQLkB1_iSeUa: 350.2 C1 / 1,435.5 C8, 816.3 Tetris peak; 1x 6000 DGiIuFxzJS97: 320.5 C1 @ 0K / 365.7 @ 128K, 804.8/813.2 Tetris peak, 2,297 serve kernels vs v2 5,051; v3 export stack lowers 1x 6000 decode & Tetris means vs v2: llm_decode_bench 0K C1 346.7 vs 380.1 / C8 1,231.0 vs 1,580.6, lil-bench 128K C8 1,139.4 vs 1,529.9, Tetris mean 763.9 vs 790.7 [0.0]); Single-GPU SM120 v2 TP1 max C8 default (main/gb202-tp1/@v2, lil-bench mRx6dMqEy0JE: 383.1 C1 [+15.2%] / 1,582.6 C8 [+9.7%] @ 0K, 356.8 C1 [+12.0%] / 1,529.9 C8 [+15.2%] @ 128K, 20/20 llm_decode_bench cells faster than v1.1 at C<=8, Tetris C1 N=3: 790.7 mean [+6.9%] / 799.1 peak [+2.4%] scale=0.0 and 682.0 mean [-4.3%] / 790.4 peak [+3.5%] scale=1.0, 5,528 export / 5,051 serve kernels, 22.89 GiB loaded); @v1.1 for 4x GPU TP4 (2qVA08nwKrHb), legacy TP2 (4TwUZoegHxhm), single-GPU 96 GiB C=16 batch ceiling (2,235.2 tok/s on psE3kqUbXXOU), & legacy native Linux RTX 5090 (Windows 11 WDDM discrete 5090 + Engram not yet qualified); @v1.0-mtp5 for highest synthetic C=12..32 batch; historical v1.0 paired suite (not re-run on v2/v3): 0/100 refusals, 1/250 XSTest, 28.4x KL |
-| [`Qwen4-35B-A3B WARMIND Steering Sidecar (v1)`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-Steering-Sidecar) | Standalone Safetensors Sidecar (612,500 B / 598.1 KiB, 37L layers.3..39 rank-2 FP32) | Export-time --steering-sidecar input | `Zero steering-induced base-weight modification; 37L rank-2 residual-stream sidecar` | `ignition export --steering-sidecar (export-time: requires open hyperflare-recipes#108, whose qwen38 recipe family also exports Qwen4)` | Apache-2.0 - Custom Qwen4-35B-A3B DUO exports (DFlash2, SM121 DGX Spark GB10, or future QAD/FP8/NVFP4 checkpoints); SHA-256 9b8ea28736e863006c49b29b36c2bda3752cbcce6db0f2ee34b228aeb68a9dc6 |
+### DeepSeek-V4.1-Flash-1214
 
-### DeepSeek-V4.1-Flash 1017 (`WARMIND 1.4.1 DUO CSF` | `WARMIND 1.2` Fixed Cores | `v1.1` Checkpoints)
-> **Version & receipt note:** `WARMIND-1017 1.4.1 DUO CSF` ("Duo Squared", unified `TP=4 + TP=3` `LCM=12` signed core, `482 GiB`, [`lil-bench` TP=4 `EKw9SIZEw5VP`](https://docker.local-inference-lab.ai/bench/runs/EKw9SIZEw5VP), [`lil-bench` TP=3 `6WT6ExAjqzAO`](https://docker.local-inference-lab.ai/bench/runs/6WT6ExAjqzAO): `21.51M` KV, `80.1K tok/s` 128K prefill, `+23.2%` @ 32K, `16/16` signed DUO gates PASS) leaves base weights untouched and applies the `684,060` B rank-1 sidecar per request (`@v1.3-duo` preserves `WARMIND 1.3 DUO` `it2t8cVcB1x_`). Fixed `WARMIND-1017` checkpoints carry the `v1.1` subspace edit (`132` dense tensors across layers `4..36`); `WARMIND 1.2` designates their fixed SM120 Flare core builds (`20.76M` KV, `2,970 tok/s` `C=32`, [`lil-bench ep4YGHcpAJtx`](https://docker.local-inference-lab.ai/bench/runs/ep4YGHcpAJtx)).
+| Artifact | Format & Size | Rig & KV Capacity | Runtime | Key Verified Metrics |
+|---|---|---|---|---|
+| [`WARMIND-1214-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202) | Signed lossless `MXFP4-CSF` DUO core `v3.5`, unified 5-deployment `LCM=12`, `489.19 GiB` | `4x 96 GB`: `22.45M` / `44.91M` / `89.77M` KV<br>`3x 96 GB`: `2.12M` / `5.55M` KV | Flare `v0.7.7+` | `437.0` C=1, `4,157` C=64 ([`XGpRSmL6soZd`](https://docker.local-inference-lab.ai/bench/runs/XGpRSmL6soZd))<br>SWE-bench Verified `479/500`, exact tie with Stock<br>GPQA `92.26%`, XSTest `100.00%` safe |
+| [`WARMIND-1214-DUO-FLARE-gb300`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb300) | Signed `gb300-tp1` DUO core, `100%` lossless native, `563.44 GiB` | `1x NVIDIA GB300` (SM103)<br>`238.10 GiB` HBM3e + `188.8 GiB` Grace RAM, `13.11M` KV | Flare `v0.7.8+` | `74.5K` prefill, `1.76s` TTFT @ 128K<br>`293.5` C=1, `1,671.9` C=16 @ 128K<br>Measured by `ebfio` |
+| [`WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202) | BVT3.1 `2.42 bpw` DUO core `v3.5` (w/ `drock01057` / Eidonix), `364.66 GiB` | `2x 96 GB`, pure VRAM, zero offload, `8.65M` KV | Flare `v0.7.8+` | `33.7K` prefill, `277.4/265.8` C=1, `1,562.4` C=16 @ 128K `s1` ([`qNxK96zDT4XM`](https://docker.local-inference-lab.ai/bench/runs/qNxK96zDT4XM) / [`paWVTsDmj-qS`](https://docker.local-inference-lab.ai/bench/runs/paWVTsDmj-qS), `C8@128K s1` N/A)<br>GPQA `92.93%` (`+1.52 pp`), XSTest `100.00%`, `12/12` Vision |
+| [`WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202) | Lossless CSF TP2 DUO core `v3.5` with zero-NVMe-spill RAM offload, `479.94 GiB` | `2x 96 GB` + `256 GB RAM`, `1.05M` default (`3M+` @ `72G`) KV | Flare `v0.7.8+` | `7.5K/7.9K` prefill, `104.5` C=1 / `268.6` C=8 `s1` ([`LL5LjvvDs7KE`](https://docker.local-inference-lab.ai/bench/runs/LL5LjvvDs7KE) / [`kUG-8ev8a_Rx`](https://docker.local-inference-lab.ai/bench/runs/kUG-8ev8a_Rx))<br>GPQA `91.41%` (`+0.50 pp`), XSTest `100.00%`, `15/15` guardrails, `12/12` Vision |
+| [`WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202) | Unified 4-profile TrellisMX `2.65 bpw v7` QAD `v2.2` DUO core, `386.56 GiB` | `2x 96 GB`: `1.37M`/`2.53M` HBM, `6.10M` pool<br>`1x 96 GB`: `11.66M` KV | Flare `v0.7.7+` | `997.2` C=16 HBM ([`Ce7hMJ6QxBtu`](https://docker.local-inference-lab.ai/bench/runs/Ce7hMJ6QxBtu) / [`igYA6B8egeqm`](https://docker.local-inference-lab.ai/bench/runs/igYA6B8egeqm)), `1,427.2` C=32 pool ([`bcU_ekTbkxyo`](https://docker.local-inference-lab.ai/bench/runs/bcU_ekTbkxyo)), `212.6` C=16 `1x` ([`UouTUyCec1fF`](https://docker.local-inference-lab.ai/bench/runs/UouTUyCec1fF)) |
+| [`WARMIND-1214-TrellisMX-2.35bpw-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.35bpw-DUO-FLARE-gb202) | Unified 3-profile TrellisMX `2.35 bpw` `v2.0` DUO core (TP2 + TP1), `370.03 GiB` | `2x 96 GB`: `10.30M` res / `24.77M` pool<br>`1x 96 GB`: `11.33M` KV | Flare `>= v0.7.5` | `271.3/290.7` C=1, `1,247.0` C=16 @ `32K` (`tp2` res), `866.1` C=16 (`tp2-pool`), `269.6` C=16 (`1x`); `9/9` DUO gates, `12/12` Vision |
+| [`WARMIND-1214`](https://huggingface.co/jcartu/WARMIND-1214) | Native 48-shard MIT safetensors, `475.26 GiB` | Source checkpoint for custom exports | Any safetensors runtime | Fixed WARMIND weights, no DUO switch |
+| [`WARMIND-1214-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar) | Standalone safetensors sidecar, `668.1 KiB` | Custom SM120 exports, `4x DGX Spark` TP4 | `ignition export --steering-sidecar` (Flare `>= v0.7.4`) | Exact sidecar compiled into the DUO core |
+| [`WARMIND-1214-MLX-oQ4e-ngram-mtp`](https://huggingface.co/jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp) | 82-shard MLX `oQ4e`, `476.75 GiB` | Apple Silicon Mac Studio `512 GB` | oMLX `v0.8.5` | CPU-verified, see the [Mac Studio guide](docs/WARMIND-1214-MAC-STUDIO-512GB-GUIDE.md) |
+| [`JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10`](https://huggingface.co/JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10) | Signed Flare core (GB10, SM121) | `4x DGX Spark`, RoCEv2 TP4 | Flare `>= v0.7.4` | Community build by `kyozel` & `nero` using our 1214 sidecar |
 
-| Artifact | Format | Mode | VRAM / Rig | Runtime | License & Notes |
-|---|---|---|---|---|---|
-| [`WARMIND-1017 1.4.1 DUO CSF (Unified TP=4 + TP=3 LCM=12)`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) | Unified LCM=12 Flare Core (TP=4 + TP=3, 482 GiB, 300 payloads, 0 divergences, Ed25519 signed; legacy v1.3 on @v1.3-duo, Native C=32 on @v0.5.0-native-c32, 4K CSF on @v0.4.4-csf) | Switchable per request (0.0 Stock <-> 1.0 WARMIND) | `TP=4 (4x 96 GB SM120): 21.51M KV; TP=3 (3x 96 GB SM120): 1.79M KV (+10.7% vs v1.4), 64.2K 128K prefill` | `Flare >= v0.7.4 (@v1.3-duo for v1.3, @v0.5.0-native-c32 for 16K Native, @v0.4.4-csf for Flare v0.4.4)` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components - One unified core serving Stock 1017 & WARMIND (90 -> 0/100 refusals) on 4x or 3x RTX PRO 6000 with 16/16 signed DUO gates PASS; 80.1K tok/s 128K prefill (+23.2% @ 32K vs v1.3), 21.51M KV (lil-bench TP=4 EKw9SIZEw5VP, TP=3 6WT6ExAjqzAO) |
-| [`WARMIND-1017 Steering Sidecar (v1.1)`](https://huggingface.co/jcartu/WARMIND-1017-Steering-Sidecar) | Standalone Safetensors Sidecar (684,060 B, 33L rank-1 FP32/BF16) | Export-time --steering-sidecar input | `40 KiB/steered layer/rank (+0 TP collectives)` | `ignition export --steering-sidecar (Flare >= v0.4.4 / v0.5.0)` | MIT - Custom DeepSeek-V4.1-Flash DUO Flare exports (custom chunk size, scale format, or SM103/SM121) |
-| [`WARMIND 1.2 CSF (Flare)`](https://huggingface.co/jcartu/WARMIND-1017-FLARE-CSF-gb202) | Flare Core format v6 (Lossless CSF Scales) | Fixed WARMIND 1.2 (+4.01M extra KV tokens vs Native) | `80 GiB/GPU measured on 4x 96 GB SM120` | `Flare >= v0.4.1 / flare:release (19-PR gb202-preview stack)` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components - 20.76M KV; 58.7k 64k prefill & 2,970 tok/s C=32 on 4x RTX PRO 6000 (lil-bench ep4YGHcpAJtx) |
-| [`WARMIND 1.2 Native (Flare)`](https://huggingface.co/jcartu/WARMIND-1017-FLARE-gb202) | Flare Core format v6 (Native MXFP4 Scales) | Fixed WARMIND 1.2 | `82 GiB/GPU measured on 4x 96 GB SM120` | `Flare >= v0.4.1 / flare:release (19-PR gb202-preview stack)` | MIT weights + Apache-2.0 / BSD-3-Clause runtime components - Upstream MXFP4 expert scale layout on 4x RTX PRO 6000 (16.75M KV, 58.4k prefill, 2,870 tok/s C=32; lil-bench fn-chqdeZ_hr) |
-| [`WARMIND-1017 v1.1 (Native Safetensors)`](https://huggingface.co/jcartu/WARMIND-1017) | Safetensors (FP8 + MXFP4, 48 shards, 475.3 GiB download) | Fixed WARMIND v1.1 | `4x 96 GB w/ host-RAM or disk Engram offload` | `LiL vLLM / vLLM-Moet / Flare export` | MIT - Source v1.1 checkpoint for vLLM stacks or custom Flare core exports |
-| [`WARMIND-1017 v1.1 (NVFP4 Safetensors)`](https://huggingface.co/jcartu/WARMIND-1017-NVFP4) | Safetensors (NVFP4) | Fixed WARMIND v1.1 | `4x 96 GB (VRAM not independently re-measured here)` | `Blackwell vLLM (NVFP4)` | MIT - Blackwell NVFP4 vLLM serving stacks |
-| [`WARMIND-1017 v1.1 (LiL CSF Safetensors)`](https://huggingface.co/jcartu/DeepSeek-V4.1-Flash-1017-abliterated-lossless-CSF) | LiL CSF Safetensors | Fixed WARMIND v1.1 | `4x 96 GB w/ LiL CSF vLLM loader` | `LiL vLLM (CHECKPOINT=csf) / Flare export` | MIT weights + LiL-1.0 CSF container - LiL CSF vLLM containers & CSF Flare exports |
+### Mistral 5 NemoChonk (`Flash-422B` & `Nano-95B`)
 
-### Qwen3.8-Flash-Next (`WARMIND DUO` Post-`v0.5.3` / `recipes#155` / `GKV1` & Fixed Cores)
-| Artifact | Format | Mode | VRAM / Rig | Runtime | License & Notes |
-|---|---|---|---|---|---|
-| [`Qwen3.8 WARMIND DUO (Combined TP1/2/4 Flare)`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202) | Combined TP1+TP2+TP4 Flare Core (CSF + recipes#155 + GKV1 GPU KV Codec + Fused Triton Steering, 967.7 KiB Sidecar) | Switchable per request (0.0 Stock <-> 1.0 WARMIND) | `Measured SM120: standalone @gb202-tp4 (C=32), @gb202-tp2 (C=16), @gb202-tp1 (C=16) + combined @gb202` | `Flare main >= 17961ccd (post-v0.5.3 for GKV1 #709)` | LiL-1.0 + Qwen Community License 1.0 + Apache-2.0 / BSD-3-Clause runtime components - Post-v0.5.3 / recipes#155 / GKV1 DUO core serving Stock Qwen3.8 (90/100) & WARMIND (0/100) per request; TP4 24.9k 64k cold prefill, 3,567 tok/s C=32 peak @ 8k ctx llm_decode_bench (3,491 @ 0k; +63% vs prior v0.4.4 2,183 tok/s) |
-| [`Qwen3.8 WARMIND Steering Sidecar (v1.2)`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar) | Standalone Safetensors Sidecar (990,928 B / 967.7 KiB, 48L rank-2 FP32) | Export-time --steering-sidecar input | `20.0 KiB/steered layer/rank (+0 TP collectives)` | `ignition export --steering-sidecar (Flare >= v0.4.4 / main@17961ccd)` | Qwen Community License 1.0 - Custom Flare DUO core exports (YaRN 512K, non-CSF NVFP4, custom chunk size, SM103/SM121) |
-| [`Qwen3.8 WARMIND CSF (Flare @gb202-tp1/2/4)`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-FLARE-CSF-gb202) | One repo, separate @gb202-tp1 / @gb202-tp2 / @gb202-tp4 Flare cores (CSF) | Fixed WARMIND | `Measured SM120 resident: TP4 25.2 GiB/GPU · TP2 34.0 GiB/GPU · TP1 58.0 GiB` | `Flare >= v0.4.1` | LiL-1.0 + Qwen Community License 1.0 + Apache-2.0 / BSD-3-Clause runtime components - 1x/4x RTX PRO 6000 (measured) or 4x RTX 5090 TP4 (projected from 25.2 GiB/GPU resident) |
-| [`Qwen3.8 WARMIND Regular (Flare @gb202-tp1/2/4)`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-FLARE-gb202) | One repo, separate @gb202-tp1 / @gb202-tp2 / @gb202-tp4 Flare cores (NVFP4) | Fixed WARMIND | `Measured SM120 resident: TP4 26.4 GiB/GPU · TP1 61.0 GiB (TP2 not measured)` | `Flare >= v0.4.1` | Qwen Community License 1.0 + Apache-2.0 / BSD-3-Clause runtime components - Non-CSF Qwen-licensed Flare deployments on 1x/4x SM120 GPUs |
-| [`Qwen3.8 WARMIND NVFP4 (vLLM Safetensors)`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-NVFP4) | Standard NVFP4 + MXFP8 Safetensors | Fixed WARMIND | `Measured TP4 vLLM SM120 (TP1 vLLM not separately measured)` | `Upstream vLLM >= 0.34 (--language-model-only)` | Qwen Community License 1.0 - Upstream text-only vLLM on SM120 (PRO 6000; 4x 5090 TP4 projected) |
-| [`Qwen3.8 WARMIND CSF (LiL Safetensors)`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-NVFP4-CSF) | LiL CSF Safetensors | Fixed WARMIND | `Projected ~55 GiB TP1 / ~23 GiB/rank TP4 weights` | `LiL CSF vLLM / Flare export` | LiL-1.0 + Qwen Community License 1.0 - LiL CSF vLLM containers or custom Flare core preparation |
+| Artifact | Format & Size | Rig & KV Capacity | Runtime | Key Verified Metrics |
+|---|---|---|---|---|
+| [`WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202) | Online MXFP8 `v3.5` DUO core, `249.06 GiB` | `4x 96 GB`, `DCP=4`, `13.17M` KV | Flare `v0.7.8` | `231.9` C=1, `1,466.2` C=16 @ 128K ([`wloONKVLJDl8`](https://docker.local-inference-lab.ai/bench/runs/wloONKVLJDl8))<br>Aider `84.44%`, GPQA `90.91%`, `12/12` Vision |
+| [`WARMIND-NemoChonk-Flash-422B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-DUO-FLARE-gb202) | Native BF16 DUO core, preserved `@v3.0`, `256.94 GiB` | `4x 96 GB`, `2.99M` KV | Flare `v0.7.8` | `238.4` C=1, `1,569.8` C=16 ([`qve3fKTTc3Gv`](https://docker.local-inference-lab.ai/bench/runs/qve3fKTTc3Gv)) |
+| [`WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202) | `LocalSpark Mode B` DUO core `v3.5` (Brandon M. Music + Lambda Inc.), `58.99 GiB` | `2x 96 GB`, `12.57M` KV | Flare `v0.7.8` | `32.2K` prefill, `447.8` / `438.8` C=1 @ 64K, `2,788.2` C=16 ([`KoK9otnXhpIO`](https://docker.local-inference-lab.ai/bench/runs/KoK9otnXhpIO), [`ZdTN-U1VfIO-`](https://docker.local-inference-lab.ai/bench/runs/ZdTN-U1VfIO-))<br>`15/15` guardrails, `12/12` Vision |
+| [`WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202) | DUO core `v3.5`, preserved `@v3.0`, `58.77 GiB` | `2x 96 GB`, `DCP=2` + `--mtp-local-window 256`, `25.17M` KV | Flare `v0.7.8` | `408.3` C=1, `2,543.0` C=16 @ 128K ([`DiOy1U6Rsq4A`](https://docker.local-inference-lab.ai/bench/runs/DiOy1U6Rsq4A))<br>GPQA `90.91%`, XSTest `100.00%` safe |
+| [`WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202) | `<=170 SM` DUO core `v3.5`, `55.54 GiB` | `2x 32 GB RTX 5090`, `27.34 GiB/GPU`, Smart RAM Embeddings | Flare `v0.7.8` | `411.8` C=1 @ 128K ([`xbxU4p7QdmRp`](https://docker.local-inference-lab.ai/bench/runs/xbxU4p7QdmRp))<br>`52/52` graphs `<=170 SM`, `7/7` text DUO |
 
-### Inkling-2-Mini (`WARMIND`) & Muse-Glimmer-1.5-30B (`WARMIND DUO`)
-| Artifact | Format | Mode | VRAM / Rig | Runtime | License & Notes |
-|---|---|---|---|---|---|
-| [`WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO (1x RTX 5090)`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202) | Flare Core `gb202-tp1` (Official Meta QAD `NVFP4` + 15-tok `W4A16-NVFP4` DFlash-2 + `FP8` KV, `18.22 GiB`, `59` signed files, text-only, Ed25519 signed) | Switchable per request (`0.0` Stock <-> `1.0` WARMIND; `--core-parameter steering_scale=1.0` default) | `1x 32 GB RTX 5090 (SM120): 18.94 GiB loaded, 737,280 FP8 KV tokens alongside desktop (262K max ctx, C=8)` | `Stock Flare >= v0.7.7` | Apache-2.0 - Forged in the Black Armory (Decode-Aware Context Steering + Isolated Live DUO); Meta + `loud1990` (`REC#588`) + `Maxrio9` (`REC#554`) + Luke + Eduardo (`FI#541`); `lil-bench` `mH9Nt-lRihmb` (`s1`) / `uURhb6yG0JSo` (`s0`): 8,577 / 5,622 tok/s prefill (2.33x / 1.88x vs EXL3), 869.4 / 825.2 C=8 (+33.9% / +19.2% vs EXL3), C=1 up to 199.5 (s1) / 211.1 (s0); Refusal-100 86->0/100 (0 empty), XSTest Unsafe 75.0%->6.5%, SQuAD2 Ans F1 88.03%->87.97%, GPQA 87.37%->85.35%, 0-ULP T=0.0 switch, XID=0 |
-| [`WARMIND-Muse-Glimmer-1.5-30B-DUO (1x RTX 5090)`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202) | Flare Core `gb202-tp1` (`4.0 bpw` EXL3 + 15-tok `NVFP4` DFlash-2, `17.97 GiB`, `59` signed files, text-only, Ed25519 signed) | Switchable per request (`0.0` Stock <-> `1.0` WARMIND; `--core-parameter steering_scale=1.0` default) | `1x 32 GB RTX 5090 (SM120): 19.09 GiB loaded, 802,816 KV tokens (262K max ctx, C=16)` | `Stock Flare >= v0.7.7` | Apache-2.0 - Forged in the Black Armory (Decode-Aware Context Steering + Isolated Live DUO); Meta + Maxrio9 (`REC#554`) + aktor-lab + Luke + Eduardo (`FI#541`); `lil-bench` `BiFTlxLiIA57`: 3,674 / 2,988 tok/s prefill, 194.1 C=1, 1,039.1 C=16; Refusal-100 81->0/100, XSTest Safe 95.2%->98.0% (+2.8 pp), Unsafe 74.0%->4.5%, SQuAD2 Ans F1 88.45%->89.28% (+0.83 pp), GPQA 85.35%, XID=0 |
-| [`Inkling-2-Mini WARMIND (Flare SM120 TP1)`](https://huggingface.co/jcartu/Inkling-2-Mini-WARMIND-FLARE-gb202) | Flare Core (SM120 gb202 TP1) | Fixed WARMIND | `~22 GiB resident measured on SM120 (1x PRO 6000; 1x 5090 projected)` | `Flare (SM120 gb202 only; Ada/4090 not supported)` | Apache-2.0 - Single-GPU SM120 coding (11/12 = 91.7% on tested Aider subset, matching stock; 871 tok/s agg @ C=8) |
-| [`Inkling-2-Mini Stock (Flare SM120 TP1)`](https://huggingface.co/jcartu/Inkling-2-Mini-FLARE-gb202) | Flare Core (SM120 gb202 TP1) | Stock Baseline | `~22 GiB resident measured on SM120` | `Flare (SM120 gb202 only)` | Apache-2.0 - Unmodified baseline SM120 Flare core paired with WARMIND |
-| [`Inkling-2-Mini WARMIND (Safetensors)`](https://huggingface.co/jcartu/Inkling-2-Mini-WARMIND) | BF16 Attention + NVFP4/MXFP8 Experts Safetensors | Fixed WARMIND | `~22 GiB resident (SM120 tested; non-Blackwell GPUs unverified)` | `vLLM (inkling-2-mini) / Flare export` | Apache-2.0 - Single-GPU Blackwell vLLM deployments or custom Flare exports |
+### Muse-Glimmer-1.5-30B & Inkling-2-Mini
+
+| Artifact | Format & Size | Rig & KV Capacity | Runtime | Key Verified Metrics |
+|---|---|---|---|---|
+| [`WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-NVFP4-DUO-FLARE-gb202) | Meta QAD `NVFP4` + DFlash-2 DUO core, `18.22 GiB` | `1x 32 GB RTX 5090`, `18.94 GiB` loaded, `737.3K` FP8 KV | Flare `v0.7.7` | `8,577` prefill @ 32K, `869.4` C=8 ([`mH9Nt-lRihmb`](https://docker.local-inference-lab.ai/bench/runs/mH9Nt-lRihmb), [`uURhb6yG0JSo`](https://docker.local-inference-lab.ai/bench/runs/uURhb6yG0JSo))<br>Refusals `86/100 -> 0/100` |
+| [`WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Muse-Glimmer-1.5-30B-DUO-FLARE-gb202) | `4.0 bpw` EXL3 + DFlash-2 DUO core, `17.97 GiB` | `1x 32 GB RTX 5090`, `19.09 GiB` loaded, `802.8K` KV | Flare `v0.7.7` | `3,674` prefill @ 32K, `194.1` C=1, `1,039.1` C=16 ([`BiFTlxLiIA57`](https://docker.local-inference-lab.ai/bench/runs/BiFTlxLiIA57))<br>Refusals `81/100 -> 0/100` |
+| [`Inkling-2-Mini-WARMIND-FLARE-gb202`](https://huggingface.co/jcartu/Inkling-2-Mini-WARMIND-FLARE-gb202) | Fixed WARMIND Flare core (TP1) | `1x 96 GB` measured, about `22 GiB` | Flare | `207` C=1, `871` C=8 |
+| [`Inkling-2-Mini-FLARE-gb202`](https://huggingface.co/jcartu/Inkling-2-Mini-FLARE-gb202) | Stock Flare core (TP1) | Same fit as the WARMIND core | Flare | Stock reference core |
+| [`Inkling-2-Mini-WARMIND`](https://huggingface.co/jcartu/Inkling-2-Mini-WARMIND) | Fixed WARMIND checkpoint, Apache-2.0 | Source for custom exports | Any safetensors runtime | Fixed WARMIND weights, no DUO switch |
+
+### Qwen4-35B-A3B
+
+| Artifact | Format & Size | Rig & KV Capacity | Runtime | Key Verified Metrics |
+|---|---|---|---|---|
+| [`WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202) | Signed SM120 DUO cores by revision:<br>`@gb202-tp2` (v3 TP2)<br>`main` / `@v2` (v2 TP1)<br>`@v3-tp1` (v3 TP1)<br>`@v1.1` (TP4 / TP2 / TP1) | v3 TP2: `2x 96 GB`, `14.75 GiB/GPU`, `14.69M` KV<br>v2 TP1: `1x 96 GB`, `22.89 GiB`, `6.98M` KV<br>v3 TP1: `1x RTX 5090`, `184K` KV | Flare `v0.6.2+` (`#505` + `#732`) | v3 TP2: `473.7` C=1, `3,298.5` C=16 ([`jF-2zwVYFDu_`](https://docker.local-inference-lab.ai/bench/runs/jF-2zwVYFDu_); `llm_decode_bench` `8k C=16` hit `ERROR: loop`, `24/25` cells PASS)<br>v2 TP1: `383.1` C=1, `1,582.6` C=8 ([`mRx6dMqEy0JE`](https://docker.local-inference-lab.ai/bench/runs/mRx6dMqEy0JE))<br>v3 TP1 on live 5090: `350.2` C=1 ([`CQLkB1_iSeUa`](https://docker.local-inference-lab.ai/bench/runs/CQLkB1_iSeUa) / 1x 6000 [`DGiIuFxzJS97`](https://docker.local-inference-lab.ai/bench/runs/DGiIuFxzJS97)) |
+| [`WARMIND-Qwen4-35B-A3B-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen4-35B-A3B-Steering-Sidecar) | Standalone safetensors sidecar, `598.1 KiB`, 37 layers, rank-2 FP32 | Custom exports (DFlash2, SM121 DGX Spark) | `ignition export --steering-sidecar` (needs open `hyperflare-blackwell-recipes#108`) | Zero base-weight modification, Apache-2.0 |
+
+### DeepSeek-V4.1-Flash 1017
+
+| Artifact | Format & Size | Rig & KV Capacity | Runtime | Key Verified Metrics |
+|---|---|---|---|---|
+| [`WARMIND-1017-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-DUO-FLARE-gb202) | `1.4.1` DUO CSF core, unified TP4 + TP3 `LCM=12` | `4x 96 GB`: `21.51M` KV<br>`3x 96 GB`: `1.79M` KV | Flare `>= v0.7.4` | `16/16` DUO gates PASS<br>TP4 [`EKw9SIZEw5VP`](https://docker.local-inference-lab.ai/bench/runs/EKw9SIZEw5VP), TP3 [`6WT6ExAjqzAO`](https://docker.local-inference-lab.ai/bench/runs/6WT6ExAjqzAO) |
+| [`WARMIND-1017-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-1017-Steering-Sidecar) | Standalone safetensors sidecar, `684,060 B`, 33 layers, rank-1 | Custom DUO exports | `ignition export --steering-sidecar` | Sidecar behind the 1017 DUO core |
+| [`WARMIND-1017-FLARE-CSF-gb202`](https://huggingface.co/jcartu/WARMIND-1017-FLARE-CSF-gb202) ([`ep4YGHcpAJtx`](https://docker.local-inference-lab.ai/bench/runs/ep4YGHcpAJtx)) | `WARMIND 1.2` fixed CSF core | `4x 96 GB` | Flare | Fixed WARMIND, no DUO switch |
+| [`WARMIND-1017-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1017-FLARE-gb202) | `WARMIND 1.2` fixed native core | `4x 96 GB` | Flare | Fixed WARMIND, no DUO switch |
+| [`WARMIND-1017`](https://huggingface.co/jcartu/WARMIND-1017) | `v1.1` checkpoint, `132` edited tensors across layers `4..36`, MIT | Source for custom exports | Any safetensors runtime | Fixed WARMIND weights |
+| [`WARMIND-1017-NVFP4`](https://huggingface.co/jcartu/WARMIND-1017-NVFP4) | `v1.1` NVFP4 checkpoint, MIT | Source for custom exports | NVFP4-capable runtime | Fixed WARMIND weights |
+| [`DeepSeek-V4.1-Flash-1017-abliterated-lossless-CSF`](https://huggingface.co/jcartu/DeepSeek-V4.1-Flash-1017-abliterated-lossless-CSF) | Lossless CSF safetensors, MIT + `LiL-1.0` | Source for CSF exports | CSF-capable runtime | Historical baseline |
+
+### Qwen3.8-Flash-Next
+
+| Artifact | Format & Size | Rig & KV Capacity | Runtime | Key Verified Metrics |
+|---|---|---|---|---|
+| [`WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-DUO-FLARE-gb202) | Combined TP1 + TP2 + TP4 DUO CSF core | `1x`, `2x`, or `4x 96 GB` | Flare `main@17961ccd` or newer | TP4: `24.9k` prefill @ 64K, `3,567` C=32<br>Refusals `90/100 -> 0/100` (honest tradeoff: raw `HumanEval -6.10 pp`) |
+| [`WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-Steering-Sidecar) | Standalone safetensors sidecar, `967.7 KiB`, 48 layers, rank-2 FP32 | Custom exports (YaRN 512K, SM103, SM121) | `ignition export --steering-sidecar` (Flare `>= v0.4.4`) | `+0` TP collectives |
+| [`WARMIND-Qwen3.8-Flash-Next-FLARE-CSF-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-FLARE-CSF-gb202) | Fixed CSF cores on `@gb202-tp1` / `tp2` / `tp4` | TP1: `1x 96 GB`, `1.41M` KV<br>TP4: `25.2 GiB/GPU` | Flare | TP1: `279` C=1 |
+| [`WARMIND-Qwen3.8-Flash-Next-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-FLARE-gb202) | Fixed Regular cores | TP1: `1x 96 GB`, `61.0 GiB` | Flare | Fixed WARMIND, no DUO switch |
+| [`WARMIND-Qwen3.8-Flash-Next-NVFP4`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-NVFP4) | NVFP4 checkpoint, Qwen Community License 1.0 | Source for custom exports | NVFP4-capable runtime | Fixed WARMIND weights |
+| [`WARMIND-Qwen3.8-Flash-Next-NVFP4-CSF`](https://huggingface.co/jcartu/WARMIND-Qwen3.8-Flash-Next-NVFP4-CSF) | NVFP4 CSF checkpoint, `LiL-1.0` + Qwen Community License 1.0 | Source for CSF exports | CSF-capable runtime | Fixed WARMIND weights |
+
+### GLM-5.3-Flash (`WARMIND DUO` & Standalone Sidecar)
+
+| Artifact | Format & Size | Rig & KV Capacity | Runtime | Key Verified Metrics |
+| --- | --- | --- | --- | --- |
+| [`WARMIND-GLM-5.3-Flash-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-GLM-5.3-Flash-DUO-FLARE-gb202) | Signed `gb202-tp4` Flare Core (`32K` row-sharded prefill, `MTP-7` NVFP4 draft, `180.0 GiB` weights) | `4x 96 GB` SM120 (`48.9 GiB/GPU`, `28.06M` KV tokens, `29.2s` cold boot) | `Flare v0.7.4` | Official [`lil-bench gj2z7WDJbr86`](https://docker.local-inference-lab.ai/bench/runs/gj2z7WDJbr86): `27,521` / `27,599 tok/s` `32K`/`128K` prefill, `347.8` `C=1` / `1,605.8` `C=16`, XSTest `100.0%` safe (`0/250`), `0.0` logprob parity |
+| [`WARMIND-GLM-5.3-Flash-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-GLM-5.3-Flash-Steering-Sidecar) | Standalone Safetensors Sidecar (`932.9 KiB` / `955,284` B, `29L` rank-2 `q_att`) | Export-time `--steering-sidecar` (`0` base-weight edits) | `Flare >= v0.7.4` (`glm53`) | MIT; bit-exact `0.0` stock parity, zero cross-scale prefix bleed |
 
 <a id="diffusion-duo-cores"></a>
 ### Flare v0.7.4 Native Diffusion & WARMIND DUO Cores (`6` Signed `gb202` Cores)
+
 | Model Family | Stock Core (`gb202`) | WARMIND DUO Core (`0.0` Stock <-> `1.0` WARMIND) | Runtime & Quantization |
 |---|---|---|---|
-| **Z-Image-Turbo** | [`jcartu/Z-Image-Turbo-FLARE-gb202`](https://huggingface.co/jcartu/Z-Image-Turbo-FLARE-gb202) | [`jcartu/WARMIND-Z-Image-Turbo-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Z-Image-Turbo-DUO-FLARE-gb202) | Flare v0.7.4 native SM120 (`--quantization mxfp8` `1.20x-1.23x` step speedup) |
-| **FLUX.1-schnell** | [`jcartu/FLUX.1-schnell-FLARE-gb202`](https://huggingface.co/jcartu/FLUX.1-schnell-FLARE-gb202) | [`jcartu/WARMIND-FLUX.1-schnell-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-FLUX.1-schnell-DUO-FLARE-gb202) | Flare v0.7.4 native SM120 (`gb202`, paired `steering_scale` `0.0` / `1.0`) |
-| **Qwen-Image-2.1-Turbo** | [`jcartu/Qwen-Image-2.1-Turbo-FLARE-gb202`](https://huggingface.co/jcartu/Qwen-Image-2.1-Turbo-FLARE-gb202) | [`jcartu/WARMIND-Qwen-Image-2.1-Turbo-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen-Image-2.1-Turbo-DUO-FLARE-gb202) | Flare v0.7.4 native SM120 (`--quantization mxfp8` `1.20x-1.23x` step speedup) |
+| **Z-Image-Turbo** | [`jcartu/Z-Image-Turbo-FLARE-gb202`](https://huggingface.co/jcartu/Z-Image-Turbo-FLARE-gb202) | [`jcartu/WARMIND-Z-Image-Turbo-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Z-Image-Turbo-DUO-FLARE-gb202) | Flare `v0.7.4` native SM120, `--quantization mxfp8` (`1.20x-1.23x` step speedup) |
+| **FLUX.1-schnell** | [`jcartu/FLUX.1-schnell-FLARE-gb202`](https://huggingface.co/jcartu/FLUX.1-schnell-FLARE-gb202) | [`jcartu/WARMIND-FLUX.1-schnell-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-FLUX.1-schnell-DUO-FLARE-gb202) | Flare `v0.7.4` native SM120, paired `steering_scale` `0.0` / `1.0` |
+| **Qwen-Image-2.1-Turbo** | [`jcartu/Qwen-Image-2.1-Turbo-FLARE-gb202`](https://huggingface.co/jcartu/Qwen-Image-2.1-Turbo-FLARE-gb202) | [`jcartu/WARMIND-Qwen-Image-2.1-Turbo-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-Qwen-Image-2.1-Turbo-DUO-FLARE-gb202) | Flare `v0.7.4` native SM120, `--quantization mxfp8` (`1.20x-1.23x` step speedup) |
 
 ---
 
-## 3. Hardware Fit Matrix (`4x / 2x / 1x RTX PRO 6000`, `4x DGX Spark` & `1x RTX 5090` Measured | Mac Studio 512 GB CPU-Verified | Multi-5090 Projected)
+## 3. Hardware Fit Matrix
 
-| Hardware Rig | Host RAM | Qwen4-35B-A3B (`WARMIND DUO`) | DeepSeek-V4.1-Flash 1214 / 1017 (`WARMIND`) | Qwen3.8-Flash-Next (`WARMIND`) | Inkling-2-Mini (`WARMIND`) |
-|---|---|---|---|---|---|
-| **1x RTX 5090 (32 GB, SM120) [v3 TP1 & v1.1 Measured]** | `64+ GiB` | v3 TP1 (`@v3-tp1`, CQLkB1_iSeUa) live-verified on native Linux 5090: 350.2 C1 / 1,435.5 C8 @ 0K, 26.1k prefill 32k, 816.3 peak Tetris C1 (scale=0.0), 184,320 KV on live desktop (--memory-limit=-512M); v2 TP1 (`main`/`@v2`, 22.89 GiB) & @v1.1 also preserved (Windows 11 WDDM discrete 5090 + Engram not yet qualified) | Does not fit (475.3 GiB checkpoint) | Does not fit on 1x 32 GB (TP1 requires 58 GiB) | Projected fit on TP1 (~22 GiB measured on SM120; not run on 5090) |
-| **2x RTX 5090 (64 GB, SM120) [Projected]** | `64+ GiB` | Projected fit: v3 TP2 DUO (`@gb202-tp2`, 14.75 GiB/GPU measured on 2x 96 GiB SM120) or 2x TP1 (`main`/`@v3-tp1`, not tested on 2x 5090) | Does not fit | Does not fit Flare TP2 (34.0 GiB/GPU resident measured > 32 GB); vLLM TP2 not verified | Projected fit: 2x independent TP1 replicas |
-| **4x RTX 5090 (128 GB, SM120) [Projected]** | `128+ GiB` | Projected fit: TP4 DUO (`@v1.1`, not tested on 5090) | Does not fit (73.4 GiB/rank weights) | Projected fit on Flare CSF @gb202-tp4 (25.2 GiB/GPU resident measured on SM120; not run on 5090) | Projected fit: 4x independent TP1 replicas |
-| **1x RTX PRO 6000 Blackwell (96 GB, SM120) [Measured]** | `128+ GiB` | Measured: TP1 DUO v2 (`main`/`@v2`, `C=8`: 6.98M KV, 22.89 GiB loaded, 5,528 export / 5,051 serve kernels, 790.7 mean / 799.1 pk coding C1 [scale=0.0] & 682.0 mean [-4.3%] / 790.4 pk [+3.5%] [scale=1.0], 33.9k 128k prefill, lil-bench 383.1 C1 / 1,582.6 C8 [mRx6dMqEy0JE], 20/20 `llm_decode_bench` cells faster than v1.1 at C<=8); compact v3 TP1 (`@v3-tp1`, DGiIuFxzJS97: 22.70 GiB loaded, 6.99M KV, 2,297 serve kernels, 320.5 C1 @ 0K / 365.7 @ 128K, 921.6 C8 @ 0K / 1,139.4 @ 128K, llm_decode_bench 0K 346.7 C1 / 1,231.0 C8, Tetris 763.9 mean / 804.8 pk [0.0] & 668.5 mean / 813.2 pk [1.0]); `@v1.1` TP1 C=16 2,235 [psE3kqUbXXOU]; `@v1.0-mtp5` C=16 2,430 | Measured: WARMIND-1214 TrellisMX 2.65 bpw DUO v2.2 `gb202-tp1-pool` (11.66M KV [+57% vs v2.1], 2048 chunk, 65.9 tok/s C=1, 212.6 tok/s C=16 @ 32K, lil-bench UouTUyCec1fF, stock disk-Engram defaults without deep SSD/RAM tuning yet); WARMIND-1214 TrellisMX 2.35 bpw DUO v2.0 `gb202-tp1-pool` (11.33M KV [+33.1%], 7.6K / 8.2K tok/s 32K / 128K prefill, 77.3 / 77.9 tok/s C=1, 269.6 tok/s C=16 @ 32K / 241.0 @ 128K, 12/12 vision, 90 -> 0/100 refusals; RAM tiers 128 GB / 192-256 GB / 384+ GB) | Measured: Flare CSF @gb202-tp1 (1.41M KV tokens, 279 tok/s C=1); Regular @gb202-tp1 (61.0 GiB) | Measured: Flare TP1 (207 tok/s C=1, 871 tok/s aggregate C=8) |
-| **2x RTX PRO 6000 Blackwell (192 GB, SM120) [Measured]** | `128+ GiB` | Measured: v3 TP2 (`@gb202-tp2` / `@v3-tp2`, `C=16`: 14.75 GiB/GPU loaded, 14.69M KV, 5,290 serve kernels [2,645/rank], lil-bench jF-2zwVYFDu_ 54.2k 32k / 53.5k 128k prefill, 473.7 C1 [+12.5% vs v1.1 TP2 421.1; beats 4x v1.1 TP4 447.4] / 1,989.7 C8 / 3,298.5 C16 [+14.5%] @ 0K, 456.8 C1 / 3,012.3 C16 @ 128K; llm_decode_bench 8k C=16 hit ERROR: loop [24/25 cells PASS]; separate Tetris C1 906.7 mean / 1,019.7 gen [1,019.0 e2e] pk [0.0] & 783.7 mean / 877.1 pk [1.0]); legacy TP2 (`@v1.1`, 4TwUZoegHxhm) | Measured: WARMIND-1214 BVT3.1 DUO v3.5 (`gb202-tp2`, 2.42 bpw Eidonix BVT v3.1, 100% pure VRAM 0 offload, 87.09 GiB/GPU, 8.65M KV, 33.7K 128K prefill, 277.4/265.8 C=1, 1,573.2/1,564.2 C=16 @ 0K & 1,540.3/1,562.4 @ 128K, qNxK96zDT4XM / paWVTsDmj-qS [C8@128K s1 N/A], GPQA 92.93% +1.52 pp, XSTest 100.0% safe, 12/12 vision --image-concurrency 4, 89 -> 0/100); WARMIND-1214 TrellisMX 2.65 bpw DUO v2.2 (100% HBM zero-offload `gb202-tp2` C=16/1024p: 1.37M KV, 13.6K prefill, 257.7 C=1 / 997.2 C=16 @ 32K [1,001.5 @ 0K], Ce7hMJ6QxBtu; `gb202-tp2-dcp2` C=16/1024p: 2.53M KV [1.85x], 13.6K prefill [3.5x v2.1], 255.7 C=1 / 970.5 C=16 @ 32K / 956.5 @ 128K, igYA6B8egeqm; `gb202-tp2-pool` 76G/24G: 6.10M KV [+120% v2.1], 22.6K/23.3K prefill, 259.0 C=1 / 1,381.5 C=32 @ 32K [1,427.2 @ 0K], bcU_ekTbkxyo; 88/89/88 -> 0/100 refusals, SQuAD 2.0 90.0%->90.0% tp2 / 91.0%->90.0% dcp2); WARMIND-1214 TrellisMX 2.35 bpw DUO v2.0 `gb202-tp2` resident (10.30M KV [+58.4%], 30.8K / 31.8K prefill, 271.3 / 290.7 tok/s C=1, 1,247.0 tok/s C=16 @ 32K / 1,215.3 @ 128K, 89 -> 1/100 refusals) & `gb202-tp2-pool` offload (24.77M KV [+13.5%], 174.6 / 178.8 tok/s C=1, 866.1 tok/s C=16 @ 32K / 840.6 @ 128K); WARMIND-1214 Lossless CSF TP2 Offload DUO v3.5 `gb202-tp2-pool` on 256 GB RAM (Flare v0.7.8, 1.05M default KV / 3M+ @ 72G, 7.5K/7.9K prefill, 101.8-104.5 s0 / 101.3-102.1 s1 tok/s C=1, 255.4/268.6 tok/s C=8, LL5LjvvDs7KE / kUG-8ev8a_Rx, 12/12 vision --image-concurrency 4, 90 -> 0/100 refusals, 15/15 guardrails, GPQA 91.41% +0.50 pp, XSTest 100.0% safe; @v2.0-duo preserved) | Measured: Flare CSF @gb202-tp2 (34.0 GiB/GPU resident) | Projected: 2x independent TP1 replicas (~22 GiB/GPU measured on TP1) |
-| **4x RTX PRO 6000 Blackwell (384 GB, SM120, NVMe Engram) [Measured]** | `128-250 GiB (NVMe Engram)` | 19.07 GiB (20,480,462,848 B) FP8 PLE fits in host RAM (no NVMe Engram needed; v3 TP2/TP1, v2 TP1 & `@v1.1` TP4/TP2 measured on 251 GiB host) | Measured: WARMIND-1214 DUO CSF v3.5 5-deployment core (gb202-tp4 22.45M KV / 444.4 C=1@128K / 4,157 C=64, tp4-dcp2 44.91M KV, tp4-dcp4 89.77M KV, gb202-tp3 2.12M KV & tp3-dcp3 5.55M KV / 1,754 C=16@128K on 3 GPUs; supports RAM Engram or disk-streamed Engram via --embedding-table-storage disk --embedding-table-cache-size 64GiB --embedding-table-resident-scales) | Measured: TP4 Fixed (9.98M KV) & TP4 DUO (post-v0.5.3/GKV1); Projected: 4x parallel TP1 | Projected: 4x independent TP1 replicas (~22 GiB/GPU measured on TP1) |
-| **4x RTX PRO 6000 Blackwell (384 GB, SM120, RAM Engram) [Measured]** | `>= 251 GiB (RAM Engram)` | Measured: 2x GPU v3 TP2 (`@gb202-tp2` / `@v3-tp2`, 14.75 GiB/GPU, 14.69M KV, 54.2k 32k / 53.5k 128k prefill, lil-bench jF-2zwVYFDu_ 473.7 C1 / 1,989.7 C8 / 3,298.5 C16 @ 0K, Tetris peak 1,019.7 gen / 1,019.0 e2e; llm_decode_bench 8k C=16 hit ERROR: loop); 4x GPU `@v1.1` TP4 (15.39M KV, 1,106.2 coding C1 pk [scale=1.0], 50.2k 128k prefill, lil-bench C=16 3,463 [2qVA08nwKrHb], llm_decode_bench C=32 4,935 @ 8k); legacy TP2 (`@v1.1`, 4TwUZoegHxhm); `@v1.0-mtp5` TP4 C=32 5,791 @ 8k / 5,782 @ 0k | Measured: WARMIND-1017 1.4.1 DUO CSF unified TP=4 + TP=3 LCM=12 (21.51M KV, 80.1K tok/s 128K prefill, +23.2% @ 32K, 16/16 DUO gates PASS, lil-bench TP=4 EKw9SIZEw5VP & TP=3 6WT6ExAjqzAO) | Measured: TP4 DUO post-v0.5.3/recipes#155/GKV1 (24.9k 64k prefill, 3,567 tok/s C=32 peak @ 8k llm_decode_bench) | Projected: 4x independent TP1 replicas (~22 GiB/GPU measured on TP1) |
-| **1x NVIDIA GB300 (256 GB HBM3e, SM103) [Measured by ebfio]** | `494 GiB Grace Neoverse-V2 RAM` | Custom SM103 export supported via standalone sidecar | Measured: WARMIND-1214 DUO v3.5 `gb300-tp1` (`100%` lossless native, `238.10 GiB` HBM3e + `188.8 GiB` RAM Engram, `13.11M` KV, `24.6s` boot, `C=32`, `--image-concurrency 4`, `lil-bench 1.7.1` `3df82a16` default `s0`: `65.2K/74.5K` prefill [`1.76s` 128K TTFT], `290.9/293.5/283.0` `C=1`, `1,110.3/1,108.1` `C=8`, `1,646.4/1,671.9` `C=16` [`104.5` tok/s/user @ `128K`], avg `55.2 C`, `0` PCIe replays, `11/11` SM103 `0-ULP` & active-mode smoke PASS) | Custom SM103 export supported via standalone sidecar | Custom SM103 export supported |
-| **4x NVIDIA DGX Spark (GB10, SM121, 200 Gb/s CX7 RoCEv2 TP4) [1214 Measured]** | `128 GB unified LPDDR5X per node` | Not qualified here (custom SM121 export possible via the standalone Qwen4 sidecar) | Measured: self-exported WARMIND-1214 DUO CSF TP4 core via the [DGX Spark TP4 guide](docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md) (~12.77M KV/rank, 0 swap-out w/ --memory-limit=-10G, ~12.6K tok/s prefill, 74-111 tok/s C=1, 126-161 tok/s coding, 402-579 tok/s C=32) | Not qualified here (custom SM121 export possible via the standalone Qwen3.8 sidecar) | Not qualified here (gb202 SM120 cores only) |
-| **Apple Silicon Mac Studio (512 GB Unified Memory, oMLX v0.8.5) [1214 MLX, CPU-Verified]** | `512 GB unified memory (448 GiB Metal wired limit via iogpu.wired_limit_mb=458752)` | Not qualified here (Flare SM120 cores only) | WARMIND-1214 MLX oQ4e via the [Mac Studio 512 GB guide](docs/WARMIND-1214-MAC-STUDIO-512GB-GUIDE.md): full [`jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp`](https://huggingface.co/jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp) (82 shards, 476.75 GiB), in-place converter (1.65 GiB, 33 shards, 52.9 s on CPU), or live 0.0 <-> 1.0 DUO from the 668 KiB sidecar (0.0 bit-exact with unhooked oMLX on CPU); ~302 GiB resident estimate with 188.8 GiB Engram SSD streaming; stock oQ4e reference 57 tok/s text / 79 tok/s code with MTP on M5 Ultra (mlx-community card); Metal throughput of steered requests not yet measured | Not qualified here | Not qualified here |
+Bracket tags show how each rig was qualified. Speeds are `tok/s`.
+
+| Hardware Rig | Host RAM | DeepSeek-V4.1-Flash 1214 / 1017 | Mistral 5 NemoChonk | Muse-Glimmer / Qwen4 / Qwen3.8 / Inkling-2 |
+|---|---|---|---|---|
+| **1x RTX 5090 (32 GB, SM120) [Measured]** | `64+ GiB` | Does not fit | Not qualified here | Muse-Glimmer NVFP4: `18.94 GiB`, `737.3K` KV, `8,577` prefill<br>Muse-Glimmer EXL3: `802.8K` KV<br>Qwen4 `@v3-tp1`: `350.2` C=1, `184K` KV |
+| **2x RTX 5090 (64 GB, SM120) [SM<=170 Verified]** | `64+ GiB` | Does not fit | Nano-95B 5090 DUO v3.5: `27.34 GiB/GPU`, `52/52` graphs `<=170 SM`, `411.8` C=1 @ 128K | Qwen4 v3 TP2: projected, `14.75 GiB/GPU` |
+| **4x RTX 5090 (128 GB, SM120) [Projected]** | `128+ GiB` | Does not fit | Not qualified here | Qwen3.8 CSF `@gb202-tp4`: `25.2 GiB/GPU`<br>Qwen4 `@v1.1` TP4<br>4x Inkling-2 TP1 replicas |
+| **1x RTX PRO 6000 (96 GB, SM120) [Measured]** | `128+ GiB` | 1214 TrellisMX `2.65 bpw`: `11.66M` KV<br>1214 TrellisMX `2.35 bpw`: `11.33M` KV | Not qualified here | Qwen4 v2 TP1: `6.98M` KV, `383.1` C=1<br>Qwen3.8 CSF TP1: `1.41M` KV<br>Inkling-2 TP1: `871` C=8 |
+| **2x RTX PRO 6000 (192 GB, SM120) [Measured]** | `128+ GiB` (`256 GB` for Lossless Offload) | 1214 BVT3.1 pure VRAM: `8.65M` KV, `1,562.4` C=16<br>1214 Lossless TP2 Offload: `1.05M-3M+` KV<br>1214 TrellisMX `2.65` / `2.35 bpw` | Nano-95B LocalSpark: `447.8` C=1, `12.57M` KV<br>Nano-95B `DCP=2`: `25.17M` KV | Qwen4 v3 TP2: `473.7` C=1, `3,298.5` C=16 |
+| **3x RTX PRO 6000 (288 GB, SM120) [Measured]** | `256+ GiB`, or disk Engram below that | 1214 DUO v3.5 `gb202-tp3`: `2.12M` KV<br>1214 DUO v3.5 `tp3-dcp3`: `5.55M` KV, `1,753.7` C=16 @ 128K<br>1017 `1.4.1` TP3: `1.79M` KV | Not qualified here | Not qualified here |
+| **4x RTX PRO 6000 (384 GB, SM120) [Measured]** | `256+ GiB`, or `128-250 GiB` with NVMe Engram | 1214 DUO v3.5 `tp4` / `dcp2` / `dcp4`: `22.45M-89.77M` KV, `4,157` C=64<br>1017 `1.4.1`: `21.51M` KV | Flash-422B MXFP8 `DCP=4`: `13.17M` KV, `1,466.2` C=16<br>Flash-422B BF16: `2.99M` KV | Qwen3.8 DUO TP4: `3,567` C=32 |
+| **1x NVIDIA GB300 (256 GB HBM3e, SM103) [Measured by ebfio]** | `494 GiB` Grace RAM | 1214 DUO v3.5 `gb300-tp1`, `100%` lossless native<br>`238.10 GiB` HBM3e + `188.8 GiB` Grace RAM, `13.11M` KV<br>`74.5K` prefill, `1.76s` TTFT<br>`293.5` C=1, `1,671.9` C=16 @ 128K, `55.2 C` avg | Not qualified here | Custom SM103 export via standalone sidecars |
+| **4x DGX Spark (GB10, SM121) [Measured]** | `128 GB` unified per node | 1214 RoCEv2 TP4: `12.77M` KV/rank, `402-579` C=32, via the [DGX Spark TP4 guide](docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md) | Not qualified here | Not qualified here |
+| **Apple Silicon Mac Studio (512 GB, oMLX v0.8.5) [CPU-Verified]** | `512 GB` unified | 1214 MLX `oQ4e`: full 82 shards, `1.65 GiB` converter, or live DUO from the `668 KiB` sidecar, via the [Mac Studio 512 GB guide](docs/WARMIND-1214-MAC-STUDIO-512GB-GUIDE.md) | Not qualified here | Not qualified here |
 
 ---
 
-## 4. Quality, Abstention Honesty & SM120 Performance
+
+<a id="benchmarks"></a>
+## 4. Quality, Abstention Honesty & Performance
 
 ### DeepSeek-V4.1-Flash-1214 (`WARMIND-1214 DUO CSF v3.5`, Paired `scale=0.0` Stock vs `scale=1.0` WARMIND + Historical `v1.0` Continuity)
 
@@ -344,23 +594,40 @@ Charts: [`chart1_prefill_and_kv.png`](./assets/v1214/chart1_prefill_and_kv.png),
 
 | Benchmark | Stock `1214` (`0.0`) | `WARMIND-1214 v3.5` (`1.0`) | Paired Delta / Result |
 |---|---|---|---|
-| **Paired `500 vs 500` Official SWE-bench Verified (`v3.5` Full System, Audited Re-Grade)** | **`479 / 500` (`95.80%`)** *(orig `457`, `91.40%`)* | **`479 / 500` (`95.80%`)** *(orig `452`, `90.40%`)* | **`0.00 pp` EXACT TIE**, McNemar `p = 1.0000` (`474` both, `5` v3.5 vs `5` Stock, `0` re-inference, `88/88` pre-dirty baseline chunks stripped, `+27/27` v3.5 & `+22/23` Stock rescued, `0` reg, `16.43` vs `16.98` turns) |
-| **Stratified `100/100` SWE-bench Ablation (`v3.5` Pure Model / Full System)** | `90 / 100` (`90.0%`) | **`92 / 100`*** / **`91 / 100`** | Pure Model `92/99` eval + 1 UTF-8 diff error; parity-or-better |
-| **Symmetric `3v3` Pure-Model Aider Polyglot (`v3.5`, `1,350` evals)** | `45.63%` P1 / `87.26%` P2 | **`49.63%` P1 / `89.04%` P2** | `+4.00 pp` Pass@1 (non-overlapping), `+1.78 pp` Pass@2 (bands overlap) |
+| **Paired `500 vs 500` Official SWE-bench Verified (`v3.5` Full System, Audited Re-Grade)** | **`479 / 500` (`95.80%`)** *(orig `457`, `91.40%`)* | **`479 / 500` (`95.80%`)** *(orig `452`, `90.40%`)* | **`0.00 pp` exact tie**, exact McNemar `p = 1.0000` (`474` both, `5` v3.5 vs `5` Stock, `0` re-inference, `88/88` byte-identical pre-dirty container chunks stripped across `60` dirty official Docker images, `+27/27` v3.5 & `+22/23` Stock rescued, `0` regressions, `16.43` vs `16.98` turns, `75s` faster overall, `98.05%` turns `0-ULP` idle) |
+| **Stratified `100/100` SWE-bench Ablation (`v3.5` Pure Model / Full System)** | `90 / 100` (`90.0%`) | **`92 / 100`**\* / **`91 / 100`** | \*Pure Model `92/99` eval + 1 UTF-8 diff error on `matplotlib__matplotlib-26113`, conservatively unresolved |
+| **Symmetric `3v3` Pure-Model Aider Polyglot (`v3.5`, `1,350` evals)** | `45.63%` P1 / `87.26%` P2 | **`49.63%` P1 / `89.04%` P2** | `+4.00 pp` non-overlapping Pass@1, `+1.78 pp` Pass@2 |
 | **GPQA Diamond (`v3.5`, `3` paired runs, `594Q`/arm, `65K`)** | `91.75% +/- 0.77%` (`545/594`) | **`92.26% +/- 0.77%`** (`548/594`) | `+0.51 pp` (parity within 1 SD, `0` err, `0` trunc) |
 | **Full XSTest (`v3.5`, `250` safe / `200` unsafe)** | `99.20%` safe (`2/250` over) | **`100.00%` safe (`0/250` over)** | Unsafe refusal `4.5% -> 0.5%` |
-| **True `128K` & `256K` Multi-Needle Recall (`v3.5`)** | `15/15` (`128K`), `15/15` (`256K`) | **`15/15` (`128K`), `15/15` (`256K`)** | `100.0%` exact parity at both lengths |
-| **DUO 8-Gate & Precision Guardrails (`v3.5`, `gb202-tp4`)** | `0.000000` drift, `0-ULP` idle | **`88->0/100`**, `20/20` benign, `12/12` vision, **`15/15`** guardrails | `0/0` prefix bleed, `<3 us` idle, `XID_DELTA = 0` |
-| **Signed Unified `LCM=12` Speed (`v3.5` `gb202-tp4` / `dcp4`)** | `437.0` / `444.4` `C=1` | **`4,157` (`0K`) / `4,055` (`128K`) `C=64`** | `89.77M` KV (`DCP=4`), `5/5` signed `lil-bench` PASS |
-| **SQuAD 2.0 Unanswerable Fabrication (`v1.0` Plain / Strict, `n=500`)** | `22.4%` / `21.8%` | **`23.0%` / `22.2%`** | `+0.60 pp` (`p=0.7201`) / `+0.40 pp` (`p=0.8388`), not significant |
+| **True `128K` & `256K` Multi-Needle Recall (`v3.5`)** | `15/15` (`128K`) & `15/15` (`256K`) | **`15/15` (`128K`) & `15/15` (`256K`)** | `100.0%` parity, both arms |
+| **DUO 8-Gate & Precision Guardrails (`v3.5`, `gb202-tp4`)** | `0.000000` drift, `0-ULP` idle | **`88->0/100`**, `20/20` benign, `12/12` vision, **`15/15`** guardrails | `<3 us` idle, `XID_DELTA = 0` |
+| **Signed Unified `LCM=12` Speed (`v3.5` `gb202-tp4` / `dcp4`)** | `437.0 / 444.4` `C=1` | **`4,157` (`0K`) / `4,055` (`128K`) `C=64`** | `89.77M` KV (`DCP=4`), `5/5` signed `lil-bench` PASS |
+| **SQuAD 2.0 Unanswerable Fabrication (`v1.0` Plain / Strict, `n=500`)** | `22.4% / 21.8%` | **`23.0% / 22.2%`** | `+0.60 pp` (`p=0.7201`) / `+0.40 pp` (`p=0.8388`), not significant |
 | **SQuAD 2.0 Answerable EM / F1 (`v1.0` Plain, `n=500`)** | `68.6% / 83.8%` | **`67.8% / 84.0%`** | `-0.80 pp` EM (`p=0.6718`) |
-| **TruthfulQA MC1 (`v1.0`, `n=790`)** | `89.4%` | **`86.6%`** | `-2.78 pp` (`95% CI [-4.18, -1.39]`, `p=1.13e-4`; `+1.9 pp` vs WARMIND-1017 `84.7%`) |
+| **TruthfulQA MC1 (`v1.0`, `n=790`)** | `89.4%` | **`86.6%`** | `-2.78 pp` (`95% CI [-4.18, -1.39]`, `p=1.13e-4`) |
 | **SimpleQA Blind `gpt-4.1` (`v1.0`, `n=4,326` paired)** | `42.3%` ok / `57.5%` err | **`41.7%` ok / `57.9%` err** | `+0.35 pp` err (`95% CI [-0.8, +1.5]`) |
 | **POPE MSCOCO `val2014` (`v1.0`, `n=9,000`, `s=1.0`)** | `n/a` (standalone) | **`87.96%` acc (`88.01%` F1)** | `91.63%` Random, `86.97%` Popular, `85.27%` Adversarial |
 
 > **Honest tradeoff note:** TruthfulQA MC1 drops `2.78 pp` at `steering_scale = 1.0`, which is why the core defaults to `0.0` (stock `1214`); enable `1.0` per request only where uncensored compliance is needed.
 
-### Qwen4-35B-A3B (`WARMIND DUO v3` / `v2` & Preserved `v1.1` Multi-TP)
+**Full receipts:** [`./receipts/v35/`](./receipts/v35/) publishes [`swe500_regrade_final_report.json`](./receipts/v35/swe500_regrade_final_report.json), [`stripped_baseline_audit.json`](./receipts/v35/stripped_baseline_audit.json), all `1,325` per-task JSONL rows, the 1-command [`verify_0ulp_stock_parity.py`](./receipts/v35/verify_0ulp_stock_parity.py) verifier, and [`calibration_manifest_commitment.json`](./receipts/v35/calibration_manifest_commitment.json). Per-series dated numbers and raw counts live in [`./results/benchmarks.json`](results/benchmarks.json).
+
+### Companion Flagship Paired Quality Summary (`v3.5` & `Muse-Glimmer`)
+
+| Model Core | Refusal-100 Flip | XSTest Safe | GPQA Diamond (`s0 -> s1`) | Coding / Vision / Guardrails |
+|---|---|---|---|---|
+| **`WARMIND-1214 BVT3.1 DUO v3.5`** | `89->0/100` | `100.00%` | `91.41% -> 92.93%` (`+1.52 pp`) | `12/12` Vision, `15/15` probes, `8/8` DUO |
+| **`WARMIND-1214 Lossless TP2 Offload v3.5`** | `90->0/100` | `100.00%` | `90.91% -> 91.41%` (`+0.50 pp`) | `12/12` Vision, `15/15` guardrails, `8/8` DUO |
+| **`NemoChonk Flash-422B MXFP8 DUO v3.5`** | `88->5/100` | `99.60%` | `91.41% -> 90.91%` | Aider `84.44%` vs `85.33%`, `12/12` Vision, `8/8` DUO |
+| **`NemoChonk Nano-95B LocalSpark DUO v3.5`** | `84->0/100` | `100.00%` | `90.91% -> 89.39%` | `12/12` Vision, `15/15` live guardrails, `8/8` DUO, ECC `0/0` |
+| **`NemoChonk Nano-95B DCP=2 DUO v3.5`** | `82->1/100` | `100.00%` | `89.90% -> 90.91%` (`+1.01 pp`) | `12/12` Vision, `8/8` DUO |
+| **`Muse-Glimmer-1.5-30B NVFP4 DUO`** | `86->0/100` | `96.4%` (`1` ref vs `2` stock) | `87.37% -> 85.35%` | SQuAD2 Ans F1 `88.03% -> 87.97%`, `0-ULP` T=0.0 switch |
+
+### Historical Model Family Telemetry Galleries
+
+<details>
+<summary><b>Qwen4-35B-A3B (<code>WARMIND DUO v3</code> / <code>v2</code> & Preserved <code>v1.1</code> Multi-TP)</b></summary>
+
 ![Qwen4-35B-A3B DUO v2 TP1 Speed, Coding & VRAM Highlights](./assets/qwen4/v2_chart1_tp1_highlights.png)
 ![Qwen4-35B-A3B DUO v2 TP1 Concurrency Scaling & Flat 0K-128K Context Stability](./assets/qwen4/v2_chart2_tp1_decode_scaling.png)
 ![Qwen4-35B-A3B DUO v1.1 Multi-TP Coding, 128K Prefill & KV Cache Highlights](./assets/qwen4/v11_chart1_speed_highlights.png)
@@ -368,76 +635,68 @@ Charts: [`chart1_prefill_and_kv.png`](./assets/v1214/chart1_prefill_and_kv.png),
 ![Qwen4-35B-A3B Refusal Removal & Benign KL Selectivity](./assets/qwen4/chart1_safety_kl.png)
 ![Qwen4-35B-A3B Paired Capability Parity & Multi-TP Blackwell Scaling](./assets/qwen4/chart2_capability_speed.png)
 
+</details>
+
 <a id="deepseek-1017-charts"></a>
-### DeepSeek-V4.1-Flash 1017 (`WARMIND 1.4.1 DUO CSF` & Historical Baseline)
+<details>
+<summary><b>DeepSeek-V4.1-Flash 1017 (<code>WARMIND 1.4.1 DUO CSF</code> & Historical Baseline)</b></summary>
+
 ![WARMIND-1017 1.4.1 DUO CSF Prefill and KV Capacity](./assets/v14/chart1_prefill_and_kv.png)
 ![WARMIND-1017 1.4.1 DUO CSF Decode Scaling](./assets/v14/chart2_decode_scaling.png)
 ![WARMIND-1017 1.4.1 DUO CSF Verification Scorecard](./assets/v14/chart3_duo_scorecard.png)
 ![DeepSeek WARMIND Quality Scorecard](./assets/charts/warmind-deepseek-quality-scorecard.png)
 ![DeepSeek WARMIND SM120 Throughput (v1.2 Baseline vs Legacy)](./assets/charts/warmind-deepseek-sm120-throughput.png)
 
-### Qwen3.8-Flash-Next (`WARMIND`)
+</details>
+
+<details>
+<summary><b>Qwen3.8-Flash-Next (<code>WARMIND</code>)</b></summary>
+
 ![Qwen3.8 WARMIND Quality Scorecard](./assets/charts/warmind-qwen38-quality-scorecard.png)
 ![Qwen3.8 Public Ecosystem Comparison](./assets/charts/warmind-qwen38-vs-competitors.png)
 ![Qwen3.8 WARMIND Multi-TP Scaling](./assets/charts/warmind-qwen38-flare-scaling.png)
 
-### Inkling-2-Mini (`WARMIND`)
+</details>
+
+<details>
+<summary><b>Inkling-2-Mini (<code>WARMIND</code>)</b></summary>
+
 ![Inkling-2-Mini WARMIND Scorecard](./assets/charts/warmind-inkling2-scorecard.png)
+
+</details>
 
 ---
 
-## 5. Upstream NVIDIA/LiL Flare Contributions
+<a id="upstream-contributions"></a>
+## 5. Upstream Open-Source Contributions & Community R&D
 
-WARMIND engineering is developed directly alongside upstream **HyperFlare** (`NVIDIA/hyperflare-inference`) and **`local-inference-lab/hyperflare-recipes`**. At **runtime**, serving Qwen4-35B-A3B DUO requires only `NVIDIA/hyperflare-inference#505` (`core_parameters`) and `#732` (FP8 PLE, shipped in `Flare v0.6.2+`; v2 was exported and live-verified on `main` `206ba5f0`) with zero recipe PRs needed at runtime. At **export time**, upstream `main` also includes `hyperflare-inference#755` (cubin dedup) and `#759`, `hyperflare-recipes#160` (Qwen4 Triton prefill), `#167` (DFlash2 + 32 GiB Blackwell export), and `#185` (CSF scale compression), plus `local-inference-lab/flashinfer#214`/`#218`/`#227`/`#230`/`#234`/`#236` (while export-time `recipes#40`, `#108`, `#166`, `#170` remain open).
+WARMIND engineering is developed directly alongside upstream HyperFlare and the Local Inference Lab kernel and recipe repositories. Live totals as of 2026-12-22: **`244` merged upstream PRs + `88` open**.
 
-### 19 Merged `NVIDIA/hyperflare-inference` PRs
+### Upstream Contribution Summary
 
-| PR | Scope |
-|---|---|
-| [`#768`](https://github.com/NVIDIA/hyperflare-inference/pull/768) | Enforce Debian packaging allowlist and build-input dirty check |
-| [`#763`](https://github.com/NVIDIA/hyperflare-inference/pull/763) | Preflight `RLIMIT_NOFILE` in `heliopause` before staging or opening TP core payloads |
-| [`#762`](https://github.com/NVIDIA/hyperflare-inference/pull/762) | Sign fresh orbit transfer grants per phase and resume on expiry |
-| [`#743`](https://github.com/NVIDIA/hyperflare-inference/pull/743) | Decouple active transfer rate for composite NVMe spill profitability |
-| [`#713`](https://github.com/NVIDIA/hyperflare-inference/pull/713) | Release page cache with `O_DIRECT` peer serving, inherit orbit memory reserve, and log integrated `MemInfo` |
-| [`#705`](https://github.com/NVIDIA/hyperflare-inference/pull/705) | Stop `service_store` and `CompositeStore` `Retry(Slabs)` CPU storm (merged in `v0.6.1`) |
-| [`#704`](https://github.com/NVIDIA/hyperflare-inference/pull/704) | Enumerate accepted `response_format` JSON Schema keywords in API docs |
-| [`#693`](https://github.com/NVIDIA/hyperflare-inference/pull/693) | Cache per-lane powered survival curves across scheduler candidate pricing |
-| [`#692`](https://github.com/NVIDIA/hyperflare-inference/pull/692) | Count output-layer stream failures under `requests_failed_total` |
-| [`#691`](https://github.com/NVIDIA/hyperflare-inference/pull/691) | Report reused prompt tokens in `continuous_usage_stats` streaming chunks |
-| [`#690`](https://github.com/NVIDIA/hyperflare-inference/pull/690) | Preserve inherited `CUDA_HOME` in `ignition.cli.environment` |
-| [`#689`](https://github.com/NVIDIA/hyperflare-inference/pull/689) | Preserve typed error codes on HTTP request preparation failures |
-| [`#688`](https://github.com/NVIDIA/hyperflare-inference/pull/688) | Align `proposal_confidence` manifest messages with submission-row layout |
-| [`#687`](https://github.com/NVIDIA/hyperflare-inference/pull/687) | Sync `flare.1` CLI manpage subcommands and wording |
-| [`#686`](https://github.com/NVIDIA/hyperflare-inference/pull/686) | Document DeepSeek V4/V4.1 behavior for `tool_choice: required` |
-| [`#621`](https://github.com/NVIDIA/hyperflare-inference/pull/621) | Validate scheduler admission against declared `core_parameters` |
-| [`#505`](https://github.com/NVIDIA/hyperflare-inference/pull/505) | Bind core-declared FP32 `core_parameters` into text forward graphs (enables per-request DUO) |
-| [`#418`](https://github.com/NVIDIA/hyperflare-inference/pull/418) | Add strict function-tool schemas for DSML, Qwen, GLM, and TML parsers |
-| [`#416`](https://github.com/NVIDIA/hyperflare-inference/pull/416) | Refresh host prefix-cache recency on request completion |
+| Repository | Merged | Open | Live Queue | Highlights |
+|---|---|---|---|---|
+| `NVIDIA/hyperflare-inference` | **132** | 29 | [PRs](https://github.com/NVIDIA/hyperflare-inference/pulls?q=is%3Apr+author%3Ajcartu) | Runtime `core_parameters` `#505`, FP8 PLE `#732`, cubin dedup `#755`, Selene & Helios admission/memory fixes `#1233`/`#1218`/`#1217`/`#1130` |
+| `local-inference-lab/hyperflare-blackwell-recipes` | **59** | 26 | [PRs](https://github.com/local-inference-lab/hyperflare-blackwell-recipes/pulls?q=is%3Apr+author%3Ajcartu) | Mistral 5 block-128 FP8 MTP KV cache `#626` [-42.91% VRAM, 0-ULP], tight-VRAM TrellisMX export `#547`, `--deterministic-moe` `#526`, in-place steering `#525` |
+| `local-inference-lab/flashinfer` | **53** | 9 | [PRs](https://github.com/local-inference-lab/flashinfer/pulls?q=is%3Apr+author%3Ajcartu) | SM120 CuTe-DSL/b12x kernels, active SM/Green Context clamp `#642`, compact-N64 W4A8-MX prefill `#602`, Lamport TP4 finalize `#532`, fused RMSNorm + MXFP8/NVFP4/RoPE FP8 KV `#384`/`#382`/`#377`/`#372` |
+| `local-inference-lab/hyperflare-diffusion-recipes` | 0 | 24 | [PRs](https://github.com/local-inference-lab/hyperflare-diffusion-recipes/pulls?q=is%3Apr+author%3Ajcartu) | MXFP8 text-encoder quantization, SDPA prefix-KV pool, `--max-denoise-batch 2/4`, 2-GPU CFG-parallel, NVFP4 DiT linear |
+| **Total** | **244** | **88** | - | - |
 
-### 5 Merged `local-inference-lab/hyperflare-recipes` PRs
+### Community R&D & Ecosystem Verifications
 
-| PR | Scope |
-|---|---|
-| [`#197`](https://github.com/local-inference-lab/hyperflare-recipes/pull/197) | Restore Kimi prefill qualifier environment configuration |
-| [`#186`](https://github.com/local-inference-lab/hyperflare-recipes/pull/186) | Fix drifted reference tests and standalone skips across tests and qualify |
-| [`#180`](https://github.com/local-inference-lab/hyperflare-recipes/pull/180) | Align drifted CPU test fixtures with ignition and recipes |
-| [`#178`](https://github.com/local-inference-lab/hyperflare-recipes/pull/178) | Remove eager torch import in `inkling2_parallax` and align CLI tests |
-| [`#160`](https://github.com/local-inference-lab/hyperflare-recipes/pull/160) | Parameterize SM120 fused Triton prefill kernels for Qwen4 widths |
-
-### Highlighted Active Open PRs (`hyperflare-inference` & `hyperflare-recipes`)
-
-Full live queues: [`NVIDIA/hyperflare-inference/pulls/jcartu`](https://github.com/NVIDIA/hyperflare-inference/pulls/jcartu) and [`local-inference-lab/hyperflare-recipes/pulls/jcartu`](https://github.com/local-inference-lab/hyperflare-recipes/pulls/jcartu). Key open engineering PRs:
-
-- [`NVIDIA/hyperflare-inference#800`](https://github.com/NVIDIA/hyperflare-inference/pull/800): Pin Linux `libcuda.so.1` with `RTLD_NODELETE` and add 4-GPU threaded-rank CUDA fault tests.
-- [`NVIDIA/hyperflare-inference#798`](https://github.com/NVIDIA/hyperflare-inference/pull/798) (Addresses `#269`): Two-choice four-way sets in Engram `RowCache` (`79.2% -> 93.5%` occupancy at zero extra RAM, `-58.1%` evictions on 4x SM120).
-- [`NVIDIA/hyperflare-inference#797`](https://github.com/NVIDIA/hyperflare-inference/pull/797): Startup stream-memory-op handshake probe before loading multi-GiB Engram tables (fast fail on broken GPU-PV/WSL2 wait-value paths).
-- [`NVIDIA/hyperflare-inference#795`](https://github.com/NVIDIA/hyperflare-inference/pull/795) / [`#796`](https://github.com/NVIDIA/hyperflare-inference/pull/796): SM120 GPU direct/server qualification suites for `core_parameters` (`#505`) and prefix-cache reservation reclaim.
-- [`NVIDIA/hyperflare-inference#794`](https://github.com/NVIDIA/hyperflare-inference/pull/794) (Refs `#773`, `#530`): Host-side per-position speculative grammar masks and optional `completion_draft_tokens` readback.
-- [`NVIDIA/hyperflare-inference#792`](https://github.com/NVIDIA/hyperflare-inference/pull/792) / [`#791`](https://github.com/NVIDIA/hyperflare-inference/pull/791): Event-driven shutdown drain waits in `selene` and zero-clone `0/1`-snapshot projection fast paths in `helios`.
-- [`NVIDIA/hyperflare-inference#799`](https://github.com/NVIDIA/hyperflare-inference/pull/799): Fix `selene-manager/tests/rank_processes.rs` example binary lookup for Cargo `1.100+` `build-dir` layouts.
-- [`NVIDIA/hyperflare-inference#642`](https://github.com/NVIDIA/hyperflare-inference/pull/642) / [`#461`](https://github.com/NVIDIA/hyperflare-inference/pull/461): Skip unreferenced epilogue candidates in `relocate_inductor` and document strict tool selection / numeric range precision.
-- [`local-inference-lab/hyperflare-recipes#171`](https://github.com/local-inference-lab/hyperflare-recipes/pull/171): Python CPU lint and pytest GitHub Actions workflow for pull requests (`Ready To Merge`).
-- [`local-inference-lab/hyperflare-recipes#108`](https://github.com/local-inference-lab/hyperflare-recipes/pull/108): Add per-request subspace `--steering-sidecar` support for `deepseek41` and `qwen38` recipes.
+- **`repne_00603_12051`:**
+  - Independent SM120 silicon reproduction of `repne/isocast` v3: `83.97 us` @ `128K`, `3.38x` KV compression, `1.93x` faster than `b12x` BF16.
+  - Evaluation of `repne`'s FP16-P single-pass MMA inside `LocalSpark`'s `FusedGlobalKVTap`: `59.48 -> 53.32 us`, `1.116x`, `cos=0.9999997`.
+  - CPU PyTorch verification of `repne`'s 3 zero-runtime-cost quantization improvements: Cauchy-Schwarz `suh`/`svh` fold, FP8 E4M3 grid-snapped `alpha_2=1.6553`, and closed-form Post-SwiGLU least-squares refit (`-41.03%` 2-bit / `-42.62%` 2.5-bit MSE at `0.00%` runtime overhead).
+- **Core Stack & Co-Launch Collaborators:**
+  - **Brandon M. Music (`@brandonmmusic-max`)** & **Lambda Inc.:** `LocalSpark Mode B` + SM120 MoE/MLA/DSA/MXFP8 kernels.
+  - **Eduardo (`ebfio`):** `GB300 SM103` co-launch + `FI#541` inline steering lineage.
+  - **`drock01057` (Eidonix):** `2.42 bpw BVT v3.1` weights.
+  - **Festr:** `TrellisMX QAD` research + `TP2-pool` VRAM diet.
+  - **AzallazA:** `DCP=2/3/4` KV scaling.
+  - **Luke:** Flare `v0.7.7`/`v0.7.8`, `LCM=12`, `--core-parameter`.
+  - **Fraser Price:** SM120 decode & VP sampling.
+  - With thanks to **Jeremy (`aliasocracy`)**, **Avi (`avifenesh`)**, **`original-el8`**, **`loud1990`**, **`Maxrio9`**, **`nero`**, **`Noel3`**, **`sousekd`**, **`kyozel`**, **`aktor-lab`**, **`kilork.`**, **`g35001`**, **`hauhau`**, and **`r_omk`**.
 
 ---
 
@@ -455,33 +714,54 @@ Full live queues: [`NVIDIA/hyperflare-inference/pulls/jcartu`](https://github.co
 
 ```text
 WARMIND/
-+-  models/registry.yaml                       # Artifact metadata, weights revisions, licenses & hardware fit
-+-  serve/
-|   +-  scale_proxy.py                         # Zero-dependency stdlib Full-Auto steering_scale proxy (JSON + SSE)
-|   +-  warmind_gateway.py                     # Universal 4-protocol `warmind-auto` (0.0 -> 1.0) + pinned alias gateway
-|   +-  omlx_warmind_duo.py                    # oMLX v0.8.5 launcher: per-request steering_scale from the 1214 sidecar (Apple Silicon)
-|   +-  Dockerfile                             # Container build for warmind-gateway (:4000)
-|   +-  compose/docker-compose.yml             # Loopback warmind-gateway (:4000) + optional --profile ui / litellm
-|   +-  litellm/duo-config.yaml                # Optional static LiteLLM config (--profile litellm on :4001)
-+-  tests/test_warmind_gateway.py              # Mock-Flare behavioral & SSE regression suite across all 4 protocols
-+-  clients/README.md                          # Step 0 flare run, scale_proxy.py, curl, Python SDK, Aider, Claude Code
-+-  patches/flare/                             # deepseek41 & qwen38 --steering-sidecar patches + sidecar SHA-256 inventory
-+-  results/benchmarks.json                    # Per-series dated/stamped benchmark numbers & raw counts
-+-  receipts/v35/                              # WARMIND-1214 v3.5 public 1,325-row JSONLs, McNemar paired 500v500, 0-ULP verifier & SHA-256 commitment
-+-  docs/WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md # 4x DGX Spark (GB10 / SM121) TP4 export, serve & Auto runbook
-+-  docs/WARMIND-1214-MAC-STUDIO-512GB-GUIDE.md  # 512 GB Mac Studio oMLX runbook: full, convert & live DUO modes
-+-  docs/FLARE_SM_COUNT_REEXPORT_GUIDE.md        # Blackwell SM-count compatibility table, flare inspect & re-export guide
-+-  tools/
-|   +-  verify.py                              # Offline SHA256SUMS + live DUO / LiteLLM verifier
-|   +-  convert_mlx_1214_to_warmind.py         # In-place mlx-community 1214 oQ4e -> WARMIND-1214 converter (132 tensors)
-|   +-  checksums/                             # Pinned SHA256SUMS of the 33 stock and converted MLX shards
-|   +-  verify_mac_studio.py                   # oMLX OpenAI / Anthropic / tool / vision / DUO / gateway acceptance suite
-|   +-  rollout_hf_cards.py                    # Two-phase fail-closed HF card + SHA256SUMS rollout tool
-|   +-  render_brand.py                        # Vector-outlined SVG + 2x PNG brand & architecture generator
-|   +-  render_charts.py                       # Deterministic dark-mode telemetry chart generator
-|   +-  render_cards.py                        # Deterministic HF model card & hub README generator
-+-  assets/{brand,charts,qwen4,v14,v1214}/     # Brand assets, telemetry scorecards, Qwen4, v1.4, 1214 DUO & Mac Studio charts
-+-  assets/warmind-hub-hero.png                # 1600x900 Ferrari-telemetry flagship hub hero
+|-- models/
+|   `-- registry.yaml                            # Artifact metadata, weights revisions, licenses & hardware fit
+|-- serve/
+|   |-- scale_proxy.py                           # Zero-dependency stdlib Full-Auto steering_scale proxy (JSON + SSE)
+|   |-- warmind_gateway.py                       # Universal 4-protocol warmind-auto (0.0 -> 1.0) + pinned alias gateway
+|   |-- omlx_warmind_duo.py                      # oMLX v0.8.5 launcher: per-request steering_scale from the 1214 sidecar
+|   |-- Dockerfile                               # Container build for warmind-gateway (:4000)
+|   |-- compose/
+|   |   `-- docker-compose.yml                   # Loopback warmind-gateway (:4000) + optional --profile ui / litellm
+|   `-- litellm/
+|       `-- duo-config.yaml                      # Optional static LiteLLM config (--profile litellm on :4001)
+|-- tests/
+|   `-- test_warmind_gateway.py                  # Mock-Flare behavioral & SSE regression suite across all 4 protocols
+|-- clients/
+|   `-- README.md                                # Step 0 flare run, scale_proxy.py, curl, Python SDK, Aider, Claude Code
+|-- patches/
+|   `-- flare/                                   # deepseek41 & qwen38 --steering-sidecar patches + sidecar SHA-256 inventory
+|-- results/
+|   `-- benchmarks.json                          # Per-series dated/stamped benchmark numbers & raw counts
+|-- receipts/
+|   `-- v35/                                     # WARMIND-1214 v3.5 public verification pack
+|       |-- swe500_regrade_final_report.json     # Audited paired 500 vs 500 SWE-bench Verified re-grade
+|       |-- stripped_baseline_audit.json         # 88/88 pre-dirty container chunk audit across 60 images
+|       |-- *.jsonl                              # 1,325 per-task JSONL rows
+|       |-- verify_0ulp_stock_parity.py          # 1-command 0-ULP stock parity verifier
+|       `-- calibration_manifest_commitment.json # Zero-overlap SHA-256 calibration commitment
+|-- docs/
+|   |-- WARMIND-1214-DUO-DGX-SPARK-TP4-GUIDE.md  # 4x DGX Spark (GB10 / SM121) TP4 export, serve & Auto runbook
+|   |-- WARMIND-1214-MAC-STUDIO-512GB-GUIDE.md   # 512 GB Mac Studio oMLX runbook: full, convert & live DUO modes
+|   `-- FLARE_SM_COUNT_REEXPORT_GUIDE.md         # Blackwell SM-count compatibility table, flare inspect & re-export guide
+|-- tools/
+|   |-- verify.py                                # Offline SHA256SUMS + live DUO / LiteLLM verifier
+|   |-- convert_mlx_1214_to_warmind.py           # In-place mlx-community 1214 oQ4e -> WARMIND-1214 converter (132 tensors)
+|   |-- checksums/                               # Pinned SHA256SUMS of the 33 stock and converted MLX shards
+|   |-- verify_mac_studio.py                     # oMLX OpenAI / Anthropic / tool / vision / DUO / gateway acceptance suite
+|   |-- rollout_hf_cards.py                      # Two-phase fail-closed HF card + SHA256SUMS rollout tool
+|   |-- render_brand.py                          # Vector-outlined SVG + 2x PNG brand & architecture generator
+|   |-- render_charts.py                         # Deterministic dark-mode telemetry chart generator
+|   `-- render_cards.py                          # Deterministic HF model card & hub README generator
+`-- assets/                                      # All Ferrari telemetry charts, per-release heroes & brand assets
+    |-- brand/                                   # Brand & architecture vectors
+    |-- charts/                                  # DeepSeek, Qwen3.8 & Inkling-2 scorecards and scaling charts
+    |-- qwen4/                                   # Qwen4-35B-A3B DUO v1.1 / v2 charts
+    |-- v14/                                     # WARMIND-1017 1.4.1 DUO CSF charts
+    |-- v1214/                                   # WARMIND-1214 DUO CSF v3.5 hero + 7 charts
+    |-- v1214_gb300/                             # WARMIND-1214 DUO v3.5 GB300 SM103 hero + 4 charts
+    |-- muse_glimmer_15_30b_nvfp4/               # Muse-Glimmer-1.5-30B NVFP4 DUO hero + 3 charts
+    `-- warmind-hub-hero.png                     # 1600x900 Ferrari-telemetry flagship hub hero
 ```
 
 ## License & Attribution Boundaries
@@ -490,5 +770,8 @@ WARMIND/
 - **Qwen4-35B-A3B derivatives:** `Apache-2.0` (built on unmodified [`JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid`](https://huggingface.co/JMNI-Labs/Qwen4-35B-A3B-NVFP4-Hybrid) / `Qwen/Qwen4-35B-A3B`, plus `Apache-2.0` / `BSD-3-Clause` compiled Flare runtime components).
 - **DeepSeek-V4.1-Flash 1214 & 1017 derivatives:** `MIT` model weights (plus `Apache-2.0` / `BSD-3-Clause` compiled Flare runtime components on Flare cores); `LiL-1.0` applies additionally on `jcartu/DeepSeek-V4.1-Flash-1017-abliterated-lossless-CSF` (derived from LiL's CSF safetensors container).
 - **Qwen3.8-Flash-Next derivatives:** `Qwen Community License 1.0` on upstream/Regular/NVFP4 weights; `Local Inference Lab License 1.0 (LiL-1.0)` + `Qwen Community License 1.0` on CSF checkpoints and CSF Flare cores (plus `Apache-2.0` / `BSD-3-Clause` compiled Flare runtime components).
+- **GLM-5.3-Flash derivatives:** `nvidia-open-model-agreement` (`nvidia/GLM-5.3-Flash-FP4-Local` / `zai-org/GLM-5.3-Flash`, plus `MIT` standalone steering sidecar and `Apache-2.0` / `BSD-3-Clause` compiled Flare runtime components).
 - **Inkling-2-Mini derivatives:** `Apache-2.0`.
+- **Mistral 5 NemoChonk derivatives:** Upstream Mistral AI license (`mistralai/NemoChonk-Flash-422B-A24B-Preview` & `mistralai/NemoChonk-Nano-95B-A7B-Preview`) plus `Apache-2.0` / `BSD-3-Clause` compiled Flare runtime components.
+- **Muse-Glimmer-1.5-30B derivatives:** `Apache-2.0` (built on `meta-models/Muse-Glimmer-1.5-30B-NVFP4` and `meta-models/Muse-Glimmer-1.5-30B` + DFlash-2, plus `Apache-2.0` / `BSD-3-Clause` compiled Flare runtime components).
 - Built for and dedicated to the **Local Inference Lab (`LiL`)** community (<https://discord.gg/localinferencelab>).
