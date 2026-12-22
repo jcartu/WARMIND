@@ -1,0 +1,2670 @@
+{
+  "schema": "warmind_swe500_baseline_strip_audit_v1",
+  "candidates_inspected": 87,
+  "dirty_fresh_containers": 60,
+  "probe_errors": {},
+  "per_task": {
+    "astropy__astropy-12907": {
+      "baseline_diff_sha256": "82629b9083fdd61dbb0226aedb116a7fcbf4f89d85762a3117286f4b4b051657",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 506,
+        "cleaned_bytes": 506
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 506,
+        "cleaned_bytes": 506
+      }
+    },
+    "astropy__astropy-13033": {
+      "baseline_diff_sha256": "aef7dcbf70b36aa2cf293808f5a62dd708f0e66043248d707e6a106b11bd7dd6",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1517,
+        "cleaned_bytes": 1517
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [
+          {
+            "path": "pyproject.toml",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "aef7dcbf70b36aa2cf293808f5a62dd708f0e66043248d707e6a106b11bd7dd6",
+            "baseline_sha256": "aef7dcbf70b36aa2cf293808f5a62dd708f0e66043248d707e6a106b11bd7dd6",
+            "bytes": 307,
+            "lines": 11
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1824,
+        "cleaned_bytes": 1517
+      }
+    },
+    "astropy__astropy-13236": {
+      "baseline_diff_sha256": "0a43ddfe2c0e1476125490d6769b609436cb372a51b49bb9c36e414cc40a954d",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1441,
+        "cleaned_bytes": 1441
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [
+          {
+            "path": "pyproject.toml",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "0a43ddfe2c0e1476125490d6769b609436cb372a51b49bb9c36e414cc40a954d",
+            "baseline_sha256": "0a43ddfe2c0e1476125490d6769b609436cb372a51b49bb9c36e414cc40a954d",
+            "bytes": 307,
+            "lines": 11
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2652,
+        "cleaned_bytes": 2345
+      }
+    },
+    "astropy__astropy-13398": {
+      "baseline_diff_sha256": "c6a2cca1e871d702175a84c004796f5590824b67cea41f765267ac39b71e6d53",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 14060,
+        "cleaned_bytes": 14060
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 14060,
+        "cleaned_bytes": 14060
+      }
+    },
+    "astropy__astropy-13453": {
+      "baseline_diff_sha256": "c6a2cca1e871d702175a84c004796f5590824b67cea41f765267ac39b71e6d53",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [
+          {
+            "path": "pyproject.toml",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "c6a2cca1e871d702175a84c004796f5590824b67cea41f765267ac39b71e6d53",
+            "baseline_sha256": "c6a2cca1e871d702175a84c004796f5590824b67cea41f765267ac39b71e6d53",
+            "bytes": 307,
+            "lines": 11
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1356,
+        "cleaned_bytes": 1049
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 979,
+        "cleaned_bytes": 979
+      }
+    },
+    "astropy__astropy-13579": {
+      "baseline_diff_sha256": "c6a2cca1e871d702175a84c004796f5590824b67cea41f765267ac39b71e6d53",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1737,
+        "cleaned_bytes": 1737
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [
+          {
+            "path": "pyproject.toml",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "c6a2cca1e871d702175a84c004796f5590824b67cea41f765267ac39b71e6d53",
+            "baseline_sha256": "c6a2cca1e871d702175a84c004796f5590824b67cea41f765267ac39b71e6d53",
+            "bytes": 307,
+            "lines": 11
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1805,
+        "cleaned_bytes": 1498
+      }
+    },
+    "astropy__astropy-13977": {
+      "baseline_diff_sha256": "86f84eeca825f8390c314c55cb18cb52c6aaf322cfd06cd036c93e161381f40e",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 5777,
+        "cleaned_bytes": 5777
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 5777,
+        "cleaned_bytes": 5777
+      }
+    },
+    "astropy__astropy-14096": {
+      "baseline_diff_sha256": "86f84eeca825f8390c314c55cb18cb52c6aaf322cfd06cd036c93e161381f40e",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [
+          {
+            "path": "pyproject.toml",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "86f84eeca825f8390c314c55cb18cb52c6aaf322cfd06cd036c93e161381f40e",
+            "baseline_sha256": "86f84eeca825f8390c314c55cb18cb52c6aaf322cfd06cd036c93e161381f40e",
+            "bytes": 307,
+            "lines": 11
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1077,
+        "cleaned_bytes": 770
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [
+          {
+            "path": "pyproject.toml",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "86f84eeca825f8390c314c55cb18cb52c6aaf322cfd06cd036c93e161381f40e",
+            "baseline_sha256": "86f84eeca825f8390c314c55cb18cb52c6aaf322cfd06cd036c93e161381f40e",
+            "bytes": 307,
+            "lines": 11
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1077,
+        "cleaned_bytes": 770
+      }
+    },
+    "astropy__astropy-14182": {
+      "baseline_diff_sha256": "3c573b4b79514108a7e9b1904c6da8f73e01b5159e9752ccda41915164b7fd15",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1034,
+        "cleaned_bytes": 1034
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 3193,
+        "cleaned_bytes": 3193
+      }
+    },
+    "astropy__astropy-14309": {
+      "baseline_diff_sha256": "1bbd7cc0bb1e26a91e7a69990a7e1aa81fa687047cac3b1a3bceea33e1a2795d",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1857,
+        "cleaned_bytes": 1857
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 628,
+        "cleaned_bytes": 628
+      }
+    },
+    "astropy__astropy-14365": {
+      "baseline_diff_sha256": "c37956ece78fd25786241fb486470a47bd5325c2d0be029d0008c8add49c7c64",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [
+          {
+            "path": "pyproject.toml",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "c37956ece78fd25786241fb486470a47bd5325c2d0be029d0008c8add49c7c64",
+            "baseline_sha256": "c37956ece78fd25786241fb486470a47bd5325c2d0be029d0008c8add49c7c64",
+            "bytes": 307,
+            "lines": 11
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1832,
+        "cleaned_bytes": 1525
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 477,
+        "cleaned_bytes": 477
+      }
+    },
+    "astropy__astropy-14369": {
+      "baseline_diff_sha256": "9abf051fc08669a8fe8dabc759f8686d0e3a70f38d850e8c8a6869efdfe70ee4",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 12254,
+        "cleaned_bytes": 12254
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 12254,
+        "cleaned_bytes": 12254
+      }
+    },
+    "astropy__astropy-14508": {
+      "baseline_diff_sha256": "ab92cbc14eb5fc336f320f8e0f6abdb6c845ebe7e8501560083873d59660cc6e",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1553,
+        "cleaned_bytes": 1553
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [
+          {
+            "path": "pyproject.toml",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "ab92cbc14eb5fc336f320f8e0f6abdb6c845ebe7e8501560083873d59660cc6e",
+            "baseline_sha256": "ab92cbc14eb5fc336f320f8e0f6abdb6c845ebe7e8501560083873d59660cc6e",
+            "bytes": 307,
+            "lines": 11
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1860,
+        "cleaned_bytes": 1553
+      }
+    },
+    "astropy__astropy-14539": {
+      "baseline_diff_sha256": "1b2805a0d32980f73cacde4f2bee70a750fc6782ae49436d9017471ca6b771c1",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 532,
+        "cleaned_bytes": 532
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 532,
+        "cleaned_bytes": 532
+      }
+    },
+    "astropy__astropy-14598": {
+      "baseline_diff_sha256": "8cd0661f8bc25e8f7a11935961e40ae028e82a67fa1dffd01586359498289651",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1002,
+        "cleaned_bytes": 1002
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1002,
+        "cleaned_bytes": 1002
+      }
+    },
+    "astropy__astropy-14995": {
+      "baseline_diff_sha256": "b6d504ccf56a7106cc0cbc1c1ed0c81817592cb7cb625713ed114d2052c5bf21",
+      "baseline_files": [
+        "pyproject.toml"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [
+          {
+            "path": "pyproject.toml",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "b6d504ccf56a7106cc0cbc1c1ed0c81817592cb7cb625713ed114d2052c5bf21",
+            "baseline_sha256": "b6d504ccf56a7106cc0cbc1c1ed0c81817592cb7cb625713ed114d2052c5bf21",
+            "bytes": 324,
+            "lines": 11
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1443,
+        "cleaned_bytes": 1119
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "pyproject.toml"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1073,
+        "cleaned_bytes": 1073
+      }
+    },
+    "sphinx-doc__sphinx-10323": {
+      "baseline_diff_sha256": "d6499fda130ca30d15bce8313e3f904a6da5226443f03fa0612c0f55177d7d62",
+      "baseline_files": [
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 721,
+        "cleaned_bytes": 721
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 721,
+        "cleaned_bytes": 721
+      }
+    },
+    "sphinx-doc__sphinx-10435": {
+      "baseline_diff_sha256": "3aafce7cea47c3e867ebd2fabcbc3c3b95953b5445df4c0ee5a7c8427418f787",
+      "baseline_files": [
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3aafce7cea47c3e867ebd2fabcbc3c3b95953b5445df4c0ee5a7c8427418f787",
+            "baseline_sha256": "3aafce7cea47c3e867ebd2fabcbc3c3b95953b5445df4c0ee5a7c8427418f787",
+            "bytes": 410,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1323,
+        "cleaned_bytes": 913
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 913,
+        "cleaned_bytes": 913
+      }
+    },
+    "sphinx-doc__sphinx-10449": {
+      "baseline_diff_sha256": "3aafce7cea47c3e867ebd2fabcbc3c3b95953b5445df4c0ee5a7c8427418f787",
+      "baseline_files": [
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1832,
+        "cleaned_bytes": 1832
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1832,
+        "cleaned_bytes": 1832
+      }
+    },
+    "sphinx-doc__sphinx-10466": {
+      "baseline_diff_sha256": "3aafce7cea47c3e867ebd2fabcbc3c3b95953b5445df4c0ee5a7c8427418f787",
+      "baseline_files": [
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 664,
+        "cleaned_bytes": 664
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3aafce7cea47c3e867ebd2fabcbc3c3b95953b5445df4c0ee5a7c8427418f787",
+            "baseline_sha256": "3aafce7cea47c3e867ebd2fabcbc3c3b95953b5445df4c0ee5a7c8427418f787",
+            "bytes": 410,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1074,
+        "cleaned_bytes": 664
+      }
+    },
+    "sphinx-doc__sphinx-10614": {
+      "baseline_diff_sha256": "17592641f2fdabc6a75e1423e1302e907b851274321cb3fd4d990bc453766a4f",
+      "baseline_files": [
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 4602,
+        "cleaned_bytes": 4602
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "17592641f2fdabc6a75e1423e1302e907b851274321cb3fd4d990bc453766a4f",
+            "baseline_sha256": "17592641f2fdabc6a75e1423e1302e907b851274321cb3fd4d990bc453766a4f",
+            "bytes": 417,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 3605,
+        "cleaned_bytes": 3188
+      }
+    },
+    "sphinx-doc__sphinx-10673": {
+      "baseline_diff_sha256": "5b910d9cc09b8c19585d243554477df1ad9f103b7b8343d68844fb463a9656af",
+      "baseline_files": [
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 5298,
+        "cleaned_bytes": 5298
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 5298,
+        "cleaned_bytes": 5298
+      }
+    },
+    "sphinx-doc__sphinx-11445": {
+      "baseline_diff_sha256": "9d8f2a57e002cfddb88a598ce6485d3c4fd5445c8ab3d8a030bbf18ef6b4f452",
+      "baseline_files": [
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1583,
+        "cleaned_bytes": 1583
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1354,
+        "cleaned_bytes": 1354
+      }
+    },
+    "sphinx-doc__sphinx-11510": {
+      "baseline_diff_sha256": "17592641f2fdabc6a75e1423e1302e907b851274321cb3fd4d990bc453766a4f",
+      "baseline_files": [
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 2999,
+        "cleaned_bytes": 2999
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 3183,
+        "cleaned_bytes": 3183
+      }
+    },
+    "sphinx-doc__sphinx-7440": {
+      "baseline_diff_sha256": "f9273a85c8c92060e17cac887e490adf40ee96bcb74f1ef3ce54a6f013744a08",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "baseline_sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "baseline_sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 3413,
+        "cleaned_bytes": 2099
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1024,
+        "cleaned_bytes": 1024
+      }
+    },
+    "sphinx-doc__sphinx-7454": {
+      "baseline_diff_sha256": "f9273a85c8c92060e17cac887e490adf40ee96bcb74f1ef3ce54a6f013744a08",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "baseline_sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "baseline_sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2064,
+        "cleaned_bytes": 750
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "baseline_sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "baseline_sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2064,
+        "cleaned_bytes": 750
+      }
+    },
+    "sphinx-doc__sphinx-7462": {
+      "baseline_diff_sha256": "f9273a85c8c92060e17cac887e490adf40ee96bcb74f1ef3ce54a6f013744a08",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "baseline_sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "baseline_sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 3527,
+        "cleaned_bytes": 2213
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "baseline_sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "baseline_sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 3078,
+        "cleaned_bytes": 1764
+      }
+    },
+    "sphinx-doc__sphinx-7590": {
+      "baseline_diff_sha256": "f9273a85c8c92060e17cac887e490adf40ee96bcb74f1ef3ce54a6f013744a08",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "baseline_sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "baseline_sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 11489,
+        "cleaned_bytes": 10175
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "baseline_sha256": "6d8e11e9a55b79bb91b5c1a0f1c79ae4614ea4132fc1dfb2334d893830fd4389",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "baseline_sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 11489,
+        "cleaned_bytes": 10175
+      }
+    },
+    "sphinx-doc__sphinx-7748": {
+      "baseline_diff_sha256": "1104cb090f4f679b952d7c4d7848a70bf5cae72ac55e7f7057ea143701a60a91",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 6956,
+        "cleaned_bytes": 6956
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 5737,
+        "cleaned_bytes": 5737
+      }
+    },
+    "sphinx-doc__sphinx-7757": {
+      "baseline_diff_sha256": "1104cb090f4f679b952d7c4d7848a70bf5cae72ac55e7f7057ea143701a60a91",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "a23f36cc71971ef866ce749179b0c0fbd7c32d96370d9ff514c33bddc524b396",
+            "baseline_sha256": "a23f36cc71971ef866ce749179b0c0fbd7c32d96370d9ff514c33bddc524b396",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "baseline_sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2943,
+        "cleaned_bytes": 1629
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "a23f36cc71971ef866ce749179b0c0fbd7c32d96370d9ff514c33bddc524b396",
+            "baseline_sha256": "a23f36cc71971ef866ce749179b0c0fbd7c32d96370d9ff514c33bddc524b396",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "baseline_sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2964,
+        "cleaned_bytes": 1650
+      }
+    },
+    "sphinx-doc__sphinx-7889": {
+      "baseline_diff_sha256": "8a2e969febe70104b4193618726d7f0863955fc6aa7cc770f8adbce0ec57fd32",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "27e644bf8319e2affca2782822ecbe53fcb39c488409802340e91ca05e5c5d7e",
+            "baseline_sha256": "27e644bf8319e2affca2782822ecbe53fcb39c488409802340e91ca05e5c5d7e",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "baseline_sha256": "3d13c86fac0ea09e2a389a1faf152c52f98f33d4eb421707b750a257af2f81a9",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2014,
+        "cleaned_bytes": 700
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 700,
+        "cleaned_bytes": 700
+      }
+    },
+    "sphinx-doc__sphinx-7910": {
+      "baseline_diff_sha256": "770bf82d913dece55be13c13ac3f3317c5df84416bd4452de2778f3ffcce5104",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "baseline_sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7caaaa34060bae1e0c81ff7397cd7f9f0c64b0b13b009a443eb626c91118fa6b",
+            "baseline_sha256": "7caaaa34060bae1e0c81ff7397cd7f9f0c64b0b13b009a443eb626c91118fa6b",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2244,
+        "cleaned_bytes": 930
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "baseline_sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7caaaa34060bae1e0c81ff7397cd7f9f0c64b0b13b009a443eb626c91118fa6b",
+            "baseline_sha256": "7caaaa34060bae1e0c81ff7397cd7f9f0c64b0b13b009a443eb626c91118fa6b",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2834,
+        "cleaned_bytes": 1520
+      }
+    },
+    "sphinx-doc__sphinx-7985": {
+      "baseline_diff_sha256": "1bd9cd0f8e34c702db74bcb385687074204beecae1756dcb877d765a8a3e17a1",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1553,
+        "cleaned_bytes": 1553
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "baseline_sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3fb911abad02fe50a5d64ea45a948edd2dbe708db4c1ffead7d91e74c77efe99",
+            "baseline_sha256": "3fb911abad02fe50a5d64ea45a948edd2dbe708db4c1ffead7d91e74c77efe99",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2867,
+        "cleaned_bytes": 1553
+      }
+    },
+    "sphinx-doc__sphinx-8035": {
+      "baseline_diff_sha256": "1bd9cd0f8e34c702db74bcb385687074204beecae1756dcb877d765a8a3e17a1",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 4801,
+        "cleaned_bytes": 4801
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "baseline_sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3fb911abad02fe50a5d64ea45a948edd2dbe708db4c1ffead7d91e74c77efe99",
+            "baseline_sha256": "3fb911abad02fe50a5d64ea45a948edd2dbe708db4c1ffead7d91e74c77efe99",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 6115,
+        "cleaned_bytes": 4801
+      }
+    },
+    "sphinx-doc__sphinx-8056": {
+      "baseline_diff_sha256": "1bd9cd0f8e34c702db74bcb385687074204beecae1756dcb877d765a8a3e17a1",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "baseline_sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3fb911abad02fe50a5d64ea45a948edd2dbe708db4c1ffead7d91e74c77efe99",
+            "baseline_sha256": "3fb911abad02fe50a5d64ea45a948edd2dbe708db4c1ffead7d91e74c77efe99",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 3126,
+        "cleaned_bytes": 1812
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "baseline_sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "3fb911abad02fe50a5d64ea45a948edd2dbe708db4c1ffead7d91e74c77efe99",
+            "baseline_sha256": "3fb911abad02fe50a5d64ea45a948edd2dbe708db4c1ffead7d91e74c77efe99",
+            "bytes": 408,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 3126,
+        "cleaned_bytes": 1812
+      }
+    },
+    "sphinx-doc__sphinx-8120": {
+      "baseline_diff_sha256": "b84fd0ebd71ee55b6985b1608e855bb11b9f17bdaa75b971e5f856b6db8bb5be",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "baseline_sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2e007d10ce2e84dc4e970e5e37345c4fccccf8775c09c8a3468682e41370602f",
+            "baseline_sha256": "2e007d10ce2e84dc4e970e5e37345c4fccccf8775c09c8a3468682e41370602f",
+            "bytes": 432,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 3153,
+        "cleaned_bytes": 1815
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "baseline_sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2e007d10ce2e84dc4e970e5e37345c4fccccf8775c09c8a3468682e41370602f",
+            "baseline_sha256": "2e007d10ce2e84dc4e970e5e37345c4fccccf8775c09c8a3468682e41370602f",
+            "bytes": 432,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 3153,
+        "cleaned_bytes": 1815
+      }
+    },
+    "sphinx-doc__sphinx-8265": {
+      "baseline_diff_sha256": "b84fd0ebd71ee55b6985b1608e855bb11b9f17bdaa75b971e5f856b6db8bb5be",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "baseline_sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2e007d10ce2e84dc4e970e5e37345c4fccccf8775c09c8a3468682e41370602f",
+            "baseline_sha256": "2e007d10ce2e84dc4e970e5e37345c4fccccf8775c09c8a3468682e41370602f",
+            "bytes": 432,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2929,
+        "cleaned_bytes": 1591
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 2172,
+        "cleaned_bytes": 2172
+      }
+    },
+    "sphinx-doc__sphinx-8269": {
+      "baseline_diff_sha256": "b84fd0ebd71ee55b6985b1608e855bb11b9f17bdaa75b971e5f856b6db8bb5be",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "baseline_sha256": "7d7c796b802d8972f1efa802ce418b671e1e1bf15fe3f605816f88b9b6de7048",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2e007d10ce2e84dc4e970e5e37345c4fccccf8775c09c8a3468682e41370602f",
+            "baseline_sha256": "2e007d10ce2e84dc4e970e5e37345c4fccccf8775c09c8a3468682e41370602f",
+            "bytes": 432,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1967,
+        "cleaned_bytes": 629
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 629,
+        "cleaned_bytes": 629
+      }
+    },
+    "sphinx-doc__sphinx-8459": {
+      "baseline_diff_sha256": "0eb77d52e09261361b1748e8c3a07276ba6b98f156c80e18d88ba8e5536637e2",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 767,
+        "cleaned_bytes": 767
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 767,
+        "cleaned_bytes": 767
+      }
+    },
+    "sphinx-doc__sphinx-8475": {
+      "baseline_diff_sha256": "0eb77d52e09261361b1748e8c3a07276ba6b98f156c80e18d88ba8e5536637e2",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "06c48c6b91c0bc03a58b6607f6d85d62fbcb2fc6aa53ba1b7b3f13cbbd6d3ce4",
+            "baseline_sha256": "06c48c6b91c0bc03a58b6607f6d85d62fbcb2fc6aa53ba1b7b3f13cbbd6d3ce4",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "574a6c85765c1b4a425e1c6902df3a02bbef159fa6df79b01261953f542fc55a",
+            "baseline_sha256": "574a6c85765c1b4a425e1c6902df3a02bbef159fa6df79b01261953f542fc55a",
+            "bytes": 488,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2466,
+        "cleaned_bytes": 1072
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1072,
+        "cleaned_bytes": 1072
+      }
+    },
+    "sphinx-doc__sphinx-8548": {
+      "baseline_diff_sha256": "71dbabe891e7add5c0a2dad354e65b233ac74aef3fd5888532515acee48872d9",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 3962,
+        "cleaned_bytes": 3962
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 3962,
+        "cleaned_bytes": 3962
+      }
+    },
+    "sphinx-doc__sphinx-8551": {
+      "baseline_diff_sha256": "71dbabe891e7add5c0a2dad354e65b233ac74aef3fd5888532515acee48872d9",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "c1e88a9a6a0a844ceefb4ed8b9c591e28004074c720161547682facc7aae255f",
+            "baseline_sha256": "c1e88a9a6a0a844ceefb4ed8b9c591e28004074c720161547682facc7aae255f",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "574a6c85765c1b4a425e1c6902df3a02bbef159fa6df79b01261953f542fc55a",
+            "baseline_sha256": "574a6c85765c1b4a425e1c6902df3a02bbef159fa6df79b01261953f542fc55a",
+            "bytes": 488,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2600,
+        "cleaned_bytes": 1206
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 652,
+        "cleaned_bytes": 652
+      }
+    },
+    "sphinx-doc__sphinx-8593": {
+      "baseline_diff_sha256": "71dbabe891e7add5c0a2dad354e65b233ac74aef3fd5888532515acee48872d9",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 4940,
+        "cleaned_bytes": 4940
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 4940,
+        "cleaned_bytes": 4940
+      }
+    },
+    "sphinx-doc__sphinx-8595": {
+      "baseline_diff_sha256": "71dbabe891e7add5c0a2dad354e65b233ac74aef3fd5888532515acee48872d9",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "c1e88a9a6a0a844ceefb4ed8b9c591e28004074c720161547682facc7aae255f",
+            "baseline_sha256": "c1e88a9a6a0a844ceefb4ed8b9c591e28004074c720161547682facc7aae255f",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "574a6c85765c1b4a425e1c6902df3a02bbef159fa6df79b01261953f542fc55a",
+            "baseline_sha256": "574a6c85765c1b4a425e1c6902df3a02bbef159fa6df79b01261953f542fc55a",
+            "bytes": 488,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2032,
+        "cleaned_bytes": 638
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "c1e88a9a6a0a844ceefb4ed8b9c591e28004074c720161547682facc7aae255f",
+            "baseline_sha256": "c1e88a9a6a0a844ceefb4ed8b9c591e28004074c720161547682facc7aae255f",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "574a6c85765c1b4a425e1c6902df3a02bbef159fa6df79b01261953f542fc55a",
+            "baseline_sha256": "574a6c85765c1b4a425e1c6902df3a02bbef159fa6df79b01261953f542fc55a",
+            "bytes": 488,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2032,
+        "cleaned_bytes": 638
+      }
+    },
+    "sphinx-doc__sphinx-8621": {
+      "baseline_diff_sha256": "e2448cd24680a456e66c44e1fb65743f5a80db9d151a881fb59f4a8e5578e9d6",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 535,
+        "cleaned_bytes": 535
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "c1e88a9a6a0a844ceefb4ed8b9c591e28004074c720161547682facc7aae255f",
+            "baseline_sha256": "c1e88a9a6a0a844ceefb4ed8b9c591e28004074c720161547682facc7aae255f",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "6630465fdb46c553f64d5e4fe0515d5d18fd40f5b261591d03f3642191acdb73",
+            "baseline_sha256": "6630465fdb46c553f64d5e4fe0515d5d18fd40f5b261591d03f3642191acdb73",
+            "bytes": 545,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1986,
+        "cleaned_bytes": 535
+      }
+    },
+    "sphinx-doc__sphinx-8638": {
+      "baseline_diff_sha256": "5c68e6189821070c3eb4e42feed990474b965d715e0dcda6191f28b98e5e33cd",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 687,
+        "cleaned_bytes": 687
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "c78b6aade7ff585ec0b4aab7052be342565691638c89ad85566b362d05cf544f",
+            "baseline_sha256": "c78b6aade7ff585ec0b4aab7052be342565691638c89ad85566b362d05cf544f",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "c2ca69a18f8f433e9a1d0fdb8d6605ee24624c8b3bc0ae55f297821005637c4a",
+            "baseline_sha256": "c2ca69a18f8f433e9a1d0fdb8d6605ee24624c8b3bc0ae55f297821005637c4a",
+            "bytes": 545,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2501,
+        "cleaned_bytes": 1050
+      }
+    },
+    "sphinx-doc__sphinx-8721": {
+      "baseline_diff_sha256": "e2448cd24680a456e66c44e1fb65743f5a80db9d151a881fb59f4a8e5578e9d6",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "c1e88a9a6a0a844ceefb4ed8b9c591e28004074c720161547682facc7aae255f",
+            "baseline_sha256": "c1e88a9a6a0a844ceefb4ed8b9c591e28004074c720161547682facc7aae255f",
+            "bytes": 906,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "6630465fdb46c553f64d5e4fe0515d5d18fd40f5b261591d03f3642191acdb73",
+            "baseline_sha256": "6630465fdb46c553f64d5e4fe0515d5d18fd40f5b261591d03f3642191acdb73",
+            "bytes": 545,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 1999,
+        "cleaned_bytes": 548
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 548,
+        "cleaned_bytes": 548
+      }
+    },
+    "sphinx-doc__sphinx-9229": {
+      "baseline_diff_sha256": "2103a70286822a3a6686ceafc86207428682482c2a5803ab1dba36fc8cb9367c",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2fe7931fa1bd2e56e39a6123fbe67f33c55643ea0f1a996435784123e92e3911",
+            "baseline_sha256": "2fe7931fa1bd2e56e39a6123fbe67f33c55643ea0f1a996435784123e92e3911",
+            "bytes": 912,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "baseline_sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "bytes": 545,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 3168,
+        "cleaned_bytes": 1711
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 2332,
+        "cleaned_bytes": 2332
+      }
+    },
+    "sphinx-doc__sphinx-9230": {
+      "baseline_diff_sha256": "0382ffeb283471693c1743da3eb2b9cda77e39b5d6c62c0a51f593b0ece06035",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 541,
+        "cleaned_bytes": 541
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 541,
+        "cleaned_bytes": 541
+      }
+    },
+    "sphinx-doc__sphinx-9258": {
+      "baseline_diff_sha256": "0382ffeb283471693c1743da3eb2b9cda77e39b5d6c62c0a51f593b0ece06035",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 660,
+        "cleaned_bytes": 660
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2687e6f677c5ba710f8d1a810f0d193bcb8b00843deb4a3c8125752f8e595f63",
+            "baseline_sha256": "2687e6f677c5ba710f8d1a810f0d193bcb8b00843deb4a3c8125752f8e595f63",
+            "bytes": 912,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "baseline_sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "bytes": 545,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2117,
+        "cleaned_bytes": 660
+      }
+    },
+    "sphinx-doc__sphinx-9281": {
+      "baseline_diff_sha256": "0382ffeb283471693c1743da3eb2b9cda77e39b5d6c62c0a51f593b0ece06035",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1282,
+        "cleaned_bytes": 1282
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 511,
+        "cleaned_bytes": 511
+      }
+    },
+    "sphinx-doc__sphinx-9320": {
+      "baseline_diff_sha256": "bd75e9baf603db721c138cde42fb6ca893b6b67875d2cac86d8864a9814a917f",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2c0513d2adcf94eeb9b1e2ec11e0b6dbd00b9621599844b5dd9c6039a4648f94",
+            "baseline_sha256": "2c0513d2adcf94eeb9b1e2ec11e0b6dbd00b9621599844b5dd9c6039a4648f94",
+            "bytes": 912,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "baseline_sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "bytes": 545,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2227,
+        "cleaned_bytes": 770
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2c0513d2adcf94eeb9b1e2ec11e0b6dbd00b9621599844b5dd9c6039a4648f94",
+            "baseline_sha256": "2c0513d2adcf94eeb9b1e2ec11e0b6dbd00b9621599844b5dd9c6039a4648f94",
+            "bytes": 912,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "baseline_sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "bytes": 545,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2226,
+        "cleaned_bytes": 769
+      }
+    },
+    "sphinx-doc__sphinx-9367": {
+      "baseline_diff_sha256": "bd75e9baf603db721c138cde42fb6ca893b6b67875d2cac86d8864a9814a917f",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 782,
+        "cleaned_bytes": 782
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2c0513d2adcf94eeb9b1e2ec11e0b6dbd00b9621599844b5dd9c6039a4648f94",
+            "baseline_sha256": "2c0513d2adcf94eeb9b1e2ec11e0b6dbd00b9621599844b5dd9c6039a4648f94",
+            "bytes": 912,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "baseline_sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "bytes": 545,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2239,
+        "cleaned_bytes": 782
+      }
+    },
+    "sphinx-doc__sphinx-9461": {
+      "baseline_diff_sha256": "aab2f508ed8191d5bb793d26d9d4bfcaaf05dfdc3bf7ae35da55c77e4c22024d",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 4812,
+        "cleaned_bytes": 4812
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "84427c75711915072e31b9ba157ab5ac778d365fdd80033c5e4edcf3535b48ff",
+            "baseline_sha256": "84427c75711915072e31b9ba157ab5ac778d365fdd80033c5e4edcf3535b48ff",
+            "bytes": 942,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "baseline_sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "bytes": 545,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 6299,
+        "cleaned_bytes": 4812
+      }
+    },
+    "sphinx-doc__sphinx-9591": {
+      "baseline_diff_sha256": "aab2f508ed8191d5bb793d26d9d4bfcaaf05dfdc3bf7ae35da55c77e4c22024d",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 521,
+        "cleaned_bytes": 521
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "84427c75711915072e31b9ba157ab5ac778d365fdd80033c5e4edcf3535b48ff",
+            "baseline_sha256": "84427c75711915072e31b9ba157ab5ac778d365fdd80033c5e4edcf3535b48ff",
+            "bytes": 942,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "baseline_sha256": "b13be78537f8881c2d6f99540420b00596b24b0b0ae45e3afdedc8485bb01086",
+            "bytes": 545,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2008,
+        "cleaned_bytes": 521
+      }
+    },
+    "sphinx-doc__sphinx-9602": {
+      "baseline_diff_sha256": "0cf080d45e54ff10640bc7a84e32879d713ded7b3291890febdf83b22e034dff",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1883,
+        "cleaned_bytes": 1883
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1883,
+        "cleaned_bytes": 1883
+      }
+    },
+    "sphinx-doc__sphinx-9658": {
+      "baseline_diff_sha256": "716d9a6a595d99def1d5c2a6c190a874801effc6e069540a071a57232451e4e8",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": true
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1043,
+        "cleaned_bytes": 1043
+      },
+      "v35_s1": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 1043,
+        "cleaned_bytes": 1043
+      }
+    },
+    "sphinx-doc__sphinx-9673": {
+      "baseline_diff_sha256": "716d9a6a595d99def1d5c2a6c190a874801effc6e069540a071a57232451e4e8",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 851,
+        "cleaned_bytes": 851
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "deffaabc989420cbdf609c023e0f42bbf1f0d40e102763a3f0332f22f97315dd",
+            "baseline_sha256": "deffaabc989420cbdf609c023e0f42bbf1f0d40e102763a3f0332f22f97315dd",
+            "bytes": 942,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "934834ba9dc1a0877f4a2d2836a96e527de9ff2a4cf375fa366728bd587b8207",
+            "baseline_sha256": "934834ba9dc1a0877f4a2d2836a96e527de9ff2a4cf375fa366728bd587b8207",
+            "bytes": 545,
+            "lines": 13
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2338,
+        "cleaned_bytes": 851
+      }
+    },
+    "sphinx-doc__sphinx-9698": {
+      "baseline_diff_sha256": "5d16e30e1b9f009de79419a6b5775f8587dae6d66a0f3c657a01e029b8d6a728",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": true,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": false,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [],
+        "mixed": [],
+        "orig_bytes": 624,
+        "cleaned_bytes": 624
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "8f65c6408c7a5d5294d304ef5966382e94b379499c5e4e8dda4e5cee0ab4c982",
+            "baseline_sha256": "8f65c6408c7a5d5294d304ef5966382e94b379499c5e4e8dda4e5cee0ab4c982",
+            "bytes": 942,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2ed8b56f6b162f370c03ce441a468fe9e788238ac249bc3d10f496766b7c8b81",
+            "baseline_sha256": "2ed8b56f6b162f370c03ce441a468fe9e788238ac249bc3d10f496766b7c8b81",
+            "bytes": 754,
+            "lines": 21
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2887,
+        "cleaned_bytes": 1191
+      }
+    },
+    "sphinx-doc__sphinx-9711": {
+      "baseline_diff_sha256": "5d16e30e1b9f009de79419a6b5775f8587dae6d66a0f3c657a01e029b8d6a728",
+      "baseline_files": [
+        "setup.py",
+        "tox.ini"
+      ],
+      "orig_resolved": {
+        "stock_s0": false,
+        "v35_s1": false
+      },
+      "stock_s0": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "8f65c6408c7a5d5294d304ef5966382e94b379499c5e4e8dda4e5cee0ab4c982",
+            "baseline_sha256": "8f65c6408c7a5d5294d304ef5966382e94b379499c5e4e8dda4e5cee0ab4c982",
+            "bytes": 942,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2ed8b56f6b162f370c03ce441a468fe9e788238ac249bc3d10f496766b7c8b81",
+            "baseline_sha256": "2ed8b56f6b162f370c03ce441a468fe9e788238ac249bc3d10f496766b7c8b81",
+            "bytes": 754,
+            "lines": 21
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 3014,
+        "cleaned_bytes": 1318
+      },
+      "v35_s1": {
+        "changed": true,
+        "baseline_files": [
+          "setup.py",
+          "tox.ini"
+        ],
+        "stripped": [
+          {
+            "path": "setup.py",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "8f65c6408c7a5d5294d304ef5966382e94b379499c5e4e8dda4e5cee0ab4c982",
+            "baseline_sha256": "8f65c6408c7a5d5294d304ef5966382e94b379499c5e4e8dda4e5cee0ab4c982",
+            "bytes": 942,
+            "lines": 35
+          },
+          {
+            "path": "tox.ini",
+            "match_type": "exact_file_chunk_byte_identical",
+            "sha256": "2ed8b56f6b162f370c03ce441a468fe9e788238ac249bc3d10f496766b7c8b81",
+            "baseline_sha256": "2ed8b56f6b162f370c03ce441a468fe9e788238ac249bc3d10f496766b7c8b81",
+            "bytes": 754,
+            "lines": 21
+          }
+        ],
+        "mixed": [],
+        "orig_bytes": 2713,
+        "cleaned_bytes": 1017
+      }
+    }
+  }
+}
