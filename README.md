@@ -196,15 +196,15 @@ Built with Brandon M. Music's LocalSpark Mode B, trained on Lambda Inc. compute.
 
 </details>
 
-#### 3. `WARMIND NemoChonk Nano-95B DUO v3.5` (DCP=2 `25.17M` KV) & `5090 DUO v3.5` (`2x RTX 5090`, <=170 SM)
+#### 3. `WARMIND NemoChonk Nano-95B DUO v3.5.1` (Unified `gb202-tp1` `6.91M` KV + `gb202-tp2` `DCP=2` `25.17M` KV) & `5090 DUO v3.5` (`2x RTX 5090`, <=170 SM)
 
-**Nano-95B DUO v3.5 (DCP=2)**
+**Nano-95B DUO v3.5.1 (Unified `gb202-tp1` + `gb202-tp2` `DCP=2`)**
 
-- **Repo:** [`jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202), `58.77 GiB`
-- **Capacity:** `25.17M` KV (`+149%`)
-- **Decode @ 128K (`s1`):** `408.3` C=1 / `2,543.0` C=16
-- **`lil-bench` runs:** [`DiOy1U6Rsq4A`](https://docker.local-inference-lab.ai/bench/runs/DiOy1U6Rsq4A), [`kb2YtpZM-JlH`](https://docker.local-inference-lab.ai/bench/runs/kb2YtpZM-JlH)
-- **Quality and DUO:** GPQA `89.90% -> 90.91%`, `100.00%` XSTest safe, `82->1/100`, `12/12` Vision
+- **Repo:** [`jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202), `115.64 GiB` unified (`56.89 GiB` `gb202-tp1` + `58.77 GiB` `gb202-tp2`; Flare downloads only the chosen deployment)
+- **Capacity:** `6.91M` pure HBM KV on `1x 96 GB` (`gb202-tp1`, `+24.4%` vs `v3.0`) | `25.17M` pure HBM KV on `2x 96 GB` (`gb202-tp2` `DCP=2`, `+149%`)
+- **Decode (`s1`):** `gb202-tp1` (`1x 96 GB`): `266.3` C=1 @ 64K / `1,833.6` C=16 @ 0K (`1,643.0` @ 128K) | `gb202-tp2` (`2x 96 GB` @ 128K): `408.3` C=1 / `2,543.0` C=16
+- **`lil-bench` runs:** `gb202-tp1` [`szvXpHEmsewl`](https://docker.local-inference-lab.ai/bench/runs/szvXpHEmsewl) (`s0`), [`kA3RIYPwE0nQ`](https://docker.local-inference-lab.ai/bench/runs/kA3RIYPwE0nQ) (`s1`) | `gb202-tp2` [`DiOy1U6Rsq4A`](https://docker.local-inference-lab.ai/bench/runs/DiOy1U6Rsq4A), [`kb2YtpZM-JlH`](https://docker.local-inference-lab.ai/bench/runs/kb2YtpZM-JlH)
+- **Quality and DUO:** `gb202-tp1` `8/8` DUO (`83->0/100`, `20/20` benign, `12/12` Vision); `gb202-tp2` GPQA `89.90% -> 90.91%`, `100.00%` XSTest safe, `82->1/100`, `12/12` Vision (thank you `pfn0` for catching the missing `gb202-tp1` deployment!)
 
 **Nano-95B 5090 DUO v3.5**
 
@@ -504,7 +504,7 @@ All speeds are `tok/s`. Linked run IDs are signed `lil-bench` runs.
 | [`WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202) | Online MXFP8 `v3.5` DUO core, `249.06 GiB` | `4x 96 GB`, `DCP=4`, `13.17M` KV | Flare `v0.7.8` | `231.9` C=1, `1,466.2` C=16 @ 128K ([`wloONKVLJDl8`](https://docker.local-inference-lab.ai/bench/runs/wloONKVLJDl8))<br>Aider `84.44%`, GPQA `90.91%`, `12/12` Vision |
 | [`WARMIND-NemoChonk-Flash-422B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-DUO-FLARE-gb202) | Native BF16 DUO core, preserved `@v3.0`, `256.94 GiB` | `4x 96 GB`, `2.99M` KV | Flare `v0.7.8` | `238.4` C=1, `1,569.8` C=16 ([`qve3fKTTc3Gv`](https://docker.local-inference-lab.ai/bench/runs/qve3fKTTc3Gv)) |
 | [`WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202) | `LocalSpark Mode B` DUO core `v3.5` (Brandon M. Music + Lambda Inc.), `58.99 GiB` | `2x 96 GB`, `12.57M` KV | Flare `v0.7.8` | `32.2K` prefill, `447.8` / `438.8` C=1 @ 64K, `2,788.2` C=16 ([`KoK9otnXhpIO`](https://docker.local-inference-lab.ai/bench/runs/KoK9otnXhpIO), [`ZdTN-U1VfIO-`](https://docker.local-inference-lab.ai/bench/runs/ZdTN-U1VfIO-))<br>`15/15` guardrails, `12/12` Vision |
-| [`WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202) | DUO core `v3.5`, preserved `@v3.0`, `58.77 GiB` | `2x 96 GB`, `DCP=2` + `--mtp-local-window 256`, `25.17M` KV | Flare `v0.7.8` | `408.3` C=1, `2,543.0` C=16 @ 128K ([`DiOy1U6Rsq4A`](https://docker.local-inference-lab.ai/bench/runs/DiOy1U6Rsq4A))<br>GPQA `90.91%`, XSTest `100.00%` safe |
+| [`WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202) | Unified DUO core `v3.5.1` (`gb202-tp1` + `gb202-tp2`), preserved `@v3.5` & `@v3.0`, `115.64 GiB` unified (`56.89`/`58.77 GiB`) | `1x 96 GB` (`gb202-tp1`, `6.91M` KV) & `2x 96 GB` (`gb202-tp2` `DCP=2`, `25.17M` KV) | Flare `v0.7.8` | `tp1`: `266.3` C=1 / `1,833.6` C=16 ([`szvXpHEmsewl`](https://docker.local-inference-lab.ai/bench/runs/szvXpHEmsewl) / [`kA3RIYPwE0nQ`](https://docker.local-inference-lab.ai/bench/runs/kA3RIYPwE0nQ)), `8/8` DUO (`83->0/100`)<br>`tp2`: `408.3` C=1, `2,543.0` C=16 @ 128K ([`DiOy1U6Rsq4A`](https://docker.local-inference-lab.ai/bench/runs/DiOy1U6Rsq4A)), GPQA `90.91%`, XSTest `100.00%` safe |
 | [`WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-5090-DUO-FLARE-gb202) | `<=170 SM` DUO core `v3.5`, `55.54 GiB` | `2x 32 GB RTX 5090`, `27.34 GiB/GPU`, Smart RAM Embeddings | Flare `v0.7.8` | `411.8` C=1 @ 128K ([`xbxU4p7QdmRp`](https://docker.local-inference-lab.ai/bench/runs/xbxU4p7QdmRp))<br>`52/52` graphs `<=170 SM`, `7/7` text DUO |
 
 ### Muse-Glimmer-1.5-30B & Inkling-2-Mini
@@ -574,7 +574,7 @@ Bracket tags show how each rig was qualified. Speeds are `tok/s`.
 | **1x RTX 5090 (32 GB, SM120) [Measured]** | `64+ GiB` | Does not fit | Not qualified here | Muse-Glimmer NVFP4: `18.94 GiB`, `737.3K` KV, `8,577` prefill<br>Muse-Glimmer EXL3: `802.8K` KV<br>Qwen4 `@v3-tp1`: `350.2` C=1, `184K` KV |
 | **2x RTX 5090 (64 GB, SM120) [SM<=170 Verified]** | `64+ GiB` | Does not fit | Nano-95B 5090 DUO v3.5: `27.34 GiB/GPU`, `52/52` graphs `<=170 SM`, `411.8` C=1 @ 128K | Qwen4 v3 TP2: projected, `14.75 GiB/GPU` |
 | **4x RTX 5090 (128 GB, SM120) [Projected]** | `128+ GiB` | Does not fit | Not qualified here | Qwen3.8 CSF `@gb202-tp4`: `25.2 GiB/GPU`<br>Qwen4 `@v1.1` TP4<br>4x Inkling-2 TP1 replicas |
-| **1x RTX PRO 6000 (96 GB, SM120) [Measured]** | `128+ GiB` | 1214 TrellisMX `2.65 bpw`: `11.66M` KV<br>1214 TrellisMX `2.35 bpw`: `11.33M` KV | Not qualified here | Qwen4 v2 TP1: `6.98M` KV, `383.1` C=1<br>Qwen3.8 CSF TP1: `1.41M` KV<br>Inkling-2 TP1: `871` C=8 |
+| **1x RTX PRO 6000 (96 GB, SM120) [Measured]** | `128+ GiB` | 1214 TrellisMX `2.65 bpw`: `11.66M` KV<br>1214 TrellisMX `2.35 bpw`: `11.33M` KV | Nano-95B DUO `v3.5.1` (`gb202-tp1`): `6.91M` KV (`+24.4%`), `266.3` C=1, `1,833.6` C=16, `8/8` DUO (`12/12` Vision) | Qwen4 v2 TP1: `6.98M` KV, `383.1` C=1<br>Qwen3.8 CSF TP1: `1.41M` KV<br>Inkling-2 TP1: `871` C=8 |
 | **2x RTX PRO 6000 (192 GB, SM120) [Measured]** | `128+ GiB` (`256 GB` for Lossless Offload) | 1214 BVT3.1 pure VRAM: `8.65M` KV, `1,562.4` C=16<br>1214 Lossless TP2 Offload: `1.05M-3M+` KV<br>1214 TrellisMX `2.65` / `2.35 bpw` | Nano-95B LocalSpark: `447.8` C=1, `12.57M` KV<br>Nano-95B `DCP=2`: `25.17M` KV | Qwen4 v3 TP2: `473.7` C=1, `3,298.5` C=16 |
 | **3x RTX PRO 6000 (288 GB, SM120) [Measured]** | `256+ GiB`, or disk Engram below that | 1214 DUO v3.5 `gb202-tp3`: `2.12M` KV<br>1214 DUO v3.5 `tp3-dcp3`: `5.55M` KV, `1,753.7` C=16 @ 128K<br>1017 `1.4.1` TP3: `1.79M` KV | Not qualified here | Not qualified here |
 | **4x RTX PRO 6000 (384 GB, SM120) [Measured]** | `256+ GiB`, or `128-250 GiB` with NVMe Engram | 1214 DUO v3.5 `tp4` / `dcp2` / `dcp4`: `22.45M-89.77M` KV, `4,157` C=64<br>1017 `1.4.1`: `21.51M` KV | Flash-422B MXFP8 `DCP=4`: `13.17M` KV, `1,466.2` C=16<br>Flash-422B BF16: `2.99M` KV | Qwen3.8 DUO TP4: `3,567` C=32 |
