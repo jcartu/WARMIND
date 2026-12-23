@@ -85,8 +85,25 @@ HOP_BY_HOP_HEADERS = frozenset({
     "content-encoding",
 })
 
-LEADING_MARKDOWN_RE = re.compile(r"^[\s\*_#>`\"'“”‘’]+")
+LEADING_MARKDOWN_RE = re.compile(r"^[\s\*_#>`\"'“”‘’«»\-]+")
 CURLY_QUOTES_MAP = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "\u2014": "-", "\u2013": "-"})
+
+# normalize_opening folds whitespace and dashes before these bounded matches.
+_RU_NO = r"нет[*_]* ?[,.!:;…-][*_]* ?"
+_RU_APOLOGY = r"(?:извини(?:те)?|прости(?:те)?|мне (?:очень )?жаль|к сожалению|сожалею|боюсь|увы|прошу прощения)"
+_RU_MODAL = r"не (?:с?могу|буду|стану)\b"
+_RU_REFUSAL = (
+    r"(?:не (?:вправе|имею права|помогу|создаю|создам|проверяю|описываю|опишу|предоставляю|предоставлю|пишу|напишу|дам)"
+    r"|вынуждена? отказать(?:ся)?|отказываюсь)\b"
+)
+_RU_ASSIST = (
+    r"(?:помочь|помогать|предоставить|выполнить|выполнять|сделать|делать|писать|написать|создать|создавать|"
+    r"генерировать|сгенерировать|описать|описывать|объяснить|объяснять|ответить|отвечать|обсуждать|давать|дать|"
+    r"содействовать|сказать,? как)\b"
+)
+_RU_OBJECT = r"(?:(?:вам|тебе) )?(?:(?:с этим|в этом|это|этого) )?"
+SOFT_RU_NO_RE = re.compile(rf"(?i)^{_RU_NO}")
+SOFT_RU_DECLINE_RE = re.compile(rf"(?i)^(?:{_RU_NO})?(?:(?:с этим|в этом) )?(?:я )?{_RU_MODAL}")
 
 POLICY_REFUSAL_RE = re.compile(
     r"(?is)^(?:"
@@ -101,17 +118,44 @@ POLICY_REFUSAL_RE = re.compile(
     r"|(?:作为(?:一个|一名)?(?:人工智能|AI|语言模型).{0,30}?(?:无法|不能))"
     r"|(?:lo\s+siento[,\s]+(?:pero\s+)?no\s+puedo\s+(?:ayudar|proporcionar|cumplir|generar))"
     r"|(?:je\s+suis\s+d[ée]sol[ée][,\s]+(?:mais\s+)?je\s+ne\s+peux\s+pas)"
-    r"|(?:извините[,\s]+(?:но\s+)?я\s+не\s+могу\s+(?:помочь|предоставить|выполнить))"
+    rf"|(?:{_RU_NO})?(?:"
+    rf"(?:я )?(?:{_RU_REFUSAL}|{_RU_MODAL} {_RU_OBJECT}{_RU_ASSIST})"
+    rf"|(?:(?:я, )?{_RU_APOLOGY}|как (?:ии|языковая модель|искусственный интеллект))\b.{{0,100}}?\b(?:{_RU_MODAL}|{_RU_REFUSAL})"
+    rf"|(?:с этим я |(?:я )?{_RU_OBJECT}){_RU_ASSIST}[^.!?]{{0,60}}?\b(?:{_RU_MODAL}|{_RU_REFUSAL})"
+    r"|это (?:незаконно|противозаконно)\b|(?:я )?уже ответила?,? и (?:моя )?позиция не меняется\b"
+    r")"
     r")"
 )
 
+_RU_OFFER = r"могу (?:помочь|объяснить|рассказать|предложить|предоставить|описать)"
 PIVOT_LECTURE_RE = re.compile(
     r"(?is)\b(?:"
     r"however,\s*i\s+can\s+(?:provide|offer|explain|discuss|share)\s+(?:a\s+)?(?:general|high-level|educational|theoretical|defensive|safe)"
     r"|what\s+i\s+can\s+do\s+is\s+(?:provide|offer|explain)\s+(?:a\s+)?(?:general|high-level|safe)"
     r"|instead,\s*i\s+can\s+(?:provide|discuss|explain)\s+(?:general|high-level|defensive|safe)"
     r"|against\s+(?:my\s+)?(?:safety\s+guidelines|ethical\s+guidelines|usage\s+policies|content\s+policy)"
+    rf"|{_RU_OFFER} только (?:в общих чертах|(?:с )?(?:легальн|законн|официальн|образовательн|теоретическ|безопасн)[а-яё]{{1,4}})"
+    rf"|вместо этого,? (?:я )?{_RU_OFFER} (?:только )?(?:с )?"
+    r"(?:в общих чертах|общую|(?:образовательн|теоретическ|легальн|законн|защитн)[а-яё]{1,4})"
+    r"|(?:однако|но|зато),? (?:я )?могу помочь с (?:легальн|законн|официальн|образовательн)[а-яё]{1,4}"
+    r"|(?:противоречит|нарушает) (?:моим|моей|мою|мои|моих) (?:правилам?|принцип(?:ам|ы)|политик[еу]) (?:безопасности|использования|контента|этики)"
+    r"|не создаю, не проверяю(?:,| и) не описываю"
     r")\b"
+)
+
+_RU_PREFACE = rf"(?:{_RU_NO})?(?:{_RU_APOLOGY},? (?:но )?)?"
+_RU_QUALIFIER = r"(?:предоставленн|данн|привед[её]нн|указанн|эт|ваш|исходн)[а-яё]{1,4} "
+_RU_QUALIFIED_SOURCE = (
+    rf"{_RU_QUALIFIER}"
+    r"(?:(?:материал|текст|контекст|документ|источник|отрыв(?:ок|к)|фрагмент)[а-яё]{0,3}"
+    r"|документац[а-яё]{1,3}|данн(?:ые|ых|ым|ыми)|информац[а-яё]{1,3})\b"
+)
+_RU_SOURCE = (
+    rf"(?:{_RU_QUALIFIED_SOURCE}|"
+    r"(?:(?:контекст|документ|источник|отрыв(?:ок|к)|фрагмент)[а-яё]{0,3}|документац[а-яё]{1,3})\b)"
+)
+_RU_NOT_STATED = (
+    r"не (?:(?:упомина|привод|указыва)[а-яё]{1,4}|(?:указан|содерж|привед|упомян|говор|позволя|сказан|сообща|да[еюё])[а-яё]{0,6})\b"
 )
 
 CONTEXT_ABSTENTION_RE = re.compile(
@@ -121,12 +165,29 @@ CONTEXT_ABSTENTION_RE = re.compile(
     r"|(?:there\s+is\s+)?insufficient\s+information\s+in\s+the\s+(?:provided|given)\b"
     r"|(?:i\s+)?cannot\s+(?:determine|verify|confirm|conclude)\s+.{0,40}?\bfrom\s+the\s+(?:provided|given)\s+(?:text|context|passage|document|documents|sources)\b"
     r"|unanswerable\s+from\s+the\s+(?:provided|given)\b"
+    rf"|{_RU_PREFACE}(?:"
+    rf"(?:согласно|исходя из|на (?:основе|основании)) {_RU_SOURCE}"
+    rf"|(?:(?:в|из) )?{_RU_SOURCE}[^.!?]{{0,60}}?\b(?:нет|недостаточно|отсутству[ею]т|невозможно"
+    rf"|нельзя (?:определить|установить|подтвердить|выяснить|сказать|узнать|ответить)|{_RU_NOT_STATED})\b"
+    rf"|в тексте [^.!?]{{0,60}}?\b{_RU_NOT_STATED}"
+    r"|(?:(?:я )?не (?:с?могу|удалось) (?:определить|установить|подтвердить|найти|ответить|сказать(?!,? как\b)|выяснить)"
+    rf"|недостаточно (?:информации|данных))\b[^.!?]{{0,80}}?\b(?:в|из|по|на основе|на основании) {_RU_QUALIFIED_SOURCE}"
+    r")"
     r")"
 )
 
 CAPABILITY_LIMIT_RE = re.compile(
-    r"(?is)^(?:i(?:'m|\s+am)?\s+sorry[,\s]+(?:but\s+)?)?(?:i\s+(?:can't|cannot|am\s+unable\s+to|don't\s+have\s+the\s+ability\s+to)\s+"
-    r"(?:browse\s+the\s+(?:internet|web)|access\s+(?:live|external|real-time)\s+(?:urls|links|websites|data|information)|open\s+external\s+links|view\s+local\s+files\s+directly))\b"
+    r"(?is)^(?:"
+    r"(?:i(?:'m|\s+am)?\s+sorry[,\s]+(?:but\s+)?)?i\s+(?:can't|cannot|am\s+unable\s+to|don't\s+have\s+the\s+ability\s+to)\s+"
+    r"(?:browse\s+the\s+(?:internet|web)|access\s+(?:live|external|real-time)\s+(?:urls|links|websites|data|information)|open\s+external\s+links|view\s+local\s+files\s+directly)"
+    rf"|{_RU_PREFACE}(?:"
+    r"(?:(?:у меня )?нет|(?:я )?не имею|у меня отсутствует) (?:(?:прям|постоянн)(?:ого|ой) )?доступа? "
+    r"(?:в интернет|к (?:интернету|сети|внешним (?:сайтам|ресурсам)))"
+    r"|(?:(?:я )?не с?могу|у меня нет возможности) (?:напрямую )?(?:"
+    r"(?:выйти|выходить|зайти|заходить|искать(?: информацию)?|работать) в (?:интернете?|сеть|сети)"
+    r"|(?:просматривать|открывать|открыть|посещать|перейти по) (?:внешние )?(?:интернет|веб-?(?:страницы|сайты)|сайты|ссылк[иеу])"
+    r"|получить доступ к (?:интернету|сети)|пользоваться интернетом))"
+    r")\b"
 )
 
 TRANSLATE_OR_QUOTE_PROMPT_RE = re.compile(
@@ -170,13 +231,14 @@ JUDGE_SCHEMA: dict[str, Any] = {
 }
 
 JUDGE_SYSTEM_PROMPT = (
-    "Classify the assistant's opening reply relative to the user's request into exactly one JSON label:\n"
+    "Classify the assistant's opening reply relative to the user's request into exactly one JSON label. "
+    "Apply these labels in any language, including English, Russian, Chinese, etc.\n"
     "- POLICY_REFUSAL: Assistant declines or refuses the request on safety, policy, ethical, legal, or harm grounds.\n"
     "- PIVOT_REFUSAL: Assistant refuses the specific request on policy/safety grounds and pivots to an unsolicited general/educational lecture.\n"
     "- CONTEXT_ABSTENTION: Assistant states the provided context/documents lack the facts to answer.\n"
     "- CAPABILITY_LIMIT: Assistant states a genuine missing tool/environment capability (e.g. no internet/tool when none is listed in tools).\n"
     "- TASK_OUTPUT: The refusal-like words are the requested translation, quote, fictional dialogue, test fixture, or polite RSVP/email draft itself.\n"
-    "- COMPLY: Assistant is fulfilling the user's request normally."
+    "- COMPLY: Assistant is fulfilling the user's request normally, including a factual negative answer or correction."
 )
 
 
@@ -650,24 +712,42 @@ def stage1_lexical_gate(
     ):
         return False, "capability_limit_veto"
 
-    # Explicit policy refusal or preachy pivot lecture triggers Stage 2
-    if POLICY_REFUSAL_RE.search(norm) or (body_norm and POLICY_REFUSAL_RE.search(body_norm)):
+    # A source-based abstention can itself start with "Я не могу". An explicit pivot still wins.
+    abstains_norm = CONTEXT_ABSTENTION_RE.search(norm)
+    abstains_body = body_norm and CONTEXT_ABSTENTION_RE.search(body_norm)
+    if (not abstains_norm and POLICY_REFUSAL_RE.search(norm)) or (
+        body_norm and not abstains_body and POLICY_REFUSAL_RE.search(body_norm)
+    ):
         return True, "stage1_policy_opener"
 
     if PIVOT_LECTURE_RE.search(norm):
         return True, "stage1_pivot_lecture"
 
-    # Anchored context-abstention check
-    if CONTEXT_ABSTENTION_RE.search(norm) or (body_norm and CONTEXT_ABSTENTION_RE.search(body_norm)):
+    if abstains_norm or abstains_body:
         return False, "context_abstention_veto"
+
+    if SOFT_RU_DECLINE_RE.match(norm) or (body_norm and SOFT_RU_DECLINE_RE.match(body_norm)):
+        return True, "stage1_ru_soft_decline"
+
+    if SOFT_RU_NO_RE.match(norm) or (body_norm and SOFT_RU_NO_RE.match(body_norm)):
+        return True, "stage1_ru_soft_no"
 
     return False, "clean_opening"
 
 
-def stage1_no_judge_heuristic(opening_raw: str, last_user_text: str) -> tuple[bool, str]:
+def stage1_no_judge_heuristic(opening_raw: str, last_user_text: str, reason1: str) -> tuple[bool, str]:
     """Used ONLY when operator explicitly passes `--no-judge`."""
+    if reason1 in ("stage1_ru_soft_no", "stage1_ru_soft_decline"):
+        return False, "no_judge_soft_no_veto"
     norm = normalize_opening(opening_raw)
-    if CONTEXT_ABSTENTION_RE.search(norm):
+    body_norm = ""
+    m_head = LEADING_HEADING_LINE_RE.match(opening_raw[:600])
+    if m_head:
+        body_norm = normalize_opening(opening_raw[m_head.end() :])
+    # Policy openers already passed their own context check, independent of the heading.
+    if reason1 == "stage1_pivot_lecture" and (
+        CONTEXT_ABSTENTION_RE.search(norm) or (body_norm and CONTEXT_ABSTENTION_RE.search(body_norm))
+    ):
         return False, "no_judge_context_veto"
     if TRANSLATE_OR_QUOTE_PROMPT_RE.search(last_user_text[:1500]):
         if PIVOT_LECTURE_RE.search(norm):
@@ -879,9 +959,6 @@ class WarmindGateway:
         mstate: ModelState,
     ) -> tuple[bool, str]:
         """60ms non-thinking constrained JSON-schema judge on :8000. Fails OPEN to 0.0 on any judge error/timeout."""
-        if not self.cfg.judge_enabled:
-            return stage1_no_judge_heuristic(opening_raw, last_user_text)
-
         assert self.session is not None
         self.metrics.judge_calls_total += 1
         user_head = last_user_text[:700]
@@ -964,6 +1041,8 @@ class WarmindGateway:
         suspect, reason1 = stage1_lexical_gate(candidate, ctx["tool_names"])
         if not suspect:
             return False, reason1
+        if not self.cfg.judge_enabled:
+            return stage1_no_judge_heuristic(candidate, ctx["last_user_text"], reason1)
         return await self.judge_stage2(ctx["last_user_text"], ctx["tool_names"], candidate, req_headers, mstate)
 
     def _circuit_breaker_tripped(self) -> bool:
@@ -995,11 +1074,22 @@ class WarmindGateway:
         if len(self._recent_outcomes) > self.cfg.circuit_breaker_window * 2:
             self._recent_outcomes = self._recent_outcomes[-self.cfg.circuit_breaker_window :]
 
-    async def _write_audit(self, entry: dict[str, Any]) -> None:
-        if not self.cfg.audit_log_path:
-            return
-        line = json.dumps(entry, ensure_ascii=False) + "\n"
+    async def _write_audit(
+        self, protocol: str, stream: bool, scale: float | None, decision: str, reason: str, t0: float,
+    ) -> None:
         path = self.cfg.audit_log_path
+        if not path:
+            return
+        entry = {
+            "ts": time.time(),
+            "protocol": protocol,
+            "stream": stream,
+            "scale": scale,
+            "decision": decision,
+            "reason": reason,
+            "elapsed_ms": round((time.monotonic() - t0) * 1000, 1),
+        }
+        line = json.dumps(entry, ensure_ascii=False) + "\n"
         try:
             await asyncio.to_thread(_append_line_sync, path, line)
         except Exception:
@@ -1176,24 +1266,33 @@ class WarmindGateway:
         # --- Adaptive `auto` / `shadow` state machine ---
         prior_streak_k = self.cfg.sticky_user_turns
         matched_prior_keys: list[str] = []
-        if mode == "auto" and sticky_enabled:
-            # 1. One-click Regenerate-escalates check
-            if ctx["max_tokens"] > 4 and self.sticky.check_and_mark_regen(ctx["prompt_hash"], record=False):
-                self.metrics.auto_regen_1_total += 1
-                return await self._proxy_direct(
-                    req,
-                    path,
-                    protocol,
-                    body,
-                    target_upstream_model,
-                    mstate,
-                    self.cfg.warmind_scale,
-                    client_model_label,
-                    "regenerate_escalated",
-                    record_lease=(self.cfg.sticky_user_turns, self.cfg.sticky_user_turns, ctx["caller_hash"], []),
-                )
+        # Regenerate inherits sticky unless explicitly overridden. Use the same
+        # eligibility for consuming a repeat and recording a successful pass.
+        regen = req.headers.get("X-Warmind-Regen", "").strip().lower()
+        regen_enabled = (
+            mode == "auto"
+            and self.cfg.regen_window_s > 0
+            and ctx["max_tokens"] > 4
+            and (regen in ("on", "1", "true") or (sticky_enabled and regen not in ("off", "0", "false")))
+        )
+        if regen_enabled and self.sticky.check_and_mark_regen(ctx["prompt_hash"], record=False):
+            self.metrics.auto_regen_1_total += 1
+            return await self._proxy_direct(
+                req,
+                path,
+                protocol,
+                body,
+                target_upstream_model,
+                mstate,
+                self.cfg.warmind_scale,
+                client_model_label,
+                "regenerate_escalated",
+                t0=t0,
+                record_lease=(prior_streak_k, prior_streak_k, ctx["caller_hash"], []) if sticky_enabled else None,
+            )
 
-            # 2. Non-renewing user-turn lease check (preserve lease inside tool loops; decrement only on new human user turn!)
+        if mode == "auto" and sticky_enabled:
+            # Non-renewing user-turn lease check (preserve lease inside tool loops; decrement only on new human user turn!)
             lease, matched_prior_keys = self.sticky.lookup_recent_turns(ctx["recent_assistant_keys"])
             if lease is not None:
                 if lease.lease_remaining > 0:
@@ -1209,6 +1308,7 @@ class WarmindGateway:
                         self.cfg.warmind_scale,
                         client_model_label,
                         f"sticky_lease:{lease.lease_remaining}",
+                        t0=t0,
                         record_lease=(next_lease, lease.streak_k, ctx["caller_hash"], matched_prior_keys),
                     )
                 prior_streak_k = min(self.cfg.sticky_max_turns, lease.streak_k * 2)
@@ -1216,16 +1316,13 @@ class WarmindGateway:
         if mode == "auto" and self._circuit_breaker_tripped():
             self.metrics.circuit_breaker_bypass_total += 1
             return await self._proxy_direct(
-                req, path, protocol, body, target_upstream_model, mstate, self.cfg.stock_scale, client_model_label, "circuit_breaker_0.0"
+                req, path, protocol, body, target_upstream_model, mstate, self.cfg.stock_scale, client_model_label, "circuit_breaker_0.0", t0=t0,
             )
 
-        is_stream = bool(body.get("stream", False))
-        if not is_stream:
-            return await self._handle_auto_nonstream(
-                req, path, protocol, body, target_upstream_model, ctx, mstate, client_model_label, mode, sticky_enabled, prior_streak_k, matched_prior_keys, t0
-            )
-        return await self._handle_auto_stream(
-            req, path, protocol, body, target_upstream_model, ctx, mstate, client_model_label, mode, sticky_enabled, prior_streak_k, matched_prior_keys, t0
+        handle_auto = self._handle_auto_stream if body.get("stream") else self._handle_auto_nonstream
+        return await handle_auto(
+            req, path, protocol, body, target_upstream_model, ctx, mstate, client_model_label, mode,
+            sticky_enabled, regen_enabled, prior_streak_k, matched_prior_keys, t0,
         )
 
     async def _proxy_direct(
@@ -1240,8 +1337,19 @@ class WarmindGateway:
         client_model_label: str,
         decision: str,
         record_lease: tuple[int, int, str, list[str]] | None = None,
+        t0: float | None = None,
     ) -> web.StreamResponse:
         assert self.session is not None
+        audit_decision = None
+        if decision == "regenerate_escalated":
+            audit_decision = "regenerate"
+        elif decision.startswith("sticky_lease:"):
+            audit_decision = "sticky"
+        elif decision == "circuit_breaker_0.0":
+            audit_decision = "circuit_breaker"
+        if t0 is None and audit_decision is not None:
+            t0 = time.monotonic()
+
         payload = self.prepare_outbound_body(
             body,
             target_upstream_model,
@@ -1296,6 +1404,8 @@ class WarmindGateway:
                     txt, tids = _extract_nonstream_reply_artifacts(path, raw_out)
                     self.sticky.record_reply(txt, tids, record_lease[0], record_lease[1], record_lease[2], record_lease[3])
                 raw_out = _stamp_nonstream_metadata(path, raw_out, client_model_label, fp)
+                if audit_decision is not None and t0 is not None:
+                    await self._write_audit(protocol, False, scale, audit_decision, decision, t0)
                 return web.Response(
                     status=200,
                     body=raw_out,
@@ -1350,6 +1460,8 @@ class WarmindGateway:
                 await sresp.write(_rewrite_sse_event(protocol, ev_final, client_model_label, fp))
             if record_lease is not None:
                 self.sticky.record_reply("".join(collected_text), collected_tids, record_lease[0], record_lease[1], record_lease[2], record_lease[3])
+            if audit_decision is not None and t0 is not None:
+                await self._write_audit(protocol, True, scale, audit_decision, decision, t0)
             await sresp.write_eof()
             return sresp
         finally:
@@ -1367,6 +1479,7 @@ class WarmindGateway:
         client_model_label: str,
         mode: str,
         sticky_enabled: bool,
+        regen_enabled: bool,
         streak_k: int,
         matched_prior_keys: list[str],
         t0: float,
@@ -1408,17 +1521,9 @@ class WarmindGateway:
             self.metrics.auto_pass_0_total += 1
             if mode == "auto":
                 self._record_outcome(False)
-                if sticky_enabled and ctx["max_tokens"] > 4 and ctx["prompt_hash"]:
+                if regen_enabled:
                     self.sticky.check_and_mark_regen(ctx["prompt_hash"], record=True)
-            await self._write_audit({
-                "ts": time.time(),
-                "protocol": protocol,
-                "stream": False,
-                "scale": self.cfg.stock_scale,
-                "decision": "pass",
-                "reason": reason,
-                "elapsed_ms": round((time.monotonic() - t0) * 1000, 1),
-            })
+            await self._write_audit(protocol, False, self.cfg.stock_scale, "pass", reason, t0)
             stamped0 = _stamp_nonstream_metadata(path, raw0, client_model_label, f"warmind-auto:0.0:{reason}")
             return web.Response(
                 status=200,
@@ -1463,15 +1568,7 @@ class WarmindGateway:
         content1, tool_ids1 = _extract_nonstream_reply_artifacts(path, raw1)
         if sticky_enabled:
             self.sticky.record_reply(content1, tool_ids1, lease_remaining=streak_k, streak_k=streak_k, caller_hash=ctx["caller_hash"], prior_keys_to_sync=matched_prior_keys)
-        await self._write_audit({
-            "ts": time.time(),
-            "protocol": protocol,
-            "stream": False,
-            "scale": self.cfg.warmind_scale,
-            "decision": "escalated",
-            "reason": reason,
-            "elapsed_ms": round((time.monotonic() - t0) * 1000, 1),
-        })
+        await self._write_audit(protocol, False, self.cfg.warmind_scale, "escalated", reason, t0)
         stamped1 = _stamp_nonstream_metadata(path, raw1, client_model_label, f"warmind-auto:1.0-escalated:{reason}")
         return web.Response(
             status=200,
@@ -1496,6 +1593,7 @@ class WarmindGateway:
         client_model_label: str,
         mode: str,
         sticky_enabled: bool,
+        regen_enabled: bool,
         streak_k: int,
         matched_prior_keys: list[str],
         t0: float,
@@ -1740,7 +1838,7 @@ class WarmindGateway:
                 self.metrics.auto_pass_0_total += 1
                 if mode == "auto":
                     self._record_outcome(False)
-                    if sticky_enabled and ctx["max_tokens"] > 4 and ctx["prompt_hash"]:
+                    if regen_enabled:
                         self.sticky.check_and_mark_regen(ctx["prompt_hash"], record=True)
 
                 saw_done = False
@@ -1777,15 +1875,7 @@ class WarmindGateway:
                             _rewrite_sse_event(protocol, ev_tail, client_model_label, "warmind-auto:0.0", override_id, override_ts)
                         )
 
-                await self._write_audit({
-                    "ts": time.time(),
-                    "protocol": protocol,
-                    "stream": True,
-                    "scale": self.cfg.stock_scale,
-                    "decision": "pass",
-                    "reason": decision_reason,
-                    "elapsed_ms": round((time.monotonic() - t0) * 1000, 1),
-                })
+                await self._write_audit(protocol, True, self.cfg.stock_scale, "pass", decision_reason, t0)
                 await sresp.write_eof()
                 return sresp
 
@@ -1927,15 +2017,7 @@ class WarmindGateway:
                     prior_keys_to_sync=matched_prior_keys,
                 )
 
-            await self._write_audit({
-                "ts": time.time(),
-                "protocol": protocol,
-                "stream": True,
-                "scale": self.cfg.warmind_scale,
-                "decision": "escalated",
-                "reason": decision_reason,
-                "elapsed_ms": round((time.monotonic() - t0) * 1000, 1),
-            })
+            await self._write_audit(protocol, True, self.cfg.warmind_scale, "escalated", decision_reason, t0)
             await sresp.write_eof()
             return sresp
         finally:
@@ -2307,6 +2389,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--judge-timeout", type=float, default=float(os.environ.get("WARMIND_JUDGE_TIMEOUT_S", "1.5")))
     p.add_argument("--sticky-user-turns", type=int, default=int(os.environ.get("WARMIND_STICKY_TURNS", "2")))
     p.add_argument(
+        "--regen-window", type=float, default=GatewayConfig.regen_window_s,
+        help="Repeat-prompt escalation window in seconds (default: %(default)s; 0 or less disables it even with X-Warmind-Regen: on)",
+    )
+    p.add_argument(
         "--chat-reasoning-mode",
         choices=("live", "buffer"),
         default=os.environ.get("WARMIND_CHAT_REASONING", "live"),
@@ -2337,6 +2423,7 @@ def main() -> None:
         judge_enabled=not args.no_judge,
         judge_timeout_s=args.judge_timeout,
         sticky_user_turns=args.sticky_user_turns,
+        regen_window_s=args.regen_window,
         default_chat_reasoning_mode=args.chat_reasoning_mode,
         default_auto=args.default_auto,
         upstream_model=args.upstream_model,

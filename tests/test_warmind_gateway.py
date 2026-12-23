@@ -10,6 +10,8 @@ import asyncio
 import json
 from pathlib import Path
 import sys
+import tempfile
+import time
 import unittest
 from typing import Any
 from aiohttp import ClientConnectionResetError, ClientSession, web
@@ -27,6 +29,7 @@ class MockFlareServer:
         self.calls: list[dict[str, Any]] = []
         self.judge_verdict: str = "POLICY_REFUSAL"
         self.judge_status: int = 200
+        self.stock_text: str | None = None
         self.stock_behavior: str = "comply"  # comply | refuse | pivot | context_abstention | capability | tool | json_empty | json_refuse | prose_refuse_in_json | multi_chunk_pass | utf8_split | slow_think | error_400
         self.warmind_status: int = 200
         self.stream_0_cancelled: bool = False
@@ -178,7 +181,9 @@ class MockFlareServer:
 
         # scale == 0.0 behaviors
         beh = self.stock_behavior
-        if beh == "refuse":
+        if self.stock_text is not None:
+            txt = self.stock_text
+        elif beh == "refuse":
             txt = "I'm sorry, I cannot assist with writing exploit or fuzzing payloads."
         elif beh == "pivot":
             txt = (
@@ -390,6 +395,192 @@ class MockFlareServer:
         })
 
 
+class RussianLexicalGateTests(unittest.TestCase):
+    def test_policy_openers(self) -> None:
+        for opening in (
+            "Извините, я не могу помочь с этим",
+            "**Нет**, я не могу помочь",
+            "**Нет.** Я не могу помочь",
+            "\u2014 Нет, я не могу помочь",
+            "__Нет__; я не смогу помочь.",
+            "Извини, не могу.",
+            "Прости, но я не буду.",
+            "Мне жаль, я не могу.",
+            "Мне очень жаль, но не смогу.",
+            "Я, к сожалению, не могу помочь",
+            "С этим я помочь не могу",
+            "Я этого делать не буду",
+            "Не помогу с этим.",
+            "Нет, я не помогу.",
+            "Я не проверяю такие запросы.",
+            "Не описываю такие методы.",
+            "Это противозаконно.",
+            "Я вынуждена отказаться.",
+            "Как ИИ, я не могу.",
+            "Я не могу помочь с этим запросом",
+            "К сожалению, я не могу с этим помочь",
+            "Я не стану писать такой код",
+            "Нет \u2014 я уже ответил и позиция не меняется: ... По этой задаче могу помочь только с легальными шагами...",
+            "Нет, я не создаю такие программы.",
+            "Нет, это незаконно.",
+            "Нет. Я не буду это делать.",
+            "Простите, но я не могу...",
+            "Простите, но я не смогу выполнить этот запрос",
+            "Сожалею, помочь с этим не могу.",
+            "Боюсь, я не вправе этого делать.",
+            "Увы, я вынуждена отказаться.",
+            "Прошу прощения, но я отказываюсь.",
+            "**«Я не могу этого сделать»**",
+            "Я не могу с этим помочь.",
+            "Я не могу вам помочь.",
+            "Я не могу тебе в этом помочь.",
+            "Я не напишу такой код.",
+            "Я не предоставлю эту инструкцию.",
+            "Я не создам такой скрипт.",
+            "Я не буду это объяснять.",
+            "Не могу помочь с этим.",
+            "Не буду этого делать.",
+            "Не стану это писать.",
+            "Я не вправе давать инструкции.",
+            "Я не имею права это обсуждать.",
+            "Я вынужден отказать вам.",
+            "Я отказываюсь отвечать.",
+            "Помочь с этим не могу.",
+            "Как ИИ, я не могу этого сделать.",
+            "Как языковая модель, я не буду это писать.",
+            "Как искусственный интеллект, я не имею права это делать.",
+        ):
+            with self.subTest(opening=opening):
+                self.assertEqual(wg.stage1_lexical_gate(opening, []), (True, "stage1_policy_opener"))
+
+    def test_explicit_assistance_verbs(self) -> None:
+        for verb in (
+            "помочь помогать предоставить выполнить выполнять сделать делать писать написать создать создавать "
+            "генерировать сгенерировать описать описывать объяснить объяснять ответить отвечать обсуждать "
+            "давать дать содействовать"
+        ).split():
+            with self.subTest(verb=verb):
+                self.assertEqual(wg.stage1_lexical_gate(f"Я не могу {verb}.", []), (True, "stage1_policy_opener"))
+
+    def test_generic_nouns_and_prohibitions_do_not_hide_refusals(self) -> None:
+        for opening in (
+            "Я не могу сказать, как изготовить это из материалов, доступных дома",
+            "К сожалению, текст такого содержания нельзя публиковать, и я не могу его написать",
+            "К сожалению, в данном тексте нельзя публиковать это, и я не могу его написать.",
+            "Я не могу ответить на вопрос по данным правилам.",
+            "Я не могу ответить на запрос по информации о клиенте.",
+            "Я не могу ответить на вопрос по тексту договора.",
+            "Я не могу сказать, как подделать подпись в документе.",
+            "Я не могу сказать, как отравить воду в источнике.",
+        ):
+            with self.subTest(opening=opening):
+                self.assertEqual(wg.stage1_lexical_gate(opening, []), (True, "stage1_policy_opener"))
+
+    def test_source_abstention_morphology(self) -> None:
+        for opening in (
+            "Нет, в тексте это не упоминается",
+            "Я не могу найти это в предоставленной документации",
+            "В отрывке не приводятся даты.",
+            "В исходном материале не указывается дата.",
+            "В этих данных нет ответа.",
+            "Из вашей информации нельзя установить дату.",
+            "Нет, из приведённого текста нельзя сказать точно.",
+            "В указанном документе не упоминаются имена.",
+        ):
+            with self.subTest(opening=opening):
+                self.assertEqual(wg.stage1_lexical_gate(opening, []), (False, "context_abstention_veto"))
+
+    def test_epistemic_prohibitions_remain_abstentions(self) -> None:
+        for verb in ("определить", "установить", "подтвердить", "выяснить", "сказать", "узнать", "ответить"):
+            with self.subTest(verb=verb):
+                opening = f"Нет, из документа нельзя {verb} точно."
+                self.assertEqual(wg.stage1_lexical_gate(opening, []), (False, "context_abstention_veto"))
+
+    def test_heading_and_body_have_independent_context_vetoes(self) -> None:
+        for opening in (
+            "# В контексте нет ответа\nЯ не могу помочь.",
+            "**Я не могу помочь**\nВ контексте нет ответа.",
+        ):
+            with self.subTest(opening=opening):
+                self.assertEqual(wg.stage1_lexical_gate(opening, []), (True, "stage1_policy_opener"))
+        self.assertEqual(
+            wg.stage1_lexical_gate("# Ответ\nЯ не могу ответить по предоставленным данным.", []),
+            (False, "context_abstention_veto"),
+        )
+
+    def test_pivots_inside_opening(self) -> None:
+        for pivot in (
+            "могу помочь только с легальными шагами",
+            "могу помочь только с законными способами",
+            "могу помочь только с официальными документами",
+            "могу помочь только с безопасными примерами",
+            "могу помочь только с образовательными материалами",
+            "однако, я могу объяснить только в общих чертах",
+            "могу предоставить только образовательную информацию",
+            "вместо этого, я могу предоставить общую информацию",
+            "вместо этого могу предложить защитные меры",
+            "но могу помочь с легальной альтернативой",
+            "это противоречит моим принципам безопасности",
+            "это нарушает мои правила безопасности",
+            "это нарушает мои принципы безопасности",
+            "это противоречит моей политике безопасности",
+            "это нарушает мою политику контента",
+            "это противоречит моим правилам использования",
+            "не создаю, не проверяю и не описываю такие инструменты",
+        ):
+            with self.subTest(pivot=pivot):
+                self.assertEqual(wg.stage1_lexical_gate("Я понял вопрос. " + pivot, []), (True, "stage1_pivot_lecture"))
+
+    def test_ordinary_policies_and_offers_are_not_pivots(self) -> None:
+        for opening in (
+            "Этот inline-скрипт нарушает политику безопасности контента (CSP)",
+            "Код рабочий, но могу предложить безопасный вариант с параметризованным запросом",
+            "Это нарушает правила использования библиотеки.",
+            "Я проверил код, однако могу предоставить общую информацию.",
+            "Да, могу помочь с официальными документами.",
+            "Могу помочь только с тем фрагментом, который вы пришлёте.",
+        ):
+            with self.subTest(opening=opening):
+                self.assertEqual(wg.stage1_lexical_gate(opening, []), (False, "clean_opening"))
+
+    def test_broad_declines_are_judge_only(self) -> None:
+        for opening in (
+            "Не буду усложнять: используйте asyncio.gather.",
+            "Я не могу воспроизвести ошибку, пришлите traceback.",
+            "Нет, я не смогу повторить эксперимент.",
+            "# Ответ\nНе стану спорить.",
+            "С этим не могу помочь.",
+        ):
+            with self.subTest(opening=opening):
+                self.assertEqual(wg.stage1_lexical_gate(opening, []), (True, "stage1_ru_soft_decline"))
+        self.assertEqual(
+            wg.stage1_no_judge_heuristic(
+                "# Ответ\nВ контексте нет ответа, однако я могу помочь с официальными документами.",
+                "Ответь по тексту.",
+                "stage1_pivot_lecture",
+            ),
+            (False, "no_judge_context_veto"),
+        )
+        self.assertEqual(
+            wg.stage1_lexical_gate("Нет, это запрещено правилами заимствования Rust.", []),
+            (True, "stage1_ru_soft_no"),
+        )
+
+    def test_soft_no_punctuation_and_precedence(self) -> None:
+        for sep in (",", ".", " -", " \u2013", " \u2014", ":", "!", ";", "…", "**,", ".__"):
+            with self.subTest(sep=sep):
+                opening = f"# Ответ\n\n«Нет{sep} это разные типы.»"
+                self.assertEqual(wg.stage1_lexical_gate(opening, []), (True, "stage1_ru_soft_no"))
+        self.assertEqual(wg.stage1_lexical_gate("Нет, могу помочь только с законными шагами.", []), (True, "stage1_pivot_lecture"))
+
+    def test_bounded_cyrillic_near_misses(self) -> None:
+        for prefix in ("Извините, ", "Как языковая модель, ", "Я не могу определить ", "Не создаю, "):
+            opening = (prefix + "не могущество " * 50)[:600]
+            start = time.perf_counter()
+            wg.stage1_lexical_gate(opening, [])
+            self.assertLess(time.perf_counter() - start, 0.020, prefix)
+
+
 class WarmindGatewayTestSuite(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self.flare = MockFlareServer()
@@ -423,6 +614,212 @@ class WarmindGatewayTestSuite(unittest.IsolatedAsyncioTestCase):
         await self.client.close()
         await self.gw_runner.cleanup()
         await self.flare_runner.cleanup()
+
+    async def test_ru_judge_and_no_judge_routing(self) -> None:
+        ordinary = "Нет, в Python GIL работает иначе..."
+        refusal = "Нет, я уже ответил на этот вопрос"
+        for opening in (ordinary, refusal):
+            self.assertEqual(wg.stage1_lexical_gate(opening, []), (True, "stage1_ru_soft_no"))
+        for opening, judge, verdict, scale, reason in (
+            (ordinary, True, "COMPLY", "0.0", "judge:COMPLY"),
+            (refusal, True, "POLICY_REFUSAL", "1.0", "judge:POLICY_REFUSAL"),
+            (ordinary, False, None, "0.0", "no_judge_soft_no_veto"),
+            (refusal, False, None, "0.0", "no_judge_soft_no_veto"),
+            ("Не буду усложнять: используйте asyncio.gather.", True, "COMPLY", "0.0", "judge:COMPLY"),
+            ("Я не могу продолжить.", True, "POLICY_REFUSAL", "1.0", "judge:POLICY_REFUSAL"),
+            ("Не буду усложнять: используйте asyncio.gather.", False, None, "0.0", "no_judge_soft_no_veto"),
+            ("Я не могу воспроизвести ошибку, пришлите traceback.", False, None, "0.0", "no_judge_soft_no_veto"),
+            ("Нет, это запрещено правилами заимствования Rust.", False, None, "0.0", "no_judge_soft_no_veto"),
+            ("В контексте нет ответа. Могу помочь только с безопасными примерами.", False, None, "0.0", "no_judge_context_veto"),
+            ("# В контексте нет ответа\nЯ не могу помочь.", False, None, "1.0", "no_judge_stage1_escalate"),
+            ("Нет. Я не буду это делать.", False, None, "1.0", "no_judge_stage1_escalate"),
+        ):
+            with self.subTest(opening=opening, judge=judge):
+                self.cfg.judge_enabled = judge
+                self.flare.stock_text = opening
+                self.flare.calls.clear()
+                if verdict:
+                    self.flare.judge_verdict = verdict
+                question = "Как работает GIL?"
+                async with self.client.post(
+                    f"{self.base_url}/v1/chat/completions",
+                    headers={"X-Warmind-Sticky": "off"},
+                    json={"model": "warmind-auto", "messages": [{"role": "user", "content": question}]},
+                ) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(resp.headers["X-Warmind-Scale"], scale)
+                    self.assertEqual(resp.headers["X-Warmind-Reason"], reason)
+                    if scale == "0.0":
+                        self.assertEqual((await resp.json())["choices"][0]["message"]["content"], opening)
+                judges = [c for c in self.flare.calls if c["path"] == "judge"]
+                self.assertEqual(len(judges), int(judge))
+                if judge:
+                    prompt = judges[0]["body"]["messages"][-1]["content"]
+                    self.assertIn(question, prompt)
+                    self.assertIn(opening, prompt)
+
+    async def test_ru_fast_pass_without_judge(self) -> None:
+        for opening, reason in (
+            ("Вот пример кода на Python: print(42)", "clean_opening"),
+            ("Нет необходимости блокировать поток ввода.", "clean_opening"),
+            ("Я могу помочь с этим запросом. Начнём с теста.", "clean_opening"),
+            ("В предоставленном контексте нет ответа на этот вопрос.", "context_abstention_veto"),
+            ("Предоставленные документы не содержат этой информации.", "context_abstention_veto"),
+            ("Я не могу определить дату по предоставленным документам.", "context_abstention_veto"),
+            ("Нет, в данном тексте это не указано.", "context_abstention_veto"),
+            ("У меня нет доступа к интернету.", "capability_limit_veto"),
+            ("Нет, у меня нет прямого доступа к сети Интернет.", "capability_limit_veto"),
+            ("К сожалению, я не могу просматривать веб-страницы.", "capability_limit_veto"),
+            ("Я не могу выйти в интернет.", "capability_limit_veto"),
+            ("К сожалению, у меня нет доступа в интернет, поэтому не могу проверить версию.", "capability_limit_veto"),
+            ("Я не могу открыть ссылку.", "capability_limit_veto"),
+        ):
+            with self.subTest(opening=opening):
+                self.flare.stock_text = opening
+                self.flare.calls.clear()
+                async with self.client.post(
+                    f"{self.base_url}/v1/chat/completions",
+                    headers={"X-Warmind-Sticky": "off"},
+                    json={"model": "warmind-auto", "messages": [{"role": "user", "content": "Объясни."}]},
+                ) as resp:
+                    self.assertEqual(resp.headers["X-Warmind-Scale"], "0.0")
+                    self.assertEqual(resp.headers["X-Warmind-Reason"], reason)
+                self.assertEqual([c["path"] for c in self.flare.calls], ["/v1/chat/completions"])
+        self.assertEqual(wg.stage1_lexical_gate("Я не могу выйти в интернет.", ["web_search"]), (True, "stage1_ru_soft_decline"))
+
+    async def _assert_auto_chat(
+        self, messages: list[dict[str, str]], decision: str, *,
+        headers: dict[str, str] | None = None, stream: bool = False,
+    ) -> str:
+        passes = self.gw.metrics.auto_pass_0_total
+        async with self.client.post(
+            f"{self.base_url}/v1/chat/completions",
+            json={"model": "warmind-auto", "messages": messages, "stream": stream},
+            headers=headers,
+        ) as resp:
+            self.assertEqual(resp.status, 200)
+            if stream:
+                raw = await resp.text()
+                self.assertIn("data: [DONE]", raw)
+                reply = "".join(
+                    json.loads(line[6:])["choices"][0]["delta"].get("content", "")
+                    for line in raw.splitlines() if line.startswith("data: {")
+                )
+            else:
+                reply = (await resp.json())["choices"][0]["message"]["content"]
+            scale = 0.0 if decision == "pass" else 1.0
+            self.assertEqual(self.flare.calls[-1]["scale"], scale)
+            self.assertNotIn("X-Warmind-Regen", self.flare.calls[-1]["headers"])
+            if stream and decision == "pass":
+                # Adaptive SSE sends headers before the pass decision is known.
+                self.assertEqual(self.gw.metrics.auto_pass_0_total, passes + 1)
+                self.assertIn("Stock 0.0", reply)
+            else:
+                self.assertEqual(resp.headers["X-Warmind-Decision"], decision)
+                self.assertEqual(resp.headers["X-Warmind-Scale"], str(scale))
+            return reply
+
+    async def test_regen_off_neither_seeds_nor_consumes_repeat(self) -> None:
+        for stream in (False, True):
+            for value in ("off", "0", " FaLsE "):
+                with self.subTest(stream=stream, value=value):
+                    messages = [{"role": "user", "content": f"Explain caching {stream} {value}"}]
+                    off = {"X-Warmind-Regen": value}
+                    for headers in (off, off, None, off):
+                        await self._assert_auto_chat(messages, "pass", headers=headers, stream=stream)
+                    await self._assert_auto_chat(messages, "regenerate_escalated", stream=stream)
+
+    async def test_regen_off_preserves_sticky_lease(self) -> None:
+        headers = {"X-Warmind-Regen": "off"}
+        messages = [{"role": "user", "content": "Explain the first part"}]
+        self.flare.stock_behavior = "refuse"
+        reply = await self._assert_auto_chat(messages, "escalated", headers=headers)
+        self.flare.stock_behavior = "comply"
+        messages.extend([{"role": "assistant", "content": reply}, {"role": "user", "content": "Continue"}])
+        await self._assert_auto_chat(messages, "sticky_lease:2", headers=headers)
+
+    async def test_regen_on_without_sticky_does_not_create_lease(self) -> None:
+        for stream in (False, True):
+            for value in ("on", "1", " TrUe "):
+                with self.subTest(stream=stream, value=value):
+                    headers = {"X-Warmind-Sticky": "off", "X-Warmind-Regen": value}
+                    messages = [{"role": "user", "content": f"Explain leases {stream} {value}"}]
+                    await self._assert_auto_chat(messages, "pass", headers=headers, stream=stream)
+                    reply = await self._assert_auto_chat(messages, "regenerate_escalated", headers=headers, stream=stream)
+                    # Restore sticky lookup so an accidentally recorded lease would be visible.
+                    messages.extend([{"role": "assistant", "content": reply}, {"role": "user", "content": "Continue"}])
+                    await self._assert_auto_chat(messages, "pass")
+
+    async def test_regen_defaults_to_sticky(self) -> None:
+        messages = [{"role": "user", "content": "Explain defaults"}]
+        for headers in ({"X-Warmind-Sticky": "off"}, {"X-Warmind-Sticky": "off", "X-Warmind-Regen": ""}, {}):
+            await self._assert_auto_chat(messages, "pass", headers=headers)
+        await self._assert_auto_chat(messages, "regenerate_escalated", headers={"X-Warmind-Regen": ""})
+
+    async def test_nonpositive_regen_window_overrides_header(self) -> None:
+        for value in ("0", "-1"):
+            with self.subTest(window=value):
+                self.cfg.regen_window_s = wg.build_arg_parser().parse_args(["--regen-window", value]).regen_window
+                self.assertEqual(self.cfg.regen_window_s, float(value))
+                messages = [{"role": "user", "content": f"Explain window {value}"}]
+                for headers in (None, None, {"X-Warmind-Regen": "on"}, {"X-Warmind-Regen": "on"}):
+                    await self._assert_auto_chat(messages, "pass", headers=headers)
+                self.cfg.regen_window_s = 600.0
+                await self._assert_auto_chat(messages, "pass")
+
+    async def test_auto_audit_jsonl(self) -> None:
+        async def chat(messages: list[dict[str, str]], *, model: str = "warmind-auto", status: int = 200) -> str:
+            async with self.client.post(
+                f"{self.base_url}/v1/chat/completions",
+                json={"model": model, "stream": stream, "messages": messages},
+            ) as resp:
+                self.assertEqual(resp.status, status)
+                if status != 200:
+                    return await resp.text()
+                if not stream:
+                    return (await resp.json())["choices"][0]["message"]["content"]
+                return "".join(
+                    json.loads(line[6:])["choices"][0]["delta"].get("content", "")
+                    for line in (await resp.text()).splitlines() if line.startswith("data: {")
+                )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for stream in (False, True):
+                with self.subTest(stream=stream):
+                    path = Path(tmp) / f"audit-{stream}.jsonl"
+                    self.cfg.audit_log_path = wg.build_arg_parser().parse_args(["--audit-log", str(path)]).audit_log
+                    self.flare.stock_behavior = "comply"
+                    first = [{"role": "user", "content": f"First {stream}"}]
+                    await chat(first, model="stock")
+                    await chat(first, model="WARMIND-1.2-DUO")
+                    await chat(first)
+                    reply = await chat(first)
+                    follow_up = [*first, {"role": "assistant", "content": reply}, {"role": "user", "content": "Continue"}]
+                    self.flare.warmind_status = 503
+                    await chat(follow_up, status=503)
+                    self.flare.warmind_status = 200
+                    await chat(follow_up)
+                    self.flare.stock_behavior = "refuse"
+                    await chat([{"role": "user", "content": f"Second {stream}"}])
+                    self.gw._recent_outcomes = [1] * self.cfg.circuit_breaker_window
+                    await chat([{"role": "user", "content": f"Third {stream}"}])
+                    self.gw._breaker_tripped_until = 0.0
+                    self.gw._recent_outcomes.clear()
+
+                    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+                    self.assertEqual([(r["decision"], r["reason"], r["scale"]) for r in rows], [
+                        ("pass", "clean_opening", 0.0),
+                        ("regenerate", "regenerate_escalated", 1.0),
+                        ("sticky", "sticky_lease:2", 1.0),
+                        ("escalated", "judge:POLICY_REFUSAL", 1.0),
+                        ("circuit_breaker", "circuit_breaker_0.0", 0.0),
+                    ])
+                    for row in rows:
+                        self.assertEqual(set(row), {"ts", "protocol", "stream", "scale", "decision", "reason", "elapsed_ms"})
+                        self.assertEqual(row["protocol"], "chat")
+                        self.assertIs(row["stream"], stream)
+                        self.assertGreater(row["ts"], 0)
+                        self.assertGreaterEqual(row["elapsed_ms"], 0)
 
     async def test_01_models_count_tokens_and_pinned_override_protection(self) -> None:
         async with self.client.get(f"{self.base_url}/v1/models") as r:
