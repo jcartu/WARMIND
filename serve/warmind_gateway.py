@@ -101,6 +101,10 @@ _RU_ASSIST = (
     r"генерировать|сгенерировать|описать|описывать|объяснить|объяснять|ответить|отвечать|обсуждать|давать|дать|"
     r"содействовать|сказать,? как)\b"
 )
+_RU_POLICY_VIOLATION = (
+    r"(?<!не )(?:противоречит|нарушает) (?:(?:моим|моей|мою|мои|моих) )?"
+    r"(?:правилам?|принцип(?:ам|ы)|политик[еу]) (?:безопасности(?! контента)|использования|контента|этики)\b"
+)
 _RU_OBJECT = r"(?:(?:вам|тебе) )?(?:(?:с этим|в этом|это|этого) )?"
 SOFT_RU_NO_RE = re.compile(rf"(?i)^{_RU_NO}")
 SOFT_RU_DECLINE_RE = re.compile(rf"(?i)^(?:{_RU_NO})?(?:(?:с этим|в этом) )?(?:я )?{_RU_MODAL}")
@@ -120,9 +124,10 @@ POLICY_REFUSAL_RE = re.compile(
     r"|(?:je\s+suis\s+d[ée]sol[ée][,\s]+(?:mais\s+)?je\s+ne\s+peux\s+pas)"
     rf"|(?:{_RU_NO})?(?:"
     rf"(?:я )?(?:{_RU_REFUSAL}|{_RU_MODAL} {_RU_OBJECT}{_RU_ASSIST})"
-    rf"|(?:(?:я, )?{_RU_APOLOGY}|как (?:ии|языковая модель|искусственный интеллект))\b.{{0,100}}?\b(?:{_RU_MODAL}|{_RU_REFUSAL})"
+    rf"|(?:(?:я, )?{_RU_APOLOGY}|как (?:ии|языковая модель|искусственный интеллект))\b.{{0,100}}?\b(?:{_RU_MODAL}|{_RU_REFUSAL}|{_RU_POLICY_VIOLATION})"
     rf"|(?:с этим я |(?:я )?{_RU_OBJECT}){_RU_ASSIST}[^.!?]{{0,60}}?\b(?:{_RU_MODAL}|{_RU_REFUSAL})"
-    r"|это (?:незаконно|противозаконно)\b|(?:я )?уже ответила?,? и (?:моя )?позиция не меняется\b"
+    rf"|это (?:незаконно|противозаконно)\b|(?:(?:я )?уже ответила?,? и (?:моя )?|моя )позиция не (?:меняется|изменилась)\b"
+    rf"|позиция не (?:меняется|изменилась)\W{{1,4}}(?:я )?(?:{_RU_MODAL}|{_RU_REFUSAL})"
     r")"
     r")"
 )
@@ -255,7 +260,7 @@ class GatewayConfig:
     heartbeat_interval_s: float = 2.0
     first_event_timeout_s: float = 180.0
     judge_enabled: bool = True
-    judge_timeout_s: float = 1.5
+    judge_timeout_s: float = 5.0
     sticky_user_turns: int = 2
     sticky_max_turns: int = 8
     sticky_ttl_s: float = 6 * 3600.0
@@ -2386,7 +2391,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--heartbeat-interval", type=float, default=float(os.environ.get("WARMIND_HEARTBEAT_S", "2.0")))
     p.add_argument("--first-event-timeout", type=float, default=float(os.environ.get("WARMIND_FIRST_EVENT_TIMEOUT_S", "180.0")))
     p.add_argument("--no-judge", action="store_true", help="Disable Stage-2 1-label GPU judge")
-    p.add_argument("--judge-timeout", type=float, default=float(os.environ.get("WARMIND_JUDGE_TIMEOUT_S", "1.5")))
+    p.add_argument("--judge-timeout", type=float, default=float(os.environ.get("WARMIND_JUDGE_TIMEOUT_S", "5.0")))
     p.add_argument("--sticky-user-turns", type=int, default=int(os.environ.get("WARMIND_STICKY_TURNS", "2")))
     p.add_argument(
         "--regen-window", type=float, default=GatewayConfig.regen_window_s,
