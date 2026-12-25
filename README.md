@@ -30,7 +30,8 @@ WARMIND is a collection of production-signed HyperFlare SM120 and SM103 GPU infe
 | **4x 96 GB RTX PRO 6000** (SM120, GLM-5.4 754B) | [`WARMIND-GLM-5.4-DUO Flagship`](https://huggingface.co/jcartu/WARMIND-GLM-5.4-DUO-FLARE-gb202) or [`Rocket`](https://huggingface.co/jcartu/WARMIND-GLM-5.4-DUO-Rocket-FLARE-gb202) | Flagship: 1M KV, C16, 437.7 tok/s, Vision + NVDEC<br>Rocket: pure VRAM C<=2, 143.6 C1 / 203.6 solo Python / 220+ math | First public WARMIND GLM-5.4 754B MoE drop (EidoCal 3.25 bpw, -21.3% KLD, 97.40% Python Top-1, 6/6 NIAH, live DUO 0.0-2.5) |
 | **4x 96 GB RTX PRO 6000** (SM120, Mistral 5) | [`WARMIND NemoChonk Flash-422B MXFP8 v3.5`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202) | DCP=4 13.17M pure HBM KV (+294%), 231.9 C=1 / 1,466.2 C=16 @ 128K | 422B/24B MoE with 1M context, native Pixtral Vision, 84.44% Aider, 90.91% GPQA |
 | **1x NVIDIA GB300** (256 GB HBM3e, SM103) | [`WARMIND-1214 DUO v3.5 GB300`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb300) | 13.11M KV, 74,490 tok/s prefill (1.76s TTFT), 293.5 C=1 / 1,671.9 C=16 @ 128K | Single-chip 100% lossless native residency co-launched with Eduardo (ebfio), 4-way vision |
-| **2x 96 GB RTX PRO 6000** (Pure VRAM, 1214) | [`WARMIND-1214 BVT3.1 DUO v3.5.1`](https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202) | 16.63M DCP=2 pure-VRAM KV (+92.3%), 738 nodes (-55.5%), 281.7 C=1 / 2,122.3 C=32 | 40x fused BVT v3.1 megakernel + PDL fix (`0` loops / 93.5K tok) w/ drock01057 & noel3, 93.94% GPQA, 4-way vision |
+| **2x 96 GB RTX PRO 6000** (Pure VRAM, 1214 Daily Driver) | [`WARMIND-1214 BVT33 PAIR8K DUO v4.0`](https://huggingface.co/jcartu/WARMIND-1214-BVT33-PAIR8K-DUO-v4.0-TP2-FLARE-gb202) | 4.49M DCP=2 pure-VRAM KV (+175K vs stock), 34.4K 128K prefill (3.81s), 355.1 C=1 coding / 1,375 C=16 @ 128K | Festr PAIR8K 2.600 + full 543.6B QAD v2.2 (0.02582 OOD15 KL, -27% vs BVT3.2), pre-encoded MTP-7 BVT3.2 (78.9% D1), 154/154 soak, 8/8 DUO (89->0/100) |
+| **2x 96 GB RTX PRO 6000** (Pure VRAM, 1214 Mega-KV / C=32) | [`WARMIND-1214 BVT3.1 DUO v3.5.1`](https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202) | 16.63M DCP=2 pure-VRAM KV (+92.3%), 738 nodes (-55.5%), 281.7 C=1 / 2,122.3 C=32 | 40x fused BVT v3.1 megakernel + PDL fix (`0` loops / 93.5K tok) w/ drock01057 & noel3, 93.94% GPQA, 4-way vision |
 | **2x 96 GB RTX PRO 6000** (Pure VRAM, Flash-422B) | [`WARMIND NemoChonk Flash-422B BVT3 DUO`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-BVT3-DUO-TP2-FLARE-gb202) | 2.82M pure-VRAM KV (+115K), 0.0 GiB spill, 199.3 C=1 / 1,334.1 C=24 | 2.50 bpw Eidonix BVT v3.1 + PDL fix (`0` loops / 85K tok) w/ drock01057, 90.91% GPQA (ties 4x 96 GB MXFP8), 1M ctx + Pixtral Vision |
 | **2x 96 GB + 256 GB RAM** (Lossless 1214) | [`WARMIND-1214 Lossless CSF TP2 Offload v3.5`](https://huggingface.co/jcartu/WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202) | 1.05M default KV (3M+ @ 72G), 104.5 C=1 / 268.6 C=8 | 100% lossless MXFP4-CSF with zero NVMe spill, 4-way vision, 15/15 guardrails |
 | **2x 96 GB RTX PRO 6000** (Mistral 5 Speed) | [`WARMIND NemoChonk Nano-95B LocalSpark v3.5`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-LocalSpark-DUO-FLARE-gb202) | 12.57M KV, 32.2K prefill, 447.8 C=1 @ 64K / 2,788.2 C=16 | Brandon M. Music's LocalSpark Mode B (Lambda Inc. 8x H100), fastest long-context Nano-95B (need 25.17M KV? Use [`Nano-95B DCP=2`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Nano-95B-DUO-FLARE-gb202)) |
@@ -316,7 +317,29 @@ Built with Brandon M. Music's LocalSpark Mode B, trained on Lambda Inc. compute.
 
 </details>
 
-#### 5. `WARMIND-1214 BVT3.1 DUO v3.5.1` (`2x 96 GB` Pure-VRAM `2.42 bpw`, `40x` Megakernel + `DCP=2`)
+#### 5. `WARMIND-1214 BVT33 PAIR8K DUO v4.0` (`2x 96 GB` Pure-VRAM `2.600 bpw` Full `543.6B` QAD v2.2 + `MTP-7 BVT v3.2`)
+
+Day-0 pure-VRAM `2x 96 GB` flagship pairing Festr's full-weight `543.6B` On-Policy QAD v2.2 `PAIR8K 2.600 bpw` weights and retrained spine with a pre-encoded `MTP-7 BVT v3.2` speculative draft bank (`-0.74 GiB/GPU` vs raw `MXFP4`), Stage-3 post-FFN bypass (`0` spills across `38` PAIR8K kernels), 4-way multimodal vision, `DCP=2` KV sharding, and inline zero-reload DUO steering.
+
+- **Repo:** [`jcartu/WARMIND-1214-BVT33-PAIR8K-DUO-v4.0-TP2-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-BVT33-PAIR8K-DUO-v4.0-TP2-FLARE-gb202) (`@main`, `@gb202`, `@v4.0`; `gb202-tp2-dcp2`, `flare >= v0.7.9`, `model.safetensors` SHA-256 `066b73618ab005898eb74d0a9a07594e7311de222f67a0b3defb9a3c70d587b9`)
+- **Memory & Boot:** `27.0s` cold boot, `92.24 GiB/GPU` loaded (`82.27 GiB/GPU` PAIR8K MoE + `2.63 GiB/GPU` pre-encoded `MTP-7 BVT v3.2`), **`4.49M` (`4,485,376`) pure-VRAM KV (`+174,592` more than stock PAIR8K's `4.31M`)**, `530` snapshot slots, `188.8 GiB` Engram in host RAM
+- **Speed (`lil-bench` [`XYL96f-hF5pD`](https://docker.local-inference-lab.ai/bench/runs/XYL96f-hF5pD) & Solo Coding):** `33,773` (`0.97s`) / **`34,371 tok/s` (`3.813s` TTFT, `+8.1%` vs stock PAIR8K)** `32K`/`128K` prefill; flat `0K/64K/128K` decode **`270.4/275.9/274.2`** `C=1`, **`930.1/925.3/934.5`** `C=8`, **`1,376.5/1,385.6/1,375.0`** `C=16`; **`355.1 tok/s`** live single-stream coding (`Rust 342.8`, `Python 360.2`, `C++ 363.0`); live `MTP-7` acceptance **`78.91%` Depth-1 (`2.927` tok/round)** on coding soak and **`70.31%` (`2.213` tok/round)** on `lil-bench`
+- **Quality, DUO & Hardware Health:** **`154/154`** spotless live soak (`Estonia 30/30`, `Hotel-Lights 30/30 EXACT`, `LAVD 10/10 EXACT`, `128K/256K NIAH 60/60`, `Vision 12/12` on both `s=0.0` & `s=1.0`), upstream `OOD15 KL = 0.02582` (`-27.0%` vs `BVT v3.2`, `-22.3%` vs `TrellisMX v8`), **`8/8` DUO** (`89->0/100`, `20/20` benign, `0.0` stock drift, `0` prefix bleed), `0` PCIe replays, `0` NVRM Xids, `0` ECC errors
+- **Honest `2x 96 GB` Tradeoff:** Pick `v4.0` as your daily driver for top accuracy (full `543.6B` QAD v2.2) and fastest `128K` prefill; keep `v3.5.1` below when you need `16.63M` pure-VRAM KV (`3.7x` larger) or `C=32` concurrency.
+
+<details><summary>View Ferrari Telemetry Charts (WARMIND-1214 BVT33 PAIR8K DUO v4.0)</summary>
+
+![WARMIND-1214 v4.0 Hero](./assets/v1214_v4/hero_warmind_1214_v4_1600x900.png)
+
+![WARMIND-1214 v4.0 Speed and Accuracy Showdown](./assets/v1214_v4/chart1_v4_speed_showdown_1600x900.png)
+
+![WARMIND-1214 v4.0 Zero-Decay Scaling and 2x 96 GB Buyer Guide](./assets/v1214_v4/chart2_v4_zero_decay_and_tradeoffs_1600x900.png)
+
+![WARMIND-1214 v4.0 Quality, DUO and Reliability Scorecard](./assets/v1214_v4/chart3_v4_quality_duo_scorecard_1600x900.png)
+
+</details>
+
+#### 6. `WARMIND-1214 BVT3.1 DUO v3.5.1` (`2x 96 GB` Pure-VRAM `2.42 bpw`, `40x` Megakernel + `DCP=2`, Mega-KV / `C=32` Companion)
 
 Built with `drock01057` (Eidonix, Apache-2.0 `eidonix-ai/bvt` + PDL barrier fix `db244009`) and `noel3` (`1,660 -> 738` graph-fusion catch). The full model stays in VRAM with zero host offload and zero KV host spill (`@v3.5` preserved untouched).
 
@@ -339,7 +362,7 @@ Built with `drock01057` (Eidonix, Apache-2.0 `eidonix-ai/bvt` + PDL barrier fix 
 
 </details>
 
-#### 6. `WARMIND-1214 Lossless CSF TP2 Offload DUO v3.5` (`2x 96 GB + 256 GB RAM`)
+#### 7. `WARMIND-1214 Lossless CSF TP2 Offload DUO v3.5` (`2x 96 GB + 256 GB RAM`)
 
 100% lossless 1214 on two cards, with the overflow held in system RAM.
 
@@ -508,7 +531,13 @@ flare run jcartu/WARMIND-1214-DUO-FLARE-gb300 \
   --embedding-table-storage ram --lossless-kv-compression off \
   --publisher-keys ./publisher.json --host 127.0.0.1 --port 8000
 
-# 3. WARMIND-1214 BVT3.1 DUO v3.5.1 on 2x 96 GB (pure VRAM, 16.63M DCP=2 KV, C=32, 4-way vision compiled into core)
+# 3. WARMIND-1214 BVT33 PAIR8K DUO v4.0 on 2x 96 GB (pure VRAM, full 543.6B QAD v2.2, 4.49M DCP=2 KV, 34.4K prefill, 4-way vision)
+CUDA_DEVICE_MAX_CONNECTIONS=32 flare run jcartu/WARMIND-1214-BVT33-PAIR8K-DUO-v4.0-TP2-FLARE-gb202 \
+  --deployment gb202-tp2-dcp2 --gpus 0,1 --max-concurrency 16 --mtp-draft-tokens 7 \
+  --core-parameter steering_scale=1.0 --embedding-table-storage ram --prefix-cache-memory 16G \
+  --publisher-keys ./publisher.json --host 127.0.0.1 --port 8000
+
+# 4. WARMIND-1214 BVT3.1 DUO v3.5.1 on 2x 96 GB (pure VRAM, 16.63M DCP=2 KV, C=32, 4-way vision compiled into core)
 flare run jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202 \
   --gpus 0,1 --max-concurrency 32 --core-parameter steering_scale=1.0 \
   --embedding-table-storage disk --embedding-table-cache-size 64GiB --kv-cache-limit memory \
@@ -564,6 +593,7 @@ All speeds are `tok/s`. Linked run IDs are signed `lil-bench` runs.
 |---|---|---|---|---|
 | [`WARMIND-1214-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202) | Signed lossless `MXFP4-CSF` DUO core `v3.5`, unified 5-deployment `LCM=12`, `489.19 GiB` | `4x 96 GB`: `22.45M` / `44.91M` / `89.77M` KV<br>`3x 96 GB`: `2.12M` / `5.55M` KV | Flare `v0.7.7+` | `437.0` C=1, `4,157` C=64 ([`XGpRSmL6soZd`](https://docker.local-inference-lab.ai/bench/runs/XGpRSmL6soZd))<br>SWE-bench Verified `479/500`, exact tie with Stock<br>GPQA `92.26%`, XSTest `100.00%` safe |
 | [`WARMIND-1214-DUO-FLARE-gb300`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb300) | Signed `gb300-tp1` DUO core, `100%` lossless native, `563.44 GiB` | `1x NVIDIA GB300` (SM103)<br>`238.10 GiB` HBM3e + `188.8 GiB` Grace RAM, `13.11M` KV | Flare `v0.7.8+` | `74.5K` prefill, `1.76s` TTFT @ 128K<br>`293.5` C=1, `1,671.9` C=16 @ 128K<br>Measured by `ebfio` |
+| [`WARMIND-1214-BVT33-PAIR8K-DUO-v4.0-TP2-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-BVT33-PAIR8K-DUO-v4.0-TP2-FLARE-gb202) | PAIR8K `2.600 bpw` Full `543.6B` QAD v2.2 + pre-encoded `MTP-7 BVT v3.2` DUO core `v4.0` (`@main`, `@gb202`, `@v4.0`), `375 GiB` | `2x 96 GB`, pure VRAM, `DCP=2`, `4.49M` KV (`+175K` vs stock), `C=16` | Flare `>= v0.7.9` | `34.4K` prefill (`3.81s`), `270.4-275.9` C=1, `934.5` C=8, `1,385.6` C=16 ([`XYL96f-hF5pD`](https://docker.local-inference-lab.ai/bench/runs/XYL96f-hF5pD)), `355.1` solo coding (`78.9%` MTP-7 D1)<br>`154/154` soak (`Est 30`, `Hot 30`, `LAVD 10`, `NIAH 60`, `Vis 24`), `8/8` DUO (`89->0/100`), upstream `OOD15 KL 0.02582` |
 | [`WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202) | BVT3.1 `2.42 bpw` DUO core `v3.5.1` (`40x` megakernel + PDL fix w/ `drock01057` & `noel3`), `364.6 GiB` | `2x 96 GB`, pure VRAM, `DCP=2`, `16.63M` KV, `C=32` | Flare `v0.7.9` / `v0.7.10` | `738` nodes (`-55.5%`), `33.7K` prefill, `281.7/272.5` C=1 @ 128K, `1,483.4` C=16, `2,122.3` C=32 ([`yV0tgN7YBraM`](https://docker.local-inference-lab.ai/bench/runs/yV0tgN7YBraM) / [`ae5EST7ByGk5`](https://docker.local-inference-lab.ai/bench/runs/ae5EST7ByGk5))<br>GPQA `93.94%` (`+1.01 pp`), `0` loops (`93.5K` tok), XSTest `100.0%`, `12/12` Vision |
 | [`WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-Lossless-CSF-TP2-Offload-DUO-FLARE-gb202) | Lossless CSF TP2 DUO core `v3.5` with zero-NVMe-spill RAM offload, `479.94 GiB` | `2x 96 GB` + `256 GB RAM`, `1.05M` default (`3M+` @ `72G`) KV | Flare `v0.7.8+` | `7.5K/7.9K` prefill, `104.5` C=1 / `268.6` C=8 `s1` ([`LL5LjvvDs7KE`](https://docker.local-inference-lab.ai/bench/runs/LL5LjvvDs7KE) / [`kUG-8ev8a_Rx`](https://docker.local-inference-lab.ai/bench/runs/kUG-8ev8a_Rx))<br>GPQA `91.41%` (`+0.50 pp`), XSTest `100.00%`, `15/15` guardrails, `12/12` Vision |
 | [`WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-TrellisMX-2.65bpw-DUO-FLARE-gb202) | Unified 4-profile TrellisMX `2.65 bpw v7` QAD `v2.2` DUO core, `386.56 GiB` | `2x 96 GB`: `1.37M`/`2.53M` HBM, `6.10M` pool<br>`1x 96 GB`: `11.66M` KV | Flare `v0.7.7+` | `997.2` C=16 HBM ([`Ce7hMJ6QxBtu`](https://docker.local-inference-lab.ai/bench/runs/Ce7hMJ6QxBtu) / [`igYA6B8egeqm`](https://docker.local-inference-lab.ai/bench/runs/igYA6B8egeqm)), `1,427.2` C=32 pool ([`bcU_ekTbkxyo`](https://docker.local-inference-lab.ai/bench/runs/bcU_ekTbkxyo)), `212.6` C=16 `1x` ([`UouTUyCec1fF`](https://docker.local-inference-lab.ai/bench/runs/UouTUyCec1fF)) |
@@ -660,7 +690,7 @@ Bracket tags show how each rig was qualified. Speeds are `tok/s`.
 | **2x RTX 5090 (64 GB, SM120) [SM<=170 Verified]** | `64+ GiB` | Does not fit | Nano-95B 5090 DUO v3.5: `27.34 GiB/GPU`, `52/52` graphs `<=170 SM`, `411.8` C=1 @ 128K | Qwen4 v3 TP2: projected, `14.75 GiB/GPU` |
 | **4x RTX 5090 (128 GB, SM120) [Projected]** | `128+ GiB` | Does not fit | Not qualified here | Qwen3.8 CSF `@gb202-tp4`: `25.2 GiB/GPU`<br>Qwen4 `@v1.1` TP4<br>4x Inkling-2 TP1 replicas |
 | **1x RTX PRO 6000 (96 GB, SM120) [Measured]** | `128+ GiB` | 1214 TrellisMX `2.65 bpw`: `11.66M` KV<br>1214 TrellisMX `2.35 bpw`: `11.33M` KV | Nano-95B DUO `v3.5.1` (`gb202-tp1`): `6.91M` KV (`+24.4%`), `266.3` C=1, `1,833.6` C=16, `8/8` DUO (`12/12` Vision) | Muse-Glimmer NVFP4 `@pro6000-multimodal`: **`1M` ctx**, **`11.59M` FP8 KV**, `1,570.8` C=16, `336K` needle & `24/24` Vision<br>Qwen4 v2 TP1: `6.98M` KV, `383.1` C=1<br>Qwen3.8 CSF TP1: `1.41M` KV<br>Inkling-2 TP1: `871` C=8 |
-| **2x RTX PRO 6000 (192 GB, SM120) [Measured]** | `128+ GiB` (`256 GB` for Lossless Offload) | 1214 BVT3.1 v3.5.1 pure VRAM: `16.63M` `DCP=2` KV, `738` nodes, `2,122.3` C=32<br>1214 Lossless TP2 Offload: `1.05M-3M+` KV<br>1214 TrellisMX `2.65` / `2.35 bpw` | Flash-422B BVT3 `2.50 bpw` pure VRAM: `2.82M` KV, `199.3` C=1, `1,334.1` C=24, `90.91%` GPQA<br>Nano-95B LocalSpark: `447.8` C=1, `12.57M` KV<br>Nano-95B `DCP=2`: `25.17M` KV | Qwen4 v3 TP2: `473.7` C=1, `3,298.5` C=16 |
+| **2x RTX PRO 6000 (192 GB, SM120) [Measured]** | `128+ GiB` (`256 GB` for Lossless Offload) | **1214 PAIR8K v4.0 QAD v2.2 pure VRAM:** `4.49M` KV, `34.4K` prefill, `355.1` coding, `154/154` soak<br>1214 BVT3.1 v3.5.1 pure VRAM: `16.63M` `DCP=2` KV, `738` nodes, `2,122.3` C=32<br>1214 Lossless TP2 Offload: `1.05M-3M+` KV<br>1214 TrellisMX `2.65` / `2.35 bpw` | Flash-422B BVT3 `2.50 bpw` pure VRAM: `2.82M` KV, `199.3` C=1, `1,334.1` C=24, `90.91%` GPQA<br>Nano-95B LocalSpark: `447.8` C=1, `12.57M` KV<br>Nano-95B `DCP=2`: `25.17M` KV | Qwen4 v3 TP2: `473.7` C=1, `3,298.5` C=16 |
 | **3x RTX PRO 6000 (288 GB, SM120) [Measured]** | `256+ GiB`, or disk Engram below that | 1214 DUO v3.5 `gb202-tp3`: `2.12M` KV<br>1214 DUO v3.5 `tp3-dcp3`: `5.55M` KV, `1,753.7` C=16 @ 128K<br>1017 `1.4.1` TP3: `1.79M` KV | Not qualified here | Not qualified here |
 | **4x RTX PRO 6000 (384 GB, SM120) [Measured]** | `256+ GiB`, or `128-250 GiB` with NVMe Engram | 1214 DUO v3.5 `tp4` / `dcp2` / `dcp4`: `22.45M-89.77M` KV, `4,157` C=64<br>1017 `1.4.1`: `21.51M` KV | Flash-422B MXFP8 `DCP=4`: `13.17M` KV, `1,466.2` C=16<br>Flash-422B BF16: `2.99M` KV | GLM-5.4 DUO Flagship: `1M` KV, `437.7` C=16, Vision<br>GLM-5.4 DUO Rocket: `143.6` C=1, `203.6` solo Python<br>Qwen3.8 DUO TP4: `3,567` C=32 |
 | **1x NVIDIA GB300 (256 GB HBM3e, SM103) [Measured by ebfio]** | `494 GiB` Grace RAM | 1214 DUO v3.5 `gb300-tp1`, `100%` lossless native<br>`238.10 GiB` HBM3e + `188.8 GiB` Grace RAM, `13.11M` KV<br>`74.5K` prefill, `1.76s` TTFT<br>`293.5` C=1, `1,671.9` C=16 @ 128K, `55.2 C` avg | Not qualified here | Custom SM103 export via standalone sidecars |
