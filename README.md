@@ -15,7 +15,7 @@
   <a href="#duo-quick-start">Quick Start</a> |
   <a href="#pick-your-artifact">All Artifacts</a> |
   <a href="#benchmarks">Benchmarks</a> |
-  <a href="#upstream-contributions">244 Upstream PRs</a> |
+  <a href="#upstream-contributions">266 Upstream PRs</a> |
   <a href="./receipts/v35/">Public Receipts</a>
 </p>
 
@@ -787,17 +787,17 @@ Charts: [`chart1_prefill_and_kv.png`](./assets/v1214/chart1_prefill_and_kv.png),
 <a id="upstream-contributions"></a>
 ## 5. Upstream Open-Source Contributions & Community R&D
 
-WARMIND engineering is developed directly alongside upstream HyperFlare and the Local Inference Lab kernel and recipe repositories. Live totals as of 2026-12-22: **`244` merged upstream PRs + `88` open**.
+WARMIND engineering is developed directly alongside upstream HyperFlare and the Local Inference Lab kernel and recipe repositories. Live totals as of 2026-12-25: **`266` merged upstream PRs + `184` open**.
 
 ### Upstream Contribution Summary
 
 | Repository | Merged | Open | Live Queue | Highlights |
 |---|---|---|---|---|
-| `NVIDIA/hyperflare-inference` | **132** | 29 | [PRs](https://github.com/NVIDIA/hyperflare-inference/pulls?q=is%3Apr+author%3Ajcartu) | Runtime `core_parameters` `#505`, FP8 PLE `#732`, cubin dedup `#755`, Selene & Helios admission/memory fixes `#1233`/`#1218`/`#1217`/`#1130` |
-| `local-inference-lab/hyperflare-blackwell-recipes` | **59** | 26 | [PRs](https://github.com/local-inference-lab/hyperflare-blackwell-recipes/pulls?q=is%3Apr+author%3Ajcartu) | Mistral 5 block-128 FP8 MTP KV cache `#626` [-42.91% VRAM, 0-ULP], tight-VRAM TrellisMX export `#547`, `--deterministic-moe` `#526`, in-place steering `#525` |
-| `local-inference-lab/flashinfer` | **53** | 9 | [PRs](https://github.com/local-inference-lab/flashinfer/pulls?q=is%3Apr+author%3Ajcartu) | SM120 CuTe-DSL/b12x kernels, active SM/Green Context clamp `#642`, compact-N64 W4A8-MX prefill `#602`, Lamport TP4 finalize `#532`, fused RMSNorm + MXFP8/NVFP4/RoPE FP8 KV `#384`/`#382`/`#377`/`#372` |
+| `NVIDIA/hyperflare-inference` | **132** | 85 | [PRs](https://github.com/NVIDIA/hyperflare-inference/pulls?q=is%3Apr+author%3Ajcartu) | Runtime `core_parameters` `#505`, FP8 PLE `#732`, cubin dedup `#755`, Selene & Helios admission/memory/protocol hardening `#1233`/`#1491`/`#1495`/`#1496`/`#1497`/`#1498` |
+| `local-inference-lab/hyperflare-blackwell-recipes` | **69** | 48 | [PRs](https://github.com/local-inference-lab/hyperflare-blackwell-recipes/pulls?q=is%3Apr+author%3Ajcartu) | Batched speculative SWA ring commits `#716`, GLM-5.4 `DCP=4` `#708`, Mistral 5 block-128 FP8 MTP KV cache `#626` [-42.91% VRAM, 0-ULP], tight-VRAM TrellisMX export `#547`, `--deterministic-moe` `#526`, in-place steering `#525` |
+| `local-inference-lab/flashinfer` | **65** | 27 | [PRs](https://github.com/local-inference-lab/flashinfer/pulls?q=is%3Apr+author%3Ajcartu) | SM120 CuTe-DSL/b12x kernels, active SM/Green Context clamp `#642`, compact-N64 W4A8-MX prefill `#602`, Lamport TP4 finalize `#532`, `combine_norm`/`paged_nvfp4`/`bf12_csr_gemv`/`varlen` contract hardening `#771`/`#773`/`#782`/`#784`, fused RMSNorm + MXFP8/NVFP4/RoPE FP8 KV `#384`/`#382`/`#377`/`#372` |
 | `local-inference-lab/hyperflare-diffusion-recipes` | 0 | 24 | [PRs](https://github.com/local-inference-lab/hyperflare-diffusion-recipes/pulls?q=is%3Apr+author%3Ajcartu) | MXFP8 text-encoder quantization, SDPA prefix-KV pool, `--max-denoise-batch 2/4`, 2-GPU CFG-parallel, NVFP4 DiT linear |
-| **Total** | **244** | **88** | - | - |
+| **Total** | **266** | **184** | - | - |
 
 ### Community R&D & Ecosystem Verifications
 
