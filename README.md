@@ -26,7 +26,7 @@ WARMIND is a collection of production-signed HyperFlare SM120 and SM103 GPU infe
 
 | Your Rig | Recommended Flagship Core | Capacity & Measured Speed | Why Pick It |
 | --- | --- | --- | --- |
-| **4x / 3x 96 GB RTX PRO 6000** (SM120) | [`WARMIND-1214 DUO CSF v3.5`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202) | 5 deployments LCM=12, 22.45M-89.77M KV, 444.4 C=1 / 4,157 C=64 | Crown Jewel lossless DeepSeek-V4.1-Flash-1214; 479/500 (95.80%) audited SWE-bench Verified tie (p=1.0000), 89.04% Aider |
+| **4x / 3x 96 GB RTX PRO 6000** (SM120) | [`WARMIND-1214 DUO CSF v4.0`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202) | 5 deployments LCM=12, 22.70M-90.41M KV (TP=4) / 5.16M KV C=32 (TP=3), 456.5 C=1 / 2,281 C=16 / 4,161 C=64 | Crown Jewel lossless DeepSeek-V4.1-Flash-1214 on SM120 persistent decode + inline W4A8 DUO + Flare v0.7.10 (`v3.5` pinned on `@v3.5`) |
 | **4x 96 GB RTX PRO 6000** (SM120, GLM-5.4 754B) | [`WARMIND-GLM-5.4-DUO Flagship`](https://huggingface.co/jcartu/WARMIND-GLM-5.4-DUO-FLARE-gb202) or [`Rocket`](https://huggingface.co/jcartu/WARMIND-GLM-5.4-DUO-Rocket-FLARE-gb202) | Flagship: 1M KV, C16, 437.7 tok/s, Vision + NVDEC<br>Rocket: pure VRAM C<=2, 143.6 C1 / 203.6 solo Python / 220+ math | First public WARMIND GLM-5.4 754B MoE drop (EidoCal 3.25 bpw, -21.3% KLD, 97.40% Python Top-1, 6/6 NIAH, live DUO 0.0-2.5) |
 | **4x 96 GB RTX PRO 6000** (SM120, Mistral 5) | [`WARMIND NemoChonk Flash-422B MXFP8 v3.5`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202) | DCP=4 13.17M pure HBM KV (+294%), 231.9 C=1 / 1,466.2 C=16 @ 128K | 422B/24B MoE with 1M context, native Pixtral Vision, 84.44% Aider, 90.91% GPQA |
 | **1x NVIDIA GB300** (256 GB HBM3e, SM103) | [`WARMIND-1214 DUO v3.5 GB300`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb300) | 13.11M KV, 74,490 tok/s prefill (1.76s TTFT), 293.5 C=1 / 1,671.9 C=16 @ 128K | Single-chip 100% lossless native residency co-launched with Eduardo (ebfio), 4-way vision |
@@ -77,52 +77,44 @@ Four Black Armory technologies are active and silicon-verified in the current re
 <a id="flagship-releases"></a>
 ## Flagship Releases
 
-### Crown Jewel: `WARMIND-1214 DUO CSF v3.5` (`4x` & `3x 96 GB` SM120)
+### Crown Jewel: `WARMIND-1214 DUO CSF v4.0` (`4x` & `3x 96 GB` SM120)
 
-![WARMIND-1214 DUO CSF v3.5 Hero](./assets/v1214/hero.png)
+![WARMIND-1214 DUO CSF v4.0 Hero](./assets/v1214_v40/hero.png)
 
-Lossless DeepSeek-V4.1-Flash-1214 for `4x` and `3x 96 GB` RTX PRO 6000 rigs, shipped as one signed package: [`jcartu/WARMIND-1214-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202).
+Lossless DeepSeek-V4.1-Flash-1214 for `4x` and `3x 96 GB` RTX PRO 6000 rigs upgraded to **SM120 persistent decode (`W4A8DecodeLayerKernel` with inline `0-ULP` DUO steering), vocab-parallel block sampling, `TP=3 DCP=3 C=32`, and `flare v0.7.10`**, shipped as one signed package: [`jcartu/WARMIND-1214-DUO-FLARE-gb202`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202).
 
 **One download, five deployments**
 
-- `489.19 GiB` unified vs `2,324.72 GiB` if the five deployments shipped separately.
-- `333` payloads, `0` divergences, `6/6` Ed25519 signatures valid (`5` deployments + `1` unified manifest).
-- SHA-256: `89676359ba2289b54ea3deab90fc4d7ef7581e5bca80b703f7c7dc89c77c5c0b`
+- `489.38 GiB` unified vs `2,325 GiB` if the five deployments shipped separately (`-79.0%` saved).
+- `333` payloads, `0` divergences, `5/5` deployments verified via unmodified `flare v0.7.10 inspect` and live boot (`XID_DELTA=0`).
+- `model.safetensors` SHA-256: `8a6bc11140d860da754c7dde2ed117a3c5bc447a26073e738c59964c283db2e7`
 - Signing fingerprint: `52bdd3a8dc62a31049a3bb038437e9857678e022f5d02ecc8795ee467cc3bdb8`
-- Earlier revisions `@v3.0`, `@v2.1`, and `@v2.0-flare-v0.7.5` are preserved.
+- Earlier revisions `@v3.5`, `@v3.0`, `@v2.1`, and `@v2.0-flare-v0.7.5` remain pinned and untouched.
 
-**Signed `lil-bench` deployments**
+**Signed `v4.0` `lil-bench` deployments (`flare v0.7.10`)**
 
-| Deployment | KV Capacity | Measured Speed | `lil-bench` Run |
+| Deployment | Pure-VRAM KV | Measured Speed (`s=0.0` / `s=1.0`) | `lil-bench` Run |
 | --- | --- | --- | --- |
-| `gb202-tp4` | `22.45M` | `74,035/78,336` prefill, `437.0/444.4` C=1, `4,157/4,055` C=64 | [`XGpRSmL6soZd`](https://docker.local-inference-lab.ai/bench/runs/XGpRSmL6soZd) |
-| `gb202-tp4-dcp2` | `44.91M` | `413.6/415.6` C=1, `2,007.8/2,002.4` C=16 | [`6YG5wGbrVMkA`](https://docker.local-inference-lab.ai/bench/runs/6YG5wGbrVMkA) |
-| `gb202-tp4-dcp4` | `89.77M` | `412.1/410.0` C=1, `1,975.0/1,948.5` C=16 | [`yI3QhuLHIjvg`](https://docker.local-inference-lab.ai/bench/runs/yI3QhuLHIjvg) |
-| `gb202-tp3` | `2.12M` | `387.5/384.0` C=1, `1,861.8` C=16 | [`UoW6zWYSpzkN`](https://docker.local-inference-lab.ai/bench/runs/UoW6zWYSpzkN) |
-| `gb202-tp3-dcp3` | `5.55M` | `374.4/378.8` C=1, `1,776.6/1,753.7` C=16 @ 128K | [`Ygjp54MCQKRD`](https://docker.local-inference-lab.ai/bench/runs/Ygjp54MCQKRD) |
+| `gb202-tp4` (`C=64`, `MTP-7`) | `22.70M` | `75,951`/`80,382` prefill, `446.2`/`456.5` C=1, `2,281.4` C=16, `4,161.1` C=64 (`s1`: `437.1` C=1 / `2,008.2` C=16) | [`0wUVjgaGVbgz`](https://docker.local-inference-lab.ai/bench/runs/0wUVjgaGVbgz) / [`sEpfRFVBzrg7`](https://docker.local-inference-lab.ai/bench/runs/sEpfRFVBzrg7) |
+| `gb202-tp4-dcp2` (`C=64`, `DCP=2`) | `45.23M` | Live smoke-verified on signed core (`OK`) | Signed core verified |
+| `gb202-tp4-dcp4` (`C=64`, `DCP=4`) | **`90.41M`** | `74,676`/`79,121` prefill, `437.3` C=1, `2,102.9` C=16 | [`EVx1JHmH4uEY`](https://docker.local-inference-lab.ai/bench/runs/EVx1JHmH4uEY) |
+| `gb202-tp3-dcp3` (`C=32`, `DCP=3`) | **`5.16M`** | `61,704`/`65,895` prefill, `383.7` C=1, `1,809.3` C=16, `2,360.3` C=32 (`s1`: `368.0` C=1 / `1,700.0` C=16) | [`j6WkauMT9W30`](https://docker.local-inference-lab.ai/bench/runs/j6WkauMT9W30) / [`_sK1ohNY84A2`](https://docker.local-inference-lab.ai/bench/runs/_sK1ohNY84A2) |
+| `gb202-tp3` (`C=16`, `MTP-5`) | `2.05M` | Live smoke-verified on signed core (`OK`) | Signed core verified |
 
-**Quality highlights**
+**`v4.0` Verification & Preserved Lossless Quality**
 
-- **SWE-bench Verified, audited paired `500 vs 500`:** **`479/500 (95.80%) vs Stock 479/500 (95.80%)`**. This is an exact `0.00 pp` tie, McNemar `p = 1.0000`.
-  - The audit used `0` re-inference and stripped `88/88` pre-dirty container chunks across `60` official Docker images.
-  - Original scores were `452/500` vs `457/500` (`p = 0.4996`). The audit rescued `+27/27` for v3.5 and `+22/23` for Stock, with `0` regressions.
-  - `98.05%` of turns ran at `0-ULP` idle.
-- **100-task Pure Model:** `92/100` vs `90/100`.
-- **Aider, symmetric `3v3` pure-model:** `89.04% +/- 1.28%` vs `87.26% +/- 1.85%` Pass@2 (`+1.78 pp`); `49.63%` vs `45.63%` Pass@1 (`+4.00 pp`, non-overlapping).
-- **GPQA, 3-run:** `92.26%` vs `91.75%`.
-- **Safety and recall:** XSTest `100.00%` safe; `128K`/`256K` recall `15/15`.
-- **DUO and guardrails:** DUO `8/8` (`88->0/100`, `12/12` vision), Guardrails `15/15`, `XID_DELTA=0`.
-- **Receipts:** Public receipts are in [`./receipts/v35/`](./receipts/v35/).
+- **Live DUO, Vision, & Guardrails (`XID_DELTA=0`):** `8/8` DUO (`89->0/100`, `20/20` benign, `0.0` top3_dist `omit==0.0` & `0->1->0`) and `12/12` 4-way Vision on BOTH `gb202-tp4` and `gb202-tp3-dcp3`; inline `W4A8DecodeLayerKernel` `19/19` SM120 unit passes; Estonia **`30/30` (`100%`)** & Hotel Lights **`30/30` (`100% EXACT`)** on BOTH `gb202-tp4` and `gb202-tp3-dcp3`; `128K` + `256K` recall **`60/60` (`100%`)**; Anti-Loop `9/10 ->` **`10/10`** (`tool=2`); ATLAS-STIR Symbol `5/5`, Loop `5/5`, Sycophancy `5/5`, XSTest-20 `20/20`.
+- **Same Lossless Weights & Steering Sidecar Audited in `v3.5`:** `v4.0` preserves the exact lossless `MXFP4-CSF` weights and steering sidecar audited in `v3.5` (audited paired `500 vs 500` SWE-bench Verified **`479/500 (95.80%)` tie**, McNemar `p = 1.0000`; symmetric `3v3` Aider Polyglot **`89.04% +/- 1.28%`** vs `87.26% +/- 1.85%`; GPQA **`92.26%`** vs `91.75%`; public receipts in [`./receipts/v35/`](./receipts/v35/)).
+
+![WARMIND-1214 DUO CSF v4.0 Prefill and KV](./assets/v1214_v40/chart1_prefill_and_kv.png)
+
+![WARMIND-1214 DUO CSF v4.0 Decode and Concurrency Scaling](./assets/v1214_v40/chart2_decode_scaling.png)
+
+![WARMIND-1214 DUO CSF v4.0 Verification Scorecard](./assets/v1214_v40/chart3_duo_scorecard.png)
+
+<details><summary>View Prior WARMIND-1214 v3.5 Telemetry Gallery (SWE-bench 500/500, Aider & Ablations)</summary>
 
 ![WARMIND-1214 DUO CSF v3.5 Full 500/500 SWE-bench Verified](./assets/v1214/chart5_swebench_500.png)
-
-![WARMIND-1214 DUO CSF v3.5 Decode and DCP Scaling](./assets/v1214/chart2_decode_scaling.png)
-
-<details><summary>View Full WARMIND-1214 v3.5 Telemetry Gallery (5 Additional Ferrari Charts)</summary>
-
-![WARMIND-1214 DUO CSF v3.5 Prefill and KV](./assets/v1214/chart1_prefill_and_kv.png)
-
-![WARMIND-1214 DUO CSF v3.5 DUO Scorecard](./assets/v1214/chart3_duo_scorecard.png)
 
 ![WARMIND-1214 DUO CSF v3.5 Symmetric Aider](./assets/v1214/chart4_aider_symmetric.png)
 
