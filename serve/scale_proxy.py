@@ -136,6 +136,12 @@ def make_handler(
                 except (TimeoutError, socket.timeout, OSError):
                     self._send_json_error(408, "client request body read timed out")
                     return
+                if len(body) != nbytes:
+                    self._send_json_error(
+                        400,
+                        f"incomplete request body: expected {nbytes} bytes, got {len(body)}",
+                    )
+                    return
 
             req_parts = urlsplit(self.path)
             target_path = f"{up_prefix}{req_parts.path}"

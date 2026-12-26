@@ -35,8 +35,10 @@ import logging
 import os
 from pathlib import Path
 import re
+import signal
 import time
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 import uuid
 
 from aiohttp import ClientSession, ClientTimeout, TCPConnector, web
@@ -2347,10 +2349,29 @@ def create_app(cfg: GatewayConfig) -> tuple[web.Application, WarmindGateway]:
     return app, gw
 
 
+def normalize_upstream_url(url: str) -> str:
+    parts = urlsplit(url.strip())
+    path = parts.path.rstrip("/")
+    if path.endswith("/v1"):
+        path = path[:-3].rstrip("/")
+    return urlunsplit((parts.scheme, parts.netloc, path, parts.query, parts.fragment))
+
+
+def _install_shutdown_handlers(loop: asyncio.AbstractEventLoop, stop_event: asyncio.Event) -> None:
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            loop.add_signal_handler(sig, stop_event.set)
+        except (NotImplementedError, RuntimeError):
+            pass
+
+
 async def _run_server(cfg: GatewayConfig) -> None:
     app, _ = create_app(cfg)
     runner = web.AppRunner(app, handler_cancellation=True, access_log=None)
     await runner.setup()
+    stop_event = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    _install_shutdown_handlers(loop, stop_event)
     site = web.TCPSite(runner, host=cfg.host, port=cfg.port)
     await site.start()
     LOG.info(
@@ -2359,10 +2380,14 @@ async def _run_server(cfg: GatewayConfig) -> None:
         cfg.port,
         cfg.upstream_url,
     )
-    stop_event = asyncio.Event()
     try:
         await stop_event.wait()
     finally:
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            try:
+                loop.remove_signal_handler(sig)
+            except (NotImplementedError, RuntimeError):
+                pass
         await runner.cleanup()
 
 
@@ -2372,7 +2397,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--port", type=int, default=int(os.environ.get("WARMIND_PORT", "4000")))
     p.add_argument(
         "--upstream-url",
-        default=os.environ.get("FLARE_UPSTREAM_URL", "http://127.0.0.1:8000").rstrip("/").removesuffix("/v1"),
+        default=os.environ.get("FLARE_UPSTREAM_URL", "http://127.0.0.1:8000"),
     )
     p.add_argument(
         "--upstream-model",
@@ -2412,13 +2437,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return p
 
 
-def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-    args = build_arg_parser().parse_args()
-    cfg = GatewayConfig(
+def build_gateway_config(args: argparse.Namespace) -> GatewayConfig:
+    return GatewayConfig(
         host=args.host,
         port=args.port,
-        upstream_url=args.upstream_url,
+        upstream_url=normalize_upstream_url(args.upstream_url),
         parameter_name=args.parameter_name,
         stock_scale=args.stock_scale,
         warmind_scale=args.warmind_scale,
@@ -2435,6 +2458,12 @@ def main() -> None:
         upstream_api_key=Path(args.upstream_api_key_file).expanduser().read_text().strip() if args.upstream_api_key_file else None,
         audit_log_path=args.audit_log,
     )
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+    args = build_arg_parser().parse_args()
+    cfg = build_gateway_config(args)
     asyncio.run(_run_server(cfg))
 
 

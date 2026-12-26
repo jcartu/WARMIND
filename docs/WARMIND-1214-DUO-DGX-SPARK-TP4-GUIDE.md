@@ -5,14 +5,14 @@ This runbook lets an autonomous coding agent (or operator) either **upgrade the 
 All code repositories are pinned to verified commits, the base checkpoint is pinned to the recipe's own Hugging Face revision, and the sidecar is SHA-256 verified so all 4 Sparks run matching builds:
 
 - **Flare runtime (`NVIDIA/hyperflare-inference` + PR `#1233` fix for `#1232`):** `126b8d0c1f31ca40eaf5f6ea0a29aef2b767d992` (`jcartu:fix/selene-eviction-backlog-1232` on `main` `f8be69c0a6`), backward-compatible with `c9c0c364` / `v0.7.5` cores (**Execution ABI `6`, RoCE Proxy ABI `15`**) and fixing the multi-host `--prefix-cache-disk` serving eviction 64-frame backlog stop (`NVIDIA/hyperflare-inference#1232`).
-- **Recipes + `ignition` Python env (`local-inference-lab/hyperflare-recipes`):** `8b3f1bccb15081df973e6d62da1f382de5937c57` (`main`, just before `#283`), resolved against `local-inference-lab/flashinfer@4d616af20c564c4516a2355927221e2f7d1f3091` (includes `local-inference-lab/flashinfer#540` `prefill_mg` v24 fixing the SM121 `prefill6144` idle-IO-warp `mbarrier` deadlock in `NVIDIA/hyperflare-inference#1134`) and `nvidia-cutlass-dsl==4.8.1` (pinned by `ignition[prepare]`). Avoid `5baddad9`, which breaks `--row-shard-prefill` over RoCE (`local-inference-lab/hyperflare-recipes#477`; `#483` also hits `engram.py:2876`).
+- **Recipes + `ignition` Python env (`local-inference-lab/hyperflare-blackwell-recipes`, formerly `hyperflare-recipes`):** `8b3f1bccb15081df973e6d62da1f382de5937c57` (`main`, just before `#283`), resolved against `local-inference-lab/flashinfer@4d616af20c564c4516a2355927221e2f7d1f3091` (includes `local-inference-lab/flashinfer#540` `prefill_mg` v24 fixing the SM121 `prefill6144` idle-IO-warp `mbarrier` deadlock in `NVIDIA/hyperflare-inference#1134`) and `nvidia-cutlass-dsl==4.8.1` (pinned by `ignition[prepare]`). Avoid `5baddad9`, which breaks `--row-shard-prefill` over RoCE (`local-inference-lab/hyperflare-blackwell-recipes#477`; `#483` also hits `engram.py:2876`).
 - **Unmodified base checkpoint:** `deepseek-ai/DeepSeek-V4.1-Flash-1214`, revision `8108c1f477ea07125394e8be834696f6f9b13cfe` (MIT, 48 indexed shards, `510,286,023,000` bytes / ~475 GiB). Recipe alias: `deepseek-v4.1-flash-1214`.
-- **Public WARMIND-1214 Steering Sidecar (`684,164` B / `668.1 KiB`, `99` tensors across layers `L4..36`):** `https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar/resolve/main/warmind-1214-steering.safetensors`, SHA-256 `eef3a7cb1d606a58d311ce4ec611592b12ca3ad417dbf4ea783d009582c21b3f`.
+- **Steering Sidecar Note:** Standalone WARMIND steering sidecars are no longer distributed publicly. Use the pre-built community 4x DGX Spark DUO core below, or supply your own compatible `--steering-sidecar` file when self-exporting.
 - **Auto gateway & Rust static proxy (`jcartu/WARMIND`):** `040328d9ccbae237b0c380de56fd4f688efc3145` (`serve/warmind_gateway.py` and `serve/warmind-proxy/`).
-- **Pre-built community 4x DGX Spark (`GB10 TP4`) DUO core (optional shortcut to skip local compilation):** [`JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10`](https://huggingface.co/JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10) (exported by `kyozel` and `nero` on 4x GB10 dual-rail ConnectX-7 RoCEv2 with `jcartu/WARMIND-1214-Steering-Sidecar`).
+- **Pre-built community 4x DGX Spark (`GB10 TP4`) DUO core (recommended shortcut to skip local compilation):** [`JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10`](https://huggingface.co/JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10) (exported by `kyozel` and `nero` on 4x GB10 dual-rail ConnectX-7 RoCEv2).
 
 > **Field Verification & Runbook Changelog (Credit: Ilya):** End-to-end verified on a 4x DGX Spark (`GB10` / `sm_121`) TP4 cluster (2 rails/peer at TC 106, `~2 h 25 min` clean exit-0 export, `12.66M` KV/rank, zero swap, `steering_scale` `0.0` / `1.0` verified; field reference telemetry up to `13.4K tok/s` `128K` prefill and `~300 tok/s` aggregate at `1K x 32`). Thanks to **Ilya** for field-testing and reporting four critical fixes folded into this runbook:
-> 1. Pinned `RECIPES_REV` to `8b3f1bcc` (`main` before `#283`) paired with `flashinfer@4d616af2` and Flare `126b8d0c`, avoiding `5baddad9`'s `--row-shard-prefill` RoCE regression (`hyperflare-recipes#477`; `#483` hits `engram.py:2876`). Note: `local-inference-lab/hyperflare-recipes#492` is unverified on multi-host RoCEv2 clusters, so keep `8b3f1bcc` pinned unless you explicitly validate newer commits on 4x Spark RoCE.
+> 1. Pinned `RECIPES_REV` to `8b3f1bcc` (`main` before `#283`) paired with `flashinfer@4d616af2` and Flare `126b8d0c`, avoiding `5baddad9`'s `--row-shard-prefill` RoCE regression (`hyperflare-blackwell-recipes#477`; `#483` hits `engram.py:2876`). Note: `local-inference-lab/hyperflare-blackwell-recipes#492` is unverified on multi-host RoCEv2 clusters, so keep `8b3f1bcc` pinned unless you explicitly validate newer commits on 4x Spark RoCE.
 > 2. Updated Section 5.1 serving flags for `NVIDIA/hyperflare-inference#1178` (`51b76bad` in `126b8d0c`): removed `--mtp-max-verification-token-budget`, `--mtp-adaptive-verification-alpha`, and `--scheduler-*` CLI flags (budget `256` and alpha `1.0` are now defaults; `--scheduler-checkpoint-extra-work-fraction` moved to `[server] scheduler_checkpoint_extra_work_fraction` in `config.toml`).
 > 3. Added `--tensor-parallel 4` to every rank in manual `--rank` serving (Section 5 Option C) for builds prior to `NVIDIA/hyperflare-inference#1255` (fixing `#1253`).
 > 4. Switched optional disk prefix-cache KV compression on GB10 from `--lossless-kv-compression gpu` to `--lossless-kv-compression cpu` (`NVIDIA/hyperflare-inference#1262`: export tuning picks RoCE grids using all 48 GB10 SMs, leaving `46 < 48` SMs if the GPU codec reserves 2 SMs).
@@ -26,7 +26,7 @@ All code repositories are pinned to verified commits, the base checkpoint is pin
   - The `>= v0.7.4` runtime still accepts proxy ABI `9`, `10`, `11`, and `14` cores (`docs/multi-host.md`), so your retained 1017 core stays servable for rollback after the runtime upgrade.
   - Your work is merged in `main`: `HF#803` (per-host RoCE device and traffic-class selection), `HF#832`, and the GB10 `WFET` doorbell parking for the RoCE proxy's idle wait (`HF#931`). The execution manifest ABI is `6`.
   - **Dual-HCA RoCE `TP4` export issue `HF#957` is resolved in the pinned stack (`c9c0c364` + `flashinfer@03328b4a`):** all three failures surfaced during Dec 11-12 dual-rail exports are now merged upstream (`local-inference-lab/flashinfer#356` `86fa5adce1` fixing `comm.roce.scatter_gather` `gather_shards` planning-vs-compilation `ProgramKey` drift, `local-inference-lab/flashinfer#437` adding `_FusedMoeState.__b12x_dependencies__` for `prefill4096.layer0.experts`, and `HF#948` `7108f181d4` routing RoCE alignment/gather scratch into `retained_storage()` and clearing pre-capture cuBLAS workspaces on `CoreStorage.transient()` exit). Custom local path-source overrides in `pyproject.toml` or cherry-pick branches from Dec 11-12 (`HF#954` / `flashinfer#355`) are no longer needed; Sections 1 and 2.1 automatically stash any leftover tracked worktree edits before checking out the pinned commits, and Section 2.3 verifies dual-HCA `compile_roce` key parity (`5/5` programs, `0` unloaded carriers) across all 4 Sparks in 2 seconds before export.
-- **Recipes moved back to upstream:** the `--steering-sidecar` DUO path is part of `local-inference-lab/hyperflare-recipes` `main` (DeepSeek-V4.1 recipe), so `origin` moves from `jcartu/hyperflare-recipes.git` (`pr/low-rank-steering-sidecars`) to `https://github.com/local-inference-lab/hyperflare-recipes.git`.
+- **Recipes moved back to upstream:** the `--steering-sidecar` DUO path is part of `local-inference-lab/hyperflare-blackwell-recipes` `main` (DeepSeek-V4.1 recipe), so `origin` moves from `jcartu/hyperflare-recipes.git` (`pr/low-rank-steering-sidecars`) to `https://github.com/local-inference-lab/hyperflare-blackwell-recipes.git`.
   - Upstream ignores `uv.lock` in git, so bare `uv sync` resolves `ignition` and `flashinfer-python` from their `main` branches. Rank 0 now resolves `uv.lock` **once**, verifies the pins, and copies that exact lock to the 3 peers, then all 4 run `uv sync --locked` (Section 2). A stale untracked `uv.lock` from the Dec branch would otherwise pin `ignition dc1ec3fa` / `FlashInfer 20081509` without any warning, so Section 2.2 deletes it first.
   - `58c86ad8` dropped the `candidate_inputs` import from `hyperflare_recipes/components/attention_output.py` while the prequantized benchmark path still calls it (`NameError` during kernel tuning). Section 2.3 applies an idempotent one-line fix on all 4 Sparks. The function lives in `hyperflare_recipes.fixtures.resources` (`ignition.preparation.tuning` does **not** export it), which is the same import the upstream fix restores.
 - **New TP4 SM121 export profile:** 8192-token prefill chunks, 256-row speculative capacity, 80 packed speculative graphs, NVFP4 draft head + FP8 Markov head, vocabulary-parallel DSpark sampling, row-sharded prefill + attention, and packed prefill (Section 4.2).
@@ -567,7 +567,7 @@ If you use Orbit, run this on the Orbit controller to confirm the nodes report i
 
 ---
 
-## 2. Recipes + `ignition` Python Env (`local-inference-lab/hyperflare-recipes@8b3f1bcc` + `flashinfer@4d616af2` `#540`)
+## 2. Recipes + `ignition` Python Env (`local-inference-lab/hyperflare-blackwell-recipes@8b3f1bcc` + `flashinfer@4d616af2` `#540`)
 
 ### 2.1 Reset `origin` to Upstream & Check Out the Pinned Commit (All 4 Sparks)
 Moves `origin` from `jcartu/hyperflare-recipes.git` to upstream, keeps your local `pr/low-rank-steering-sidecars` branch untouched, and uses a detached checkout. On a fresh install it clones upstream. If a previous run of Section 2.3 inserted the `candidate_inputs` import line, that one line is reverted first so the clean-worktree check passes:
@@ -575,7 +575,7 @@ Moves `origin` from `jcartu/hyperflare-recipes.git` to upstream, keeps your loca
 (
   set -euo pipefail
   source "$HOME/.config/warmind-spark/cluster.env"
-  UPSTREAM="https://github.com/local-inference-lab/hyperflare-recipes.git"
+  UPSTREAM="https://github.com/local-inference-lab/hyperflare-blackwell-recipes.git"
   : "${RECIPES_REV:?Set RECIPES_REV in cluster.env}"
   mkdir -p "$HOME/src"
   if [ ! -e "$HOME/src/hyperflare-recipes/.git" ]; then
@@ -762,37 +762,49 @@ Confirm all 4 Sparks print the **same `uv.lock sha256`**. Do not proceed if any 
 
 ---
 
-## 3. Download & Verify the WARMIND-1214 Steering Sidecar on All 4 Sparks
+## 3. Verify Your Local Steering Sidecar on All 4 Sparks
 
-Download to the **exact same path** on all 4 Sparks, then verify SHA-256, byte size, and tensor count from the safetensors header:
+> **Note:** Standalone WARMIND steering sidecar downloads are now private. For a turnkey 4x DGX Spark install, use the pre-built community DUO core [`JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10`](https://huggingface.co/JMNI-Labs/DeepSeek-V4.1-Flash-1214-WARMIND-DUO-FLARE-GB10) or supply your own compatible sidecar file at `$HOME/warmind-sidecar/warmind-1214-steering.safetensors` across all 4 Sparks.
+
+Verify the SHA-256 digest, safetensors header, and parsed layer span on all 4 Sparks so every rank exports with the exact same sidecar (pass `EXPECTED_SIDECAR_SHA256=<hex>` to enforce a custom sidecar digest across ranks, or `VERIFY_ORIGINAL_WARMIND_SIDECAR=1` if you retained an original WARMIND sidecar copy):
 
 ```bash
 (
   set -euo pipefail
   SIDECAR="$HOME/warmind-sidecar/warmind-1214-steering.safetensors"
-  mkdir -p "$HOME/warmind-sidecar"
-  curl -fL \
-    "https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar/resolve/main/warmind-1214-steering.safetensors" \
-    -o "$SIDECAR"
-  echo "eef3a7cb1d606a58d311ce4ec611592b12ca3ad417dbf4ea783d009582c21b3f  $SIDECAR" | sha256sum -c -
-  python3 - "$SIDECAR" <<'PY'
+  test -f "$SIDECAR"
+  ACTUAL_SHA256=$(sha256sum "$SIDECAR" | awk '{print $1}')
+  echo "Sidecar sha256: $ACTUAL_SHA256  $SIDECAR"
+  if [ "${VERIFY_ORIGINAL_WARMIND_SIDECAR:-0}" = "1" ]; then
+    EXPECTED_SIDECAR_SHA256="eef3a7cb1d606a58d311ce4ec611592b12ca3ad417dbf4ea783d009582c21b3f"
+  fi
+  if [ -n "${EXPECTED_SIDECAR_SHA256:-}" ]; then
+    echo "${EXPECTED_SIDECAR_SHA256}  ${SIDECAR}" | sha256sum -c -
+  fi
+  python3 - "$SIDECAR" "${VERIFY_ORIGINAL_WARMIND_SIDECAR:-0}" <<'PY'
 import json, os, re, struct, sys
-path = sys.argv[1]
+path, strict_orig = sys.argv[1], sys.argv[2] == "1"
 size = os.path.getsize(path)
-if size != 684164:
-    sys.exit(f"FAIL: sidecar is {size} bytes, expected 684164")
+if strict_orig and size != 684164:
+    sys.exit(f"FAIL: original sidecar is {size} bytes, expected 684164")
 with open(path, "rb") as f:
     (header_len,) = struct.unpack("<Q", f.read(8))
     header = json.loads(f.read(header_len))
 names = [k for k in header if k != "__metadata__"]
-if len(names) != 99:
-    sys.exit(f"FAIL: sidecar has {len(names)} tensors, expected 99")
+if not names:
+    sys.exit("FAIL: sidecar contains 0 tensors")
+if strict_orig and len(names) != 99:
+    sys.exit(f"FAIL: original sidecar has {len(names)} tensors, expected 99")
 layers = sorted({int(m.group(1)) for k in names for m in [re.search(r"(?:^|[._])(?:layers?|l)[._]?(\d+)(?:[._]|$)", k, re.I)] if m})
-span = f"L{layers[0]}..{layers[-1]}" if layers else "unparsed"
-print(f"Sidecar PASS: {size} bytes, {len(names)} tensors, layer span {span} (expected L4..36)")
+if not layers:
+    sys.exit("FAIL: could not parse decoder layer indices from sidecar tensor names")
+if strict_orig and (layers[0], layers[-1]) != (4, 36):
+    sys.exit(f"FAIL: original sidecar layer span L{layers[0]}..{layers[-1]}, expected L4..36")
+print(f"Sidecar PASS: {size} bytes, {len(names)} tensors, layer span L{layers[0]}..{layers[-1]}")
 PY
 )
 ```
+Confirm all 4 Sparks print the **identical `Sidecar sha256`** before starting export.
 
 Do not proceed if any check fails. The sidecar is compiled into the exported core, so the standalone file is not needed at serve time.
 

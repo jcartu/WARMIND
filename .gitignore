@@ -2,5 +2,8 @@ generated-cards/
 .live-cards/
 .fonts/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+serve/warmind-proxy/target/
 .DS_Store

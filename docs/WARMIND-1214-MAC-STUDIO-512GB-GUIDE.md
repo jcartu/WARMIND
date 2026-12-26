@@ -4,7 +4,7 @@ This runbook lets an autonomous coding agent (or operator) serve **WARMIND-1214*
 
 - **Mode 1 (`full`):** download the complete WARMIND MLX checkpoint `jcartu/WARMIND-1214-MLX-oQ4e-ngram-mtp`.
 - **Mode 2 (`convert`):** you already have the 477 GiB mlx-community checkpoint. `tools/convert_mlx_1214_to_warmind.py` fetches only the 132 changed public tensors (`1,775,136,000` bytes) from [`jcartu/WARMIND-1214`](https://huggingface.co/jcartu/WARMIND-1214) and rewrites 33 shards in place, SHA-256 verified.
-- **Mode 3 (`duo`):** keep the stock checkpoint and load the 668 KiB [`jcartu/WARMIND-1214-Steering-Sidecar`](https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar) at runtime with `serve/omlx_warmind_duo.py`. Every request picks `core_parameters.steering_scale` in `[0.0, 1.0]` (`0.0` stock, `1.0` WARMIND-1214), and `serve/warmind_gateway.py` adds the `warmind-auto`, `warmind` and `stock` model aliases. No weight is modified.
+- **Mode 3 (`duo`):** keep the stock checkpoint and load a local compatible steering sidecar at runtime with `serve/omlx_warmind_duo.py` (note: standalone WARMIND sidecar downloads are now private; Mode 1 and Mode 2 remain 100% public). Every request picks `core_parameters.steering_scale` in `[0.0, 1.0]` (`0.0` stock, `1.0` WARMIND-1214), and `serve/warmind_gateway.py` adds the `warmind-auto`, `warmind` and `stock` model aliases. No weight is modified.
 
 Every pin below was checked against the real sources and Hugging Face metadata:
 
@@ -349,7 +349,9 @@ SUMS
 )
 ```
 
-### 3.2 Download and Validate the Steering Sidecar (Mode 3)
+### 3.2 Validate a Local Steering Sidecar (Mode 3)
+
+> **Note:** Standalone WARMIND steering sidecar downloads are now private. Operators who already hold a local copy of the verified sidecar (`$SIDECAR`) can validate it below; new Apple Silicon users should use **Mode 1 (`full`)** or **Mode 2 (`convert`)**, both of which remain 100% public.
 
 The validation uses the same loader that serves it (`SteeringTable.load`: SHA-256, `flare-runtime-steering-v1` metadata, base model revision, layers `4..36`, positive `alpha`, unit-norm `direction`, finite values):
 
@@ -357,10 +359,7 @@ The validation uses the same loader that serves it (`SteeringTable.load`: SHA-25
 (
   set -euo pipefail
   source "$HOME/.config/warmind-mac/mac.env"
-  mkdir -p "$(dirname "$SIDECAR")"
-  curl -fL --retry 3 \
-    "https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar/resolve/e12f0e64259a8724720a46135f867c1d53056210/warmind-1214-steering.safetensors" \
-    -o "$SIDECAR"
+  test -f "$SIDECAR"
   echo "$SIDECAR_SHA256  $SIDECAR" | shasum -a 256 -c -
   "$OMLX_VENV/bin/python" - "$WARMIND_SRC/serve/omlx_warmind_duo.py" "$SIDECAR" <<'PY'
 import importlib.util

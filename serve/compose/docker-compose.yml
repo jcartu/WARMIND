@@ -17,8 +17,9 @@ services:
     restart: unless-stopped
     environment:
       WARMIND_HOST: "127.0.0.1"
-      WARMIND_PORT: "4000"
+      WARMIND_PORT: "${WARMIND_PORT:-4000}"
       FLARE_UPSTREAM_URL: "${FLARE_UPSTREAM_URL:-http://127.0.0.1:8000}"
+    # Inherits env-aware HEALTHCHECK from serve/Dockerfile (honors WARMIND_PORT).
 
   openwebui:
     image: ghcr.io/open-webui/open-webui:v0.6.5@sha256:fe7a6870ec6b2fd540c0f2007e6aa812dc4bf04a2d0a305bb344eeb10de0a7b7
@@ -28,14 +29,15 @@ services:
     environment:
       HOST: "127.0.0.1"
       PORT: "3000"
-      OPENAI_API_BASE_URL: "http://127.0.0.1:4000/v1"
+      OPENAI_API_BASE_URL: "http://127.0.0.1:${WARMIND_PORT:-4000}/v1"
       OPENAI_API_KEY: "local"
       ENABLE_OLLAMA_API: "false"
       WEBUI_AUTH: "true"
     volumes:
       - openwebui-data:/app/backend/data
     depends_on:
-      - warmind-gateway
+      warmind-gateway:
+        condition: service_healthy
 
   litellm-duo-router:
     image: ghcr.io/berriai/litellm:main-v1.81.0-stable@sha256:5beb4ea641e414d2034ac4a42b72bcb3bde7d64908486bd2eba652c72cf091d9

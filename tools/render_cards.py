@@ -86,6 +86,8 @@ def make_family_artifact_table(fam_key: str, current_repo: str | None = None) ->
         here = " **(You are here)**" if current_repo and a["id"].lower() == current_repo.lower() else ""
         if a.get("status") == "exporting":
             name_cell = f"**{a['short_name']}** *(Export in progress)*{here}"
+        elif a.get("status") == "private":
+            name_cell = f"**{a['short_name']}** *(Embedded in signed DUO core; standalone repo private)*{here}"
         else:
             name_cell = f"[`{a['short_name']}`](https://huggingface.co/{a['id']}){here}"
         rows.append(

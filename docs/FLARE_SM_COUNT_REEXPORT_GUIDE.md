@@ -95,11 +95,11 @@ The cleanest way for any owner of an RTX PRO 5000 (`110 SM`), RTX 5090 (`170 SM`
     libssl-dev python3-dev liburing-dev
   ```
 
-### Step 1: Clone and Sync `hyperflare-recipes`
+### Step 1: Clone and Sync `hyperflare-blackwell-recipes`
 
 ```bash
-git clone https://github.com/local-inference-lab/hyperflare-recipes.git
-cd hyperflare-recipes
+git clone https://github.com/local-inference-lab/hyperflare-blackwell-recipes.git
+cd hyperflare-blackwell-recipes
 uv sync
 ```
 
@@ -109,7 +109,7 @@ Verify the `ignition` entrypoint (both `uv run ignition` and `uv run python -m h
 uv run ignition --help
 ```
 
-> **Note on recipe flags:** Upstream `local-inference-lab/hyperflare-recipes` includes `--language-model-only`, `--gdp-quantization mxfp8`, `--draft-head-quantization mxfp8`, and DeepSeek-V4.1 `--steering-sidecar`. WARMIND-specific Mistral 5 extensions (`--host-embeddings` and Mistral 5 `--steering-sidecar`) live on the WARMIND Mistral 5 branch; omit them when exporting a stock upstream Mistral 5 core.
+> **Note on recipe flags:** Upstream `local-inference-lab/hyperflare-blackwell-recipes` includes `--language-model-only`, `--gdp-quantization mxfp8`, `--draft-head-quantization mxfp8`, and DeepSeek-V4.1 `--steering-sidecar`. WARMIND-specific Mistral 5 extensions (`--host-embeddings` and Mistral 5 `--steering-sidecar`) live on the WARMIND Mistral 5 branch; omit them when exporting a stock upstream Mistral 5 core.
 
 ### Step 2: Fresh Export vs Fast `--reuse-weights`
 
@@ -157,17 +157,9 @@ uv run ignition export mistralai/NemoChonk-Nano-95B-A7B-Preview \
 
 When using a WARMIND Mistral 5 recipe branch on `2x 32 GB` RTX 5090s, also add `--host-embeddings` (moves the 262K embedding table to `~1.5 GiB` host RAM, saving `~6 GiB` VRAM per GPU) and `--steering-sidecar /path/to/sidecar.safetensors` for live DUO `0.0 <-> 1.0` switching.
 
-#### C. DeepSeek-V4.1-Flash-1214 DUO Re-Export (with Public Steering Sidecar)
+#### C. DeepSeek-V4.1-Flash-1214 DUO Re-Export (With User-Supplied Steering Sidecar)
 
-Download the public WARMIND-1214 steering sidecar (`684,164` B, SHA-256 `eef3a7cb1d606a58d311ce4ec611592b12ca3ad417dbf4ea783d009582c21b3f`):
-
-```bash
-curl -fL -o ./warmind-1214-steering.safetensors \
-  https://huggingface.co/jcartu/WARMIND-1214-Steering-Sidecar/resolve/main/warmind-1214-steering.safetensors
-sha256sum ./warmind-1214-steering.safetensors
-```
-
-Pass `--steering-sidecar ./warmind-1214-steering.safetensors` to `uv run ignition export deepseek-ai/DeepSeek-V4.1-Flash-1214 --gpus 0,1,2,3 ...` (matching your GPU count and VRAM budget).
+Standalone WARMIND steering sidecar blobs are no longer distributed publicly (steering sidecars ship compiled inside production-signed WARMIND DUO Flare cores). If you are exporting a custom core with your own compatible sidecar following the upstream `components/steering.py` schema, pass `--steering-sidecar /path/to/your-steering-sidecar.safetensors` to `uv run ignition export deepseek-ai/DeepSeek-V4.1-Flash-1214 --gpus 0,1,2,3 ...` (matching your GPU count and VRAM budget).
 
 #### D. Multi-Host Export (e.g., 2x Single-GPU Nodes Over Network)
 
@@ -231,7 +223,7 @@ Always verify **both** `min_compute_sms <= target_sms` and 4-CTA cluster bounds 
 - **In progress upstream:**
   - [`NVIDIA/hyperflare-inference#1267`](https://github.com/NVIDIA/hyperflare-inference/pull/1267) - reserves GPU KV-codec SM partition budget in Ignition at export and warns on headroom overflow.
   - [`NVIDIA/hyperflare-inference#1269`](https://github.com/NVIDIA/hyperflare-inference/pull/1269) - cooperative grid clamping improvements and SM-portability policy API in Helios and Ignition.
-  - [`local-inference-lab/hyperflare-recipes#566`](https://github.com/local-inference-lab/hyperflare-recipes/pull/566) - clamp-safe cooperative grid guidelines and SM-portability tests across recipes.
+  - [`local-inference-lab/hyperflare-blackwell-recipes#566`](https://github.com/local-inference-lab/hyperflare-blackwell-recipes/pull/566) - clamp-safe cooperative grid guidelines and SM-portability tests across recipes.
 
 ---
 

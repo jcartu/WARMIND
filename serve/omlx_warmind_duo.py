@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """WARMIND DUO for oMLX: live per-request `steering_scale` on stock DeepSeek-V4.1-Flash-1214 (Apple Silicon).
 
-Loads the public 668 KiB `jcartu/WARMIND-1214-Steering-Sidecar` with `mlx.core`, installs runtime
+Loads a local 668 KiB WARMIND-1214 steering sidecar safetensors file with `mlx.core`, installs runtime
 hooks into oMLX v0.8.5's `deepseek_v41` model and server, then starts the normal `omlx serve`.
 No weight is modified: the stock `mlx-community/DeepSeek-V4.1-Flash-1214-oQ4e-ngram-mtp` checkout
 serves both behaviors from one copy in unified memory.
