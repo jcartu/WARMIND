@@ -14,17 +14,16 @@ flare run jcartu/WARMIND-Qwen4-35B-A3B-DUO-FLARE-gb202 \
   --host 127.0.0.1 --port 8000
 ```
 
-### Option B: DeepSeek WARMIND 1.3 DUO (16K CSF `C=64`, `Flare >= v0.5.0`)
+### Option B: DeepSeek WARMIND-1214 DUO (`v4.1` `gb202-tp4` or `v4.0` Unified 5-Deployment `LCM=12`, `Flare >= v0.7.10`)
 
 ```bash
 # 4x RTX PRO 6000 Blackwell (SM120 TP4, >= 251 GiB host RAM for RAM Engrams;
-# use --embedding-table-storage disk --embedding-table-cache-size 64GiB --embedding-table-resident-scales on 128-250 GiB):
+# use --embedding-table-storage disk --embedding-table-cache-size 64GiB on 128-250 GiB):
 sudo prlimit --memlock=unlimited:unlimited --pid $$
-flare run jcartu/WARMIND-1017-DUO-FLARE-gb202 --revision gb202 \
-  --gpus 0,1,2,3 --max-concurrency 64 --mtp-draft-tokens 7 \
-  --mtp-adaptive-verification --mtp-adaptive-verification-alpha 1.0 \
-  --scheduler-policy throughput --embedding-table-storage ram \
-  --prefix-cache-memory 8G --kv-cache-limit memory \
+CUDA_DEVICE_MAX_CONNECTIONS=32 flare run jcartu/WARMIND-1214-DUO-v4.1-TP4-FLARE-gb202 \
+  --deployment gb202-tp4 --gpus 0,1,2,3 --max-concurrency 64 --mtp-draft-tokens 7 \
+  --core-parameter steering_scale=1.0 --embedding-table-storage ram \
+  --prefix-cache-memory 14G --publisher-keys ./publisher.json \
   --host 127.0.0.1 --port 8000
 ```
 
