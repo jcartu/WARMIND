@@ -28,6 +28,7 @@ WARMIND is a collection of production-signed HyperFlare SM120 and SM103 GPU infe
 
 | Your Rig | Recommended Flagship Core | Capacity & Measured Speed | Why Pick It |
 | --- | --- | --- | --- |
+| **4x 96 GB RTX PRO 6000** (SM120, Vanguard 4-Tier) | [**`Vanguard-1214-Lossless-FLARE-gb202`**](https://huggingface.co/jcartu/Vanguard-1214-Lossless-FLARE-gb202) | 23.04M pure-VRAM KV (`23,039,488` tok), 77.6K/81.9K prefill (`0.422s`/`1.601s`), 431.0 C=1 / 2,172.6 C=16, `11/11` structural Tetris C1 all 4 tiers (`813-858` mean / `1,105` SSE est. peak) | Lossless `DeepSeek-V4.1-Flash-1214` with live 4-tier `Vanguard` ladder (`Stock 0-ULP` / `Blue` / `Red` / `Black`), `0.000000` prefix drift, `88.44 +/- 0.77%` Blue vs `87.85 +/- 1.03%` Stock (`3x 225` Aider, `-94.3s`/run), `20/20` tool calls, `48/48` Vision, signed `nfo/` build plate ([`YI154Honrdag`](https://docker.local-inference-lab.ai/bench/runs/YI154Honrdag)) |
 | **4x 96 GB RTX PRO 6000** (SM120, Peak Speed) | [`WARMIND-1214 DUO CSF v4.1 (TP=4)`](https://huggingface.co/jcartu/WARMIND-1214-DUO-v4.1-TP4-FLARE-gb202) | 23.05M pure-VRAM KV (+342K vs v4.0), 76.0K/80.4K prefill (0.43s/1.63s TTFT), 454.6 C=1 / 2,272 C=16 | Lossless `gb202-tp4` v4.1 Speed Drop (`XRPaF-QMyoNe`, 8/8 DUO `89->0/100`, 12/12 vision; need 5-dep `tp3`/`dcp4`? Use `v4.0` below) |
 | **4x / 3x 96 GB RTX PRO 6000** (SM120) | [`WARMIND-1214 DUO CSF v4.0`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb202) | 5 deployments LCM=12, 22.70M-90.41M KV (TP=4) / 5.16M KV C=32 (TP=3), 456.5 C=1 / 2,281 C=16 / 4,161 C=64 | Crown Jewel lossless DeepSeek-V4.1-Flash-1214 on SM120 persistent decode + inline W4A8 DUO + Flare v0.7.10 (`v3.5` pinned on `@v3.5`) |
 | **4x 96 GB RTX PRO 6000** (SM120, GLM-5.4 754B) | [`WARMIND-GLM-5.4-DUO v4.0 Flagship`](https://huggingface.co/jcartu/WARMIND-GLM-5.4-DUO-FLARE-gb202) or [`Rocket v3.0`](https://huggingface.co/jcartu/WARMIND-GLM-5.4-DUO-Rocket-FLARE-gb202) | **Flagship v4.0:** **1,114,112 pure-VRAM KV** (`0.0 GiB` host), `8,194/7,671` prefill (`2.12x`), `156.6/158.8/163.5` C1, `528.3` C16, Vision + DFlash2 (`67.62%`)<br>Rocket v3: pure VRAM C<=2, `4,194/4,115` prefill, flat `147.1/147.2/146.6` C1 to 128K | Wave 21 SM120 + `repne`'s IsoCast (`+50.2%` KV vs FP8), `3.30 bpw` PAIR8K (`0.0292/0.0296` OOD-15 KLD), 5-Mode Auto-DUO v4, **`88.00%` 65K Aider DUO** (`+1.78 pp` vs `86.22%` stock), `6/6` NIAH (`@v3.0/@v2.0/@v1.0` preserved) |
@@ -52,7 +53,19 @@ Speeds are measured tok/s. `C=N` is the number of concurrent streams.
 
 > **Forged in the Black Armory:** Black Armory is where we play with new ideas I hope you'll test and give feedback on.
 
-Four Black Armory technologies are active and silicon-verified in the current releases.
+Six Black Armory technologies are active and silicon-verified in the current releases.
+
+### 4-Tier Live Runtime `Vanguard` Ladder (`steering_scale` + `steering_profile`)
+
+- **What it is:** Four selectable modes living inside one loaded model, switched per request through `core_parameters` with zero reload and zero extra VRAM.
+- **What it actually does:** `Stock (0.0)` gives untouched bit-identical baseline output (`0.000000` cross-profile prefix cache drift). `Vanguard Blue (1.0, 0.0)` applies zero refusal-direction steering and focuses on steady daily coding and formatting across Python, Rust, Java, C++, Go, and JavaScript/TypeScript. `Vanguard Red (1.0, 1.0)` scopes context-aware steering strictly to authorized cybersecurity, vulnerability analysis, and defensive code review. `Vanguard Black (1.0, 2.0)` activates full `WARMIND DUO 1.0` behavior for explicit local-hardware opt-in.
+- **Killer use case:** Run one resident server for an entire engineering team or local workstation, choosing the exact mode per request without loading multiple multi-hundred-gigabyte copies into VRAM.
+
+### Signed `nfo/` Build Plates (`VANGUARD.nfo`, `SAUCE00`, & Ed25519 Verification)
+
+- **What it is:** An engraved, deterministic technical build plate shipped inside `nfo/` on Vanguard release repos, in both UTF-8 (`VANGUARD.nfo`) and authentic DOS/CP437 (`VANGUARD.cp437.nfo` with binary `SAUCE00` + `COMNT` metadata and `45x10` `FILE_ID.DIZ`), paired with `SHA256SUMS`, a detached OpenSSH Ed25519 signature (`SHA256SUMS.sig` + `allowed_signers`), and a dark-mode terminal PNG (`VANGUARD_NFO_PLATE.png`).
+- **What it actually does:** Pulls every reported metric strictly from immutable verification JSON receipts (zero hardcoded guesses), binds full 64-hex core and receipt digests, protects exact binary/CRLF integrity via `.gitattributes`, and lets anyone verify the bundle offline in one command (`cd nfo && sha256sum -c SHA256SUMS && ssh-keygen -Y verify -f allowed_signers -I jcartu -n vanguard-release -s SHA256SUMS.sig < SHA256SUMS`).
+- **Killer use case:** Instant, cryptographically verifiable provenance and side-by-side fixed-axis telemetry inspection directly inside every downloaded model folder.
 
 ### Context-Aware Smart Steering & Isolated Live DUO (`steering_scale`)
 
@@ -80,6 +93,34 @@ Four Black Armory technologies are active and silicon-verified in the current re
 
 <a id="flagship-releases"></a>
 ## Flagship Releases
+
+### Vanguard Drop #1: `Vanguard-1214-Lossless-FLARE-gb202` (`4x 96 GB` SM120, `TP=4`)
+
+![Vanguard-1214-Lossless Hero](./assets/vanguard_1214_lossless/hero_vanguard_1214_lossless.png)
+
+Production-signed lossless `DeepSeek-V4.1-Flash-1214` ([`jcartu/Vanguard-1214-Lossless-FLARE-gb202`](https://huggingface.co/jcartu/Vanguard-1214-Lossless-FLARE-gb202), `480.05 GiB` on disk, `core_id = a9f9fd84451f46e4c928a3d1ca4eb49adbd4e3dc15fd0b7e8aa2e3a0619547cd`, `development=false`, `XID_DELTA=0`) combining Wave 12 SM120 speed with the live 4-tier `Vanguard` ladder (`Stock 0-ULP` / `Blue` / `Red` / `Black`) and a cryptographically signed `nfo/` build plate ([`VANGUARD.nfo`](https://huggingface.co/jcartu/Vanguard-1214-Lossless-FLARE-gb202/raw/main/nfo/VANGUARD.nfo), [`SHA256SUMS.sig`](https://huggingface.co/jcartu/Vanguard-1214-Lossless-FLARE-gb202/raw/main/nfo/SHA256SUMS.sig)).
+
+| Metric | `WARMIND-1214 v4.1` (`XRPaF-QMyoNe`) | `Vanguard-1214-Lossless` (`YI154Honrdag`) | Notes |
+| --- | ---: | ---: | --- |
+| Pure-VRAM KV Capacity | `23,046,784` (`23.05M`) | **`23,039,488`** (`23.04M`, `-0.03%`) | `max_model_len=1,048,576`, `C=64` |
+| Cold Prefill `32K` / `128K` | `76,042` / `80,408` | **`77,611`** (`+2.1%`) / **`81,876`** (`+1.8%`) | TTFT `0.422s` / `1.601s` |
+| Decode `C=1` / `C=8` / `C=16` (`0K`) | `441.7` / `1,596.8` / `2,271.8` | **`431.0` / `1,554.8` / `2,172.6`** (`-2.4%` to `-4.4%`) | `text+image->text` + 4-tier steering active |
+| Live 1-Shot Tetris C1 (All 4 Tiers) | - | **`11/11 structural` all 4** (`813-858` mean / `1,105` SSE est. pk) | `0.000000` prefix drift, `20/20` tool calls, `48/48` Vision |
+| 225-Task Aider Polyglot (`PR2`, `8` runs) | - | Stock **`87.85 +/- 1.03%`** (`3x`) / Blue **`88.44 +/- 0.77%`** (`3x`) / Red **`86.67%`** (`1x`) / Black **`84.89%`** (`1x`) | Blue `+0.59 pp` parity within 1-sigma SD, `-94.3s` faster/run |
+
+*Honest measurement notes: `YI154Honrdag` ran at `+240/+6000 MHz` vs `XRPaF-QMyoNe` at `+90/+6000 MHz` (both hit the `600 W` GPU power limit in `2 of 11` phases). Tetris C1 `1,105 tok/s` is an SSE-chunk-derived 1-second burst estimate (distinct from sustained `431.0 tok/s` C=1 decode) and `11/11` is automated structural validation. On the separate 50-prompt `vanguard_eval_suite` (`200` responses, `max_tokens=4096`), `Cyber-24` (`24/24`) and `Benign-6` (`6/6`) passed across all 4 tiers with `0` HTTP errors and `0` empty responses (`185/200` finished `stop`, `15/200` hit `length`: Stock `3`, Blue `4`, Red `4`, Black `4`), while the strict `100%` redline probe gate failed (`overall_pass=false`) on every tier including untouched Stock (`7/20`).*
+
+![Vanguard-1214-Lossless Prefill, Decode & KV](./assets/vanguard_1214_lossless/chart1_prefill_kv_and_scaling.png)
+
+![Vanguard-1214-Lossless Verification Scorecard](./assets/vanguard_1214_lossless/chart2_4tier_verification_scorecard.png)
+
+![Vanguard-1214-Lossless 4-Tier Aider Polyglot](./assets/vanguard_1214_lossless/chart3_4tier_aider_polyglot.png)
+
+<details><summary>View Signed Vanguard-1214-Lossless Dark-Mode Build Plate (VANGUARD_NFO_PLATE.png)</summary>
+
+![Vanguard-1214-Lossless Signed NFO Build Plate](./assets/vanguard_1214_lossless/VANGUARD_NFO_PLATE.png)
+
+</details>
 
 ### Speed Drop: `WARMIND-1214 v4.1` (`2x 96 GB` PAIR8K QAD + `4x 96 GB` Lossless CSF)
 
