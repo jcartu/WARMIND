@@ -34,6 +34,7 @@ WARMIND is a collection of production-signed HyperFlare SM120 and SM103 GPU infe
 | **4x 96 GB RTX PRO 6000** (SM120, GLM-5.4 754B) | [`WARMIND-GLM-5.4-DUO v4.0 Flagship`](https://huggingface.co/jcartu/WARMIND-GLM-5.4-DUO-FLARE-gb202) or [`Rocket v3.0`](https://huggingface.co/jcartu/WARMIND-GLM-5.4-DUO-Rocket-FLARE-gb202) | **Flagship v4.0:** **1,114,112 pure-VRAM KV** (`0.0 GiB` host), `8,194/7,671` prefill (`2.12x`), `156.6/158.8/163.5` C1, `528.3` C16, Vision + DFlash2 (`67.62%`)<br>Rocket v3: pure VRAM C<=2, `4,194/4,115` prefill, flat `147.1/147.2/146.6` C1 to 128K | Wave 21 SM120 + `repne`'s IsoCast (`+50.2%` KV vs FP8), `3.30 bpw` PAIR8K (`0.0292/0.0296` OOD-15 KLD), 5-Mode Auto-DUO v4, **`88.00%` 65K Aider DUO** (`+1.78 pp` vs `86.22%` stock), `6/6` NIAH (`@v3.0/@v2.0/@v1.0` preserved) |
 | **4x 96 GB RTX PRO 6000** (SM120, Mistral 5) | [`WARMIND NemoChonk Flash-422B MXFP8 v3.5`](https://huggingface.co/jcartu/WARMIND-NemoChonk-Flash-422B-MXFP8-DUO-FLARE-gb202) | DCP=4 13.17M pure HBM KV (+294%), 231.9 C=1 / 1,466.2 C=16 @ 128K | 422B/24B MoE with 1M context, native Pixtral Vision, 84.44% Aider, 90.91% GPQA |
 | **1x NVIDIA GB300** (256 GB HBM3e, SM103) | [`WARMIND-1214 DUO v3.5 GB300`](https://huggingface.co/jcartu/WARMIND-1214-DUO-FLARE-gb300) | 13.11M KV, 74,490 tok/s prefill (1.76s TTFT), 293.5 C=1 / 1,671.9 C=16 @ 128K | Single-chip 100% lossless native residency co-launched with Eduardo (ebfio), 4-way vision |
+| **2x 96 GB RTX PRO 6000** (SM120, Vanguard 4-Tier) | [**`Vanguard-1214-HYB-E4M3-2.54bpw-QAD-TP2-FLARE-gb202`**](https://huggingface.co/jcartu/Vanguard-1214-HYB-E4M3-2.54bpw-QAD-TP2-FLARE-gb202) | 8.21M pure-VRAM KV (`8,213,760` tok headless; `5.91M` GUI), 34.6K/34.4K prefill (`0.947s`/`3.813s`), 299.6 C=1 / 1,086.7 C=8 / 1,587.5 C=16 / 2,135.2 C=32, `11/11` Tetris C1 all 4 tiers (`556-572` mean / `761` SSE est. peak) | Dual-GPU `2.54 bpw` `BVT v4.1 HYB-E4M3` QAD v2.2 (MIT, Festr weights + `40/40` persistent MK) + `Vanguard Trio v2` (`0.001694` Black KLD, `100%` OOD-15 Top-1, `1/100` Refusal-100, `24/24` Cyber, `4/4` Vision), signed `nfo/` build plate ([`8UY6CdK78Xxj`](https://flare.local-inference-lab.ai/bench/runs/8UY6CdK78Xxj) OC / [`WS5ozglRrSIa`](https://flare.local-inference-lab.ai/bench/runs/WS5ozglRrSIa) stock) |
 | **2x 96 GB RTX PRO 6000** (Pure VRAM, 1214 Speed Drop) | [`WARMIND-1214 BVT33 PAIR8K DUO v4.1`](https://huggingface.co/jcartu/WARMIND-1214-BVT33-PAIR8K-DUO-v4.1-TP2-FLARE-gb202) | 1.81M pure-VRAM KV (+51K vs pre-tuned), 36.3K/36.8K prefill (0.90s/3.56s, +15.7% vs stock), 290.5 C=1 / 1,510 C=16 | Fastest 2x 96 GB PAIR8K 2.600 QAD v2.2 build (`XAp1OgRA3dPg`, +8.5% prefill / +9.7% C=16, 8/8 DUO `89->0/100`, 12/12 vision; need 4.49M KV? Use `v4.0` below) |
 | **2x 96 GB RTX PRO 6000** (Pure VRAM, 1214 Daily Driver) | [`WARMIND-1214 BVT33 PAIR8K DUO v4.0`](https://huggingface.co/jcartu/WARMIND-1214-BVT33-PAIR8K-DUO-v4.0-TP2-FLARE-gb202) | 4.49M DCP=2 pure-VRAM KV (+175K vs stock), 34.4K 128K prefill (3.81s), 355.1 C=1 coding / 1,375 C=16 @ 128K | Festr PAIR8K 2.600 + full 543.6B QAD v2.2 (0.02582 OOD15 KL, 91.92% paired GPQA 0.00 pp tie, 100.00% XSTest safe), pre-encoded MTP-7 BVT3.2 (78.9% D1), 154/154 soak, 8/8 DUO (89->0/100) |
 | **2x 96 GB RTX PRO 6000** (Pure VRAM, 1214 Mega-KV / C=32) | [`WARMIND-1214 BVT3.1 DUO v3.5.1`](https://huggingface.co/jcartu/WARMIND-1214-BVT31-DUO-v3.5-TP2-FLARE-gb202) | 16.63M DCP=2 pure-VRAM KV (+92.3%), 738 nodes (-55.5%), 281.7 C=1 / 2,122.3 C=32 | 40x fused BVT v3.1 megakernel + PDL fix (`0` loops / 93.5K tok) w/ drock01057 & noel3, 93.94% GPQA, 4-way vision |
@@ -93,6 +94,35 @@ Six Black Armory technologies are active and silicon-verified in the current rel
 
 <a id="flagship-releases"></a>
 ## Flagship Releases
+
+### Vanguard Drop #2: `Vanguard-1214-HYB-E4M3-2.54bpw-QAD-TP2-FLARE-gb202` (`2x 96 GB` SM120, `TP=2`)
+
+![Vanguard-1214-HYB-E4M3-2.54bpw-QAD-TP2 Hero](./assets/vanguard_1214_hyb_e4m3_tp2/hero_vanguard_1214_hyb_e4m3_tp2.png)
+
+Production-signed dual-GPU `DeepSeek-V4.1-Flash-1214` ([`jcartu/Vanguard-1214-HYB-E4M3-2.54bpw-QAD-TP2-FLARE-gb202`](https://huggingface.co/jcartu/Vanguard-1214-HYB-E4M3-2.54bpw-QAD-TP2-FLARE-gb202), `372.27 GiB` on disk, `MIT`, `core_id = 0c0ce0282e533bae8f1e0a1dd541d2819988121852b0705c459243de5223db14`, `development=false`, `XID_DELTA=0`), built on Martin Vit's (`Festr` / `voipmonitor`) MIT `2.54 bpw` `BVT v4.1 HYB-E4M3` Symmetric-KL QAD v2.2 weights (`0.02711` base OOD-15 KLD vs FP8 lossless) + `flashinfer#1006` / `recipes#939` persistent megakernel paired with our `Vanguard Trio v2` 4-tier decoder-only steering (`L20..L36`, `23` full megakernel + `17` custom `Bvt33DecodeFfnKernel(external_shared_addend=True)` + Stage A+ reuse -> `40/40` persistent, `4.6x` lower Black KL drift) and signed demoscene `nfo/` build plate ([`VANGUARD.nfo`](https://huggingface.co/jcartu/Vanguard-1214-HYB-E4M3-2.54bpw-QAD-TP2-FLARE-gb202/raw/main/nfo/VANGUARD.nfo), [`SHA256SUMS.sig`](https://huggingface.co/jcartu/Vanguard-1214-HYB-E4M3-2.54bpw-QAD-TP2-FLARE-gb202/raw/main/nfo/SHA256SUMS.sig)).
+
+| Metric | Headless Calibrated OC ([`8UY6CdK78Xxj`](https://flare.local-inference-lab.ai/bench/runs/8UY6CdK78Xxj)) | Stock Clocks Baseline ([`WS5ozglRrSIa`](https://flare.local-inference-lab.ai/bench/runs/WS5ozglRrSIa)) | Festr Stock `2.54` (`40L` MK Ref) | Notes |
+| --- | ---: | ---: | ---: | --- |
+| Pure-VRAM KV Capacity | **`8,213,760`** (`8.21M`) | `5,912,576` (`5.91M` GUI) | `8.55M` | `90.82 GiB/GPU`, `40.9s` boot, `C=32`, `MTP-7` |
+| Cold Prefill `32K` / `128K` | **`34,585`** (`0.947s`) / **`34,374`** (`3.813s`) | `33,264` (`0.985s`) / `33,156` (`3.953s`) | `32,146` / `31,857` | **`+7.6%` / `+7.9%` vs Festr** |
+| Decode `C=1` (`0K/64K/128K`, `lil-bench`) | **`299.6 / 302.9 / 310.3`** | `252.8 / 273.8 / 259.2` | - | `20s/8192` OC: `316.4` def / `318.1` greedy (`-1.6%/-1.1%` vs `321.7`) |
+| Decode `C=8` / `C=16` / `C=32` (`0K`) | **`1,086.7` / `1,587.5` / `2,135.2`** | `974.3` / `1,414.4` / `2,019.6` | `1,087.5` / `1,514.0` / `2,152.7` | **`+4.9%` C=16**; `-0.07%` C=8, `-0.81%` C=32 |
+| Live 1-Shot Tetris C1 (All 4 Tiers) | **`11/11` all 4** (`556.5-572.0` mean / `714.7-761.2` SSE pk) | `453.2-498.1` (`YZG5wfVUGj46` stock) | `486.8-496.7` mean | **`+14.3% to +15.2%` vs Festr** |
+| Trio v2 Quality & Gates | `0.001302` Blue / `0.000905` Red / `0.001694` Black (`100%` Top-1) | `0.000000` Stock `0-ULP` | `0.02711` base OOD-15 | `1/100` Refusal-100 (`2/100` Stock), `24/24` Cyber, `6/6` Benign, `4/4` Vision |
+
+*Honest measurement notes: Both `8UY6CdK78Xxj` and `WS5ozglRrSIa` ran the identical signed production core (`PCIe Gen5 P2P 106.5 GB/s` bidir, `0.94 us`, `0` PCIe replays, `0` Xids/ECC). Headline `8UY6CdK78Xxj` ran pure headless with calibrated air-cooled OC (`+240` core / `+6000` mem -> `16,365 MHz` active GDDR7, `lgc 210-3050`, `600 W`, smart fan `62/73 C` max); stock baseline `WS5ozglRrSIa` ran stock `13,365 MHz` mem on a desktop GUI host (`75/89 C`). Same-binary 4-tier Aider Polyglot 225 on `Trio v2` has not been run yet and is intentionally omitted.*
+
+![Vanguard-1214-HYB-E4M3 Prefill & Headless KV](./assets/vanguard_1214_hyb_e4m3_tp2/chart1_speed_and_kv.png)
+
+![Vanguard-1214-HYB-E4M3 Decode Scaling & 4-Tier Tetris](./assets/vanguard_1214_hyb_e4m3_tp2/chart2_decode_and_tetris.png)
+
+![Vanguard-1214-HYB-E4M3 Trio v2 Quality Scorecard](./assets/vanguard_1214_hyb_e4m3_tp2/chart3_quality_trio_scorecard.png)
+
+<details><summary>View Signed Vanguard-1214-HYB-E4M3 Dark-Mode Build Plate (VANGUARD_NFO_PLATE.png)</summary>
+
+![Vanguard-1214-HYB-E4M3 Signed NFO Build Plate](./assets/vanguard_1214_hyb_e4m3_tp2/VANGUARD_NFO_PLATE.png)
+
+</details>
 
 ### Vanguard Drop #1: `Vanguard-1214-Lossless-FLARE-gb202` (`4x 96 GB` SM120, `TP=4`)
 
