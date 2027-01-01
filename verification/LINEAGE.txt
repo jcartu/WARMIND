@@ -1,0 +1,5 @@
+WARMIND is now The Vanguard Project. Same maker (jcartu), same signing key, forged at The Black Armory.
+Canonical homes: https://github.com/jcartu/Vanguard and https://huggingface.co/jcartu
+Release Signer Fingerprint: SHA256:W7VRHYMD+iVEBj3zqrkBPN9ioq11X1v6S/STfpV/HOM
+Flare Publisher Fingerprint: 52bdd3a8dc62a31049a3bb038437e9857678e022f5d02ecc8795ee467cc3bdb8
+Gen-1 Archive Tag: warmind-gen1 (c6b5892ad29fd40bfe7aaffcee393499533a0dd3)
